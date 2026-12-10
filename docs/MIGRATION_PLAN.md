@@ -11,6 +11,6 @@ Target: NathanOkolita/tinesty. Audit on 2026-12-10 confirmed that the local Word
 ## Gate status
 
 - Read-only audit: complete.
-- Gate 0A authority recovery: prepared in the working tree for owner review; no commit yet.
-- Gate 0B source import: not started. Proposed approach is one provenance commit on a Tinesty migration branch, because no Word Slide commit history exists to merge. Review an exact include/exclude manifest first.
+- Gate 0A authority recovery: complete and committed as `83d3960` on `codex/migrate-word-slide-baseline`.
+- Gate 0B source import: exact 240-file, SHA-256-addressed manifest prepared for owner review in `docs/migration`; no application files have been copied. Proposed approach remains one provenance commit because no Word Slide commit history exists to merge.
 - Gate 0C baseline verification: not started. Run only after source import approval, inside the approved local development environment.
