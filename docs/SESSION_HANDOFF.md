@@ -1,0 +1,3 @@
+# Session handoff
+2026-12-10: planning consolidated into new Tinesty specification repository. Initial README, root AGENTS, shared master, infrastructure, Run Down and Frustration documents were committed and verified. Remaining game overlays and process documents added in follow-up. Original December 8/9 archive recovery succeeded; historical source import from local archive remains a separate step if not present in Git.
+Next: Codex read-only audit of existing local project, recover/import source docs, compare with all current specifications, propose migration and stop for approval. No application code, tests, AWS resources, production deployments or store submissions authorized or performed by this documentation handoff. See OPEN_QUESTIONS.md.

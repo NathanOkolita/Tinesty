@@ -1,0 +1,13 @@
+# Acceptance and test evidence
+All testing local unless explicitly authorized remote test deployment. APP-092/093/160, INF-028/029, RD-049, FRU-065 and original Transport testing specs.
+## Gates
+- Audit: baseline build/test commands, existing behavior fixtures, data formats, source paths and conflicts recorded; source integration proposal approved before destructive or migration action.
+- Foundation: offline operation, native SQLite transactions/migrations/backup restore, corrupted data safe recovery, separate profile/AI careers, dark/light/accessibility, dev/prod isolation, no dev controls in prod, bundled content, local-only browser.
+- AWS: account/region/CIDR preflight and cost review, 443 only, encrypted volumes, IMDSv2, SSM, least privilege, DNS/TLS renewal, persistence, backup/restore RPO24h RTO2h, probes, restart/rollback, local logs, no unapproved services. Read-only default acceptance report JSON.
+- Backend: auth linking and refresh, revocation/account deletion, no PII leak, authorized hidden data projection, API version conflict, idempotency and concurrent submission, transaction atomicity, durable outbox notification, 30-day inactivity, retention and recovery, no continuous polling. Test duplicate settlements, resignation first vs subsequent, last human closure, capital/dynasty restoration and forfeiture, no negative public stats.
+- Engines: shared versioned fixtures across Go and TS, headless independent tests, deterministic seed reproducibility, no AI access to future/other private information. Every rule and edge case covered before online release. See six game specs.
+- Local simulation 10/100/1k/10k/custom, configurable concurrency, deterministic seeds, report engine/config versions, CPU/memory/duration/outcome distributions, long/repetitive games, AI fairness and difficulty balance. Developer metrics not player-facing negative stats. No automated rules changes based on results.
+- Monetization: native provider test ads and sandbox billing, frequency and boundaries, no midturn or timed interruptions, no ads for valid entitlement, cancellation/refund/revocation/grace and offline verification, restore/link/signout, no ads block offline; verify current provider compliance.
+- Release: all six games complete; real Android and iOS device tests, no unresolved critical gameplay/financial/security defects; regression, migrations, multiplayer, performance/startup/size/network measured, privacy/account deletion, manual submission approval. Record known limitations and rollback.
+## Evidence template
+Decision IDs; code revision; environment; commands; fixtures/seeds; pass/fail counts; output path; known deviations; costs/resources; rollback; required next approval. Never mark verified without executed evidence.
