@@ -26,3 +26,10 @@ Later explicit user rules control. Do not delete older records; label them histo
 | Full turn submission everywhere | Busted per roll, Run Down batch until hidden reveal, Frustration two-phase commit; ID merger external decisions |
 | Detailed custom subscription admin | APP-151/152 provider-managed minimal entitlement only |
 | Initial three games | APP-190 all six, revised library substitutes Frustration for Dominoes |
+| Player-facing Investment Tinesty in the recovered app | Later current library uses Investment Dynasty; preserve legacy route/storage/domain identifiers until an approved compatibility migration |
+| Ten-Two and Dominoes entries in the recovered app catalog | Run Down and Frustration are the current launch games; Dominoes is deferred |
+| Browser-hosted static client and `tinesty/web` test workload | APP-153/154 native distribution and local browser development only; AWS is API-only |
+| `localStorage` as authoritative offline game storage | APP-001–023 native transactional SQLite, named saves, profiles, recovery and export/import; preserve and import legacy keys |
+| Transport Go/WebAssembly shared-engine proof | APP-086–101 independent native TypeScript and Go engines with shared configuration/golden fixtures; no WASM target architecture |
+| API startup automatically applies migrations | INF-018 dedicated pre-API migration Job with backup, locking and explicit release control |
+| Recovered 30-second API health polling | APP-002/003 no periodic multiplayer polling; connection-health exemption remains to be explicitly resolved before changing behavior |

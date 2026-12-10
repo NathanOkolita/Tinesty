@@ -1,0 +1,35 @@
+# Testing and balancing
+
+Comprehensive automated tests alongside features, not deferred until end. Unit, integration, deterministic scenario and randomized action-sequence tests. Online concurrency tests in Phase 3/4. No initial requirement for exhaustive action combinations or automated visual UI tests; manually verify responsive and accessibility behavior. Shared engine tests run in local, headless and online adapters where applicable.
+
+## Rule acceptance cases
+| Area | Required cases / expected results |
+|---|---|
+| Setup | 20×20, 2–4 unique starts, reverse turn order, five initial tiles separate from bank, zero materials/cards, no starting income, preset restrictions, seeded resources repeatable |
+| Maps | All 12 fixed maps pass geography/reachability, no adjacent towns, valid ports/river spans; resources random per match, same seed same results |
+| Construction | Orthogonal only, auto orientation, max two ordinary directions, free town/DC ports, branch only at DC/town, no DC→DC or mixed land/sea, port-only shipping, merge paths, no duplicate occupancy, parallel routes legal |
+| Allowances | Primary mutually exclusive, 3 free+3 paid placements, 6 development moves, 3 buys/3 sales, 24 material buys, max 3 offers, card independent; reject excess atomically |
+| Bridge | River span 1/2 correct costs, competing route crossing 2 inventory/1 cell, no connection at crossing, over shipping allowed, atomic build/upgrade/protection/remove, full tile recovery |
+| Towns | Both endpoints grow/shrink, destination-only reward, merge highest eligible, no re-reward across owners/rebuild, cap four, full cash even partial tile reward, no tile reward debt |
+| Economy | Verify ECONOMY examples; shortest routes cheaper; no unfinished income/maintenance; full operation for disconnected completed networks; mixed rail retains road rates; level bottleneck; branch formula; no double charging shared physical tiles |
+| Materials | Eight neighbors, per-connection base share, private capacity bonus only owner, all 3 branch vectors, food conversion, whole multipliers, premium bank, mandatory recipes, storage/overflow manual/priority/fallback, capacity loss and escrow |
+| Facilities | 2 lifetime builds; no restore on loss/removal; acquired beyond limit; one DC per route; open direct access; no transitive sharing; 50% shared revenue/alternate resources; independent facility owner bonuses all completed routes; no maintenance; no capacity bottleneck |
+| Decommission | 3-round irrevocable notice if shared, no expansion/upgrades, existing benefits continue, supporting cell cannot remove; final acceleration and refund, Corporate cancels notice |
+| Assets/refunds | 50% incomplete/150% completed/facility, standard basis incl free card, actual recovery only, floor material per structure, bridge inventory count, protection stripped on acquisition, no future income or duplicated reserved assets |
+| Acquisitions | Whole completed route, valid foothold, partial protection vulnerable, full protection immune except Corporate; ordinary 4× price to previous owner, one allowance, card no compensation, 9 grid limit, DC not transferred with route, Corporate direct facility access, 3-round immunity, lock and first valid claim |
+| Cards | 45 total/22 variants, random irreversible draw, max 3 hand, next own turn eligibility, no discard/trade, one regular + reactive exception, all effects/stacking/timing, legal blocks all pending, construction must complete one route, free conversion/protection value and no refund, no hidden identity leak |
+| Trade | 3 offers, escrow, valid 3:1 ratio online ranked/casual, no gifts, local own-turn vs online anytime, reject invalid/storage excess, race acceptance one winner, cancellation at end |
+| Inventory | Cap 24; partial rewards; recover temporary overflow; 3 sales at half; no sale after endgame; bank conservation; submit overflow rejected |
+| Endgame | Empty bank+all towns, empty bank countdown with 2-round votes, configured cap precedence, no personal exhaustion trigger, no reversal, ties shared, no extra income, no attacks after target last turn, final DC removals/trade cancellations before scoring |
+| Local | Untimed, pass-and-play privacy, save/resume draft and irreversible cards, no rollback, local statistics/AI replacement in Phase 2 |
+| Online | Setup timeout cancels, two independent timers, 30s grace, reconnect no pause, skip/draft rollback, 5 misses permanent, no immunity, departed assets passive, only one active unofficial win, refunds and no rankings |
+| Competitive | Fictional tiers scale prices only, winners own profit/entry returned, nonwinners lose only entrance, ties each full own profit, cancellation/departure refund all, no negative career balance, concurrency caps, Elo K32 and spread300, settlement once |
+| Persistence | Crash at transaction boundary, stale client, invalid save, configuration updates to active matches, seeded deck not rerolled, recovery preserves valid committed actions, suspend if unrecoverable |
+| Privacy | Opponent card identities/material inventory/draft never directly exposed via API/log/preview; public information and trade quantities visible |
+
+For OPEN items in roadmap, add regression cases after explicit resolution; do not encode unapproved behavior as final assertions. Property/randomized tests assert invariants over sequences of legal and rejected actions and round boundaries; replay using recorded seed/version. Use integer-cents calculations and scale tests across all 7 tiers, no real currency. Test bridge and DC state interactions with pending takeovers and endgame.
+
+## Phase 2 simulations
+Headless AI-only matches using shared engine, reproducible seeds. Test matrix: 12 maps × 3 presets × 2 victory conditions × 3 player counts, varied AI personalities/difficulties/start positions, caps and economy configs. Record number of runs, seed, map/version, config, rule version and AI parameters. Run representative batches before expanding coverage; suggested minimum sample size to be chosen after runtime benchmarking, no approved fixed count. No auto-tuning or silent gameplay changes. Compare baseline vs alternatives with same seeds where useful.
+
+Metrics: rounds and natural vs capped endings, town coverage, bank depletion/resales, stalemates, win rates by personality/difficulty/start/map, revenue/maintenance/profit and distribution, transportation type viability, upgrade frequency/payback, DC returns, resource scarcity/storage/overflow/trade, card draw/use/impact, takeovers/defense, rule violations/exploit flags. Evaluate whether 20–30 rounds typical (25 default cap for moderate maps), majority natural endings, starting imbalance minimized, all strategies/transport types competitive, meaningful scarcity, facilities valuable not dominant. Targets not hard equality tolerances; resolve rule violations/exploits and investigate stalled games before online phase. Output detailed Markdown summaries, JSON results and CSV data including comparison across versions; no analytics UI required. No simulations performed in this handoff.

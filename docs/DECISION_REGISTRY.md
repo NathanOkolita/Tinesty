@@ -1,0 +1,73 @@
+# Decision authority and traceability registry
+
+Status: Gate 0A recovery baseline, 2026-12-10. This registry identifies the
+available decision families and their authority. It is not a claim that 595
+individual verbatim approvals have been recovered.
+
+## Precedence
+
+When documents conflict, apply this order:
+
+1. Later explicit owner approvals recorded in the current Tinesty repository.
+2. `MASTER_SPECIFICATION.md` and `CONFLICT_RESOLUTION.md`.
+3. Current topical specifications in `docs/games`, `docs/architecture`, and
+   `docs/testing`.
+4. Recovered source rulebooks for mechanics not revised by items 1–3.
+5. Historical exports, planning handoffs, ADRs, and implementation notes.
+
+Do not infer a missing rule from a commercial game, source-code behavior, an
+illustrative interface, or a historical decision count. Block the affected
+implementation and obtain an explicit decision.
+
+## Decision families
+
+| Family | Available authority | State | Traceability limitation |
+|---|---|---|---|
+| APP-001–209 | `MASTER_SPECIFICATION.md`, `CONFLICT_RESOLUTION.md`, roadmap and acceptance documents | Approved planning baseline, subject to open questions | Consolidated summaries are not a verbatim per-ID registry. |
+| INF-001–029 | `docs/architecture/AWS_INFRASTRUCTURE.md` | Approved test-infrastructure plan; no provisioning authorized | Prices and provider behavior require current verification before approval. |
+| RD-001–049 | `docs/games/RUN_DOWN.md` | Approved game design with named unresolved integration questions | Former Ten-Two designs are historical where they conflict. |
+| FRU-001–065 | `docs/games/FRUSTRATION.md` | Approved game design with unresolved stalemate and team-Elo details | Stage image and original planning transcript are not present in Git. |
+| Transport 1–244 | Recovered source under `docs/source/transport-tinesty/`; later shared overrides in current specifications | Historical mechanics baseline plus later controlling overrides | OPEN-01–15 and shared-economy reconciliation still block affected gameplay. |
+| Word Slide current behavior | Recovered architecture, roadmap, export, dictionary/replay implementation and tests | Working-source baseline, not yet verified after migration | No dedicated complete Word Slide rulebook or per-decision registry was recovered. |
+| Investment Dynasty current behavior | Recovered `INVESTMENT_DYNASTY.md` and implementation/tests in the source project | Source rulebook controls unrevised mechanics | Later platform economy, persistence, resignation, portfolio and naming decisions require reconciliation. |
+| Busted current behavior | Recovered `BUSTED.md` and implementation/tests in the source project | Source rulebook controls unrevised mechanics | Special scoring, hot-tile carry-over and AI review timing remain unresolved. |
+
+The numerical ranges above total more than the historical tally when treated as
+simple counts. That confirms the tally cannot be used as a completeness test;
+some ranges summarize revisions, superseded entries, or overlapping records.
+
+## Controlling cross-source resolutions
+
+- Initial release contains Word Slide, Investment Dynasty, Busted, Transport
+  Tinesty, Run Down, and Frustration. Run Down replaces Ten-Two; Frustration
+  replaces Dominoes; Dominoes is deferred.
+- Existing routes, storage keys, database names, and package identifiers are
+  compatibility identifiers until an approved migration changes them. A
+  player-facing name change does not authorize destructive identifier renames.
+- Android and iOS are the distribution targets. Browser execution is for local
+  development and testing only; the AWS environment is API-only.
+- Transactional native SQLite is the future authoritative local store. Existing
+  `localStorage` data must be imported compatibly and must not be silently
+  discarded.
+- Native TypeScript and Go engines are independently implemented and compared
+  with golden fixtures. The recovered Transport Go/WebAssembly proof is
+  historical implementation evidence, not the approved target architecture.
+- Matches pin immutable rules, configuration, and map versions. Storage-schema
+  migration must not silently change gameplay rules.
+- Multiplayer is asynchronous without periodic polling or turn timers. Word
+  Slide's in-game countdown remains a game mechanic and is not a multiplayer
+  turn deadline.
+- INF-001–029 supersedes the recovered December 9 AWS topology. The recovered
+  deployment script must not be applied.
+- Only fictional, non-redeemable game currency is permitted. There is no
+  real-money wagering, prize, or purchasable career wealth.
+
+## Unresolved authority gaps
+
+See `OPEN_QUESTIONS.md`. Material blockers include the missing dedicated Word
+Slide rulebook, Investment endgame and portfolio edge cases, Transport OPEN
+items and shared-economy reconciliation, Busted balance details, Frustration
+stalemate and team-resignation Elo, platform settlement edge cases, exact app
+identifiers, performance thresholds, monetization/provider requirements, and
+trademark/art/audio clearance.
+
