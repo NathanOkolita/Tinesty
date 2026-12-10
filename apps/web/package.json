@@ -1,0 +1,37 @@
+{
+  "name": "@tinesty/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:words": "node --experimental-strip-types --test src/lib/*.test.ts",
+    "export": "next build",
+    "mobile:sync": "npm run build && cap sync",
+    "cap:sync": "cap sync",
+    "cap:ios": "cap open ios",
+    "cap:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.1",
+    "@capacitor/core": "7.6.1",
+    "@capacitor/ios": "7.6.1",
+    "bad-words": "4.1.5",
+    "next": "16.3.5",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.1",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.3.5",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  }
+}

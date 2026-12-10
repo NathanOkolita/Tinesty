@@ -1,0 +1,102 @@
+services:
+  volume-init:
+    image: node:22-bookworm
+    user: root
+    command: chown -R 1000:1000 /workspace-node-modules /npm-cache /codex-data
+    volumes:
+      - node_modules:/workspace-node-modules
+      - npm_cache:/npm-cache
+      - codex_data:/codex-data
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+    security_opt:
+      - no-new-privileges:true
+
+  workspace:
+    image: node:22-bookworm
+    init: true
+    user: node
+    working_dir: /workspaces/word-shuffle
+    command: sleep infinity
+    environment:
+      DATABASE_URL: postgresql://wordshuffle:wordshuffle@postgres:5432/wordshuffle?schema=public
+      WEB_ORIGIN: http://localhost:3000,http://localhost,capacitor://localhost,https://localhost
+      API_PORT: "3001"
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXTAUTH_URL: http://localhost:3000
+      AUTH_ENABLE_DEV_LOGIN: "true"
+    volumes:
+      - ..:/workspaces/word-shuffle:cached
+      - node_modules:/workspaces/word-shuffle/node_modules
+      - npm_cache:/home/node/.npm
+      - codex_data:/home/node/.codex
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://wordshuffle:wordshuffle@postgres:5432/wordshuffle?schema=public
+      WEB_ORIGIN: http://localhost:3000,http://localhost,capacitor://localhost,https://localhost
+      API_PORT: "3001"
+      AUTH_ENABLE_DEV_LOGIN: "true"
+    ports:
+      - "3001:3001"
+      - "127.0.0.1:9464:9464"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  go-tools:
+    image: golang:1.24.7-alpine3.22
+    profiles: ["tools"]
+    user: "1000:1000"
+    working_dir: /workspaces/word-shuffle/apps/api
+    environment:
+      GOCACHE: /tmp/go-build
+      GOPATH: /tmp/go
+    volumes:
+      - ..:/workspaces/word-shuffle:cached
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wordshuffle
+      POSTGRES_PASSWORD: wordshuffle
+      POSTGRES_DB: wordshuffle
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wordshuffle -d wordshuffle"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  codex_data:
+  node_modules:
+  npm_cache:
+  postgres_data:

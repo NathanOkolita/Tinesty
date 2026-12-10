@@ -1,7 +1,7 @@
 # Gate 0B Word Slide source-import plan
 
 Date: 2026-12-10  
-Status: **Prepared for owner review; import not started**
+Status: **Approved and imported; destination verification complete**
 
 ## Purpose
 
@@ -68,11 +68,10 @@ These are migration inputs, not new architectural approvals.
 
 ## Approval boundary and next action
 
-Owner review is required before any listed application file is copied. Approval of this manifest authorizes only:
+The owner approved this manifest on 2026-12-10. The resulting provenance import was limited to:
 
 1. copying the exact manifest set to the listed destinations;
 2. adding the guarded legacy-infrastructure README and a corrected target `.gitignore`;
 3. verifying source/destination hashes and committing one provenance baseline.
 
-It does not authorize behavior changes, dependency upgrades, gameplay implementation, AWS activity, infrastructure deployment, or store distribution. Gate 0C baseline builds and tests occur only after the import is reviewed.
-
+It does not authorize behavior changes, dependency upgrades, gameplay implementation, AWS activity, infrastructure deployment, or store distribution. See [WORD_SLIDE_IMPORT_RESULT.md](WORD_SLIDE_IMPORT_RESULT.md) for verification evidence. Gate 0C baseline builds and tests remain a separate gate.

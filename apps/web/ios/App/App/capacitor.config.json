@@ -1,0 +1,9 @@
+{
+	"appId": "com.nathanokolita.wordshuffle",
+	"appName": "Tinesty",
+	"webDir": "out",
+	"server": {
+		"androidScheme": "http"
+	},
+	"packageClassList": []
+}

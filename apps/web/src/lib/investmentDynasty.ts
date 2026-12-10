@@ -1,0 +1,1692 @@
+import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
+
+export const INVESTMENT_DYNASTY_RULES = {
+  version: "investment-dynasty-draft-18",
+  columns: ["A", "B", "C", "D", "E", "F", "G", "H"],
+  rowCount: 12,
+  startingHandSize: 5,
+  duplicateCoordinateDrawChance: 0.25,
+  defaultStartingCapital: 10_000,
+  maximumDynasties: 6,
+  sharesPerDynasty: 25,
+  maximumSharesPurchasedPerTurn: 3,
+  sharePriceStep: 100,
+  safeDynastySize: 12,
+  endDynastySize: 40,
+} as const;
+
+export type InvestmentDynastyMode = "offline" | "online";
+export type InvestmentDynastyPlayerKind = "human" | "computer" | "invited";
+export type BoardColumn = (typeof INVESTMENT_DYNASTY_RULES.columns)[number];
+export type Coordinate = `${BoardColumn}${number}`;
+
+export type InvestmentDynastyPlayer = {
+  id: string;
+  name: string;
+  kind: InvestmentDynastyPlayerKind;
+  bank: number;
+  hand: Coordinate[];
+  shares: Record<string, number>;
+};
+
+export const INVESTMENT_DYNASTY_ANIMAL_NAMES = [
+  "Badger",
+  "Bear",
+  "Bison",
+  "Bobcat",
+  "Coyote",
+  "Deer",
+  "Eagle",
+  "Falcon",
+  "Fox",
+  "Hawk",
+  "Lynx",
+  "Moose",
+  "Otter",
+  "Owl",
+  "Panther",
+  "Rabbit",
+  "Raccoon",
+  "Raven",
+  "Seal",
+  "Tiger",
+  "Turtle",
+  "Wolf",
+] as const;
+
+export const INVESTMENT_DYNASTY_COLORS = [
+  "violet",
+  "blue",
+  "emerald",
+  "rose",
+  "orange",
+  "cyan",
+] as const;
+
+export type InvestmentDynastyColor = (typeof INVESTMENT_DYNASTY_COLORS)[number];
+
+export type InvestmentDynasty = {
+  id: string;
+  name: string;
+  color: InvestmentDynastyColor;
+  baseSharePrice: 200 | 300 | 400;
+  tiles: Coordinate[];
+  availableShares: number;
+  active: boolean;
+};
+
+export type InvestmentDynastySetup = {
+  rulesVersion: string;
+  mode: InvestmentDynastyMode;
+  startingCapital: number;
+  board: Record<string, string | null>;
+  players: InvestmentDynastyPlayer[];
+  turnOrder: string[];
+};
+
+export type InvestmentDynastyTileAction = "added" | "removed";
+
+export type InvestmentDynastyTurn = {
+  turnNumber: number;
+  playerId: string;
+  coordinate: Coordinate;
+  action: InvestmentDynastyTileAction;
+  purchases?: Record<string, number>;
+};
+
+export type InvestmentDynastyMergerAward = {
+  playerId: string;
+  role: "majority" | "tied-majority" | "minority" | "tied-minority";
+  shareCount: number;
+  amount: number;
+};
+
+export type InvestmentDynastyMergerAllocation = {
+  playerId: string;
+  keptShares: number;
+  soldShares: number;
+  saleProceeds: number;
+  exchangedShares: number;
+  receivedSurvivorShares: number;
+};
+
+export type InvestmentDynastyMergerResult = {
+  survivorId: string;
+  absorbed: Array<{
+    dynastyId: string;
+    sharePrice: number;
+    awards: InvestmentDynastyMergerAward[];
+    allocations: InvestmentDynastyMergerAllocation[];
+  }>;
+};
+
+export type InvestmentDynastyGameResult = {
+  endedByPlayerId: string;
+  settlements: Array<{
+    dynastyId: string;
+    sharePrice: number;
+    awards: InvestmentDynastyMergerAward[];
+  }>;
+  players: Array<{
+    playerId: string;
+    bonusPayout: number;
+    sharePayout: number;
+    finalBank: number;
+    eligibleToWin: boolean;
+  }>;
+  winnerIds: string[];
+  isDraw: boolean;
+};
+
+export type InvestmentDynastyGameState = InvestmentDynastySetup & {
+  currentTurnIndex: number;
+  turnNumber: number;
+  turnHistory: InvestmentDynastyTurn[];
+  dynasties: InvestmentDynasty[];
+  exchangedThisTurn: boolean;
+  pendingFounding: {
+    founderId: string;
+    coordinates: Coordinate[];
+    suggestedName: string;
+  } | null;
+  pendingMerger: {
+    initiatorId: string;
+    coordinate: Coordinate;
+    connectingCoordinates?: Coordinate[];
+    dynastyIds: string[];
+    survivorCandidates: string[];
+    survivorId: string | null;
+    remainingAbsorbedIds: string[];
+    currentAbsorbedId: string | null;
+    shareholderIds: string[];
+    currentShareholderIndex: number;
+    handIndex: number;
+  } | null;
+  mergerResult: InvestmentDynastyMergerResult | null;
+  pendingSplit: {
+    initiatorId: string;
+    coordinate: Coordinate;
+    originalDynastyId: string;
+    handIndex: number;
+    originalCandidates: Coordinate[][];
+    retainedCoordinates: Coordinate[] | null;
+    remainingComponents: Coordinate[][];
+    suggestedNames: string[];
+  } | null;
+  pendingPurchase: {
+    playerId: string;
+    handIndex: number | null;
+    remainingShares: number;
+  } | null;
+  pendingEndGame: {
+    playerId: string;
+    handIndex: number | null;
+  } | null;
+  gameResult: InvestmentDynastyGameResult | null;
+};
+
+export type DynastySnapshot = {
+  id: string;
+  baseSharePrice: number;
+  tiles: Coordinate[];
+};
+
+export type RemovalAnalysis = {
+  legal: boolean;
+  components: Coordinate[][];
+  originalDynastyCandidates: Coordinate[][];
+  requiredNewDynasties: number;
+  reason?: string;
+};
+
+const coordinatePattern = /^([A-H])(1[0-2]|[1-9])$/;
+
+export const ALL_INVESTMENT_DYNASTY_COORDINATES: readonly Coordinate[] =
+  INVESTMENT_DYNASTY_RULES.columns.flatMap((column) =>
+    Array.from(
+      { length: INVESTMENT_DYNASTY_RULES.rowCount },
+      (_, index) => `${column}${index + 1}` as Coordinate,
+    ),
+  );
+
+export function isInvestmentDynastyCoordinate(value: string): value is Coordinate {
+  return coordinatePattern.test(value);
+}
+
+function coordinateParts(coordinate: Coordinate) {
+  const match = coordinatePattern.exec(coordinate);
+  if (!match) throw new Error(`Invalid Investment Tinesty coordinate: ${coordinate}`);
+  return {
+    column: match[1] as BoardColumn,
+    row: Number(match[2]),
+  };
+}
+
+export function orthogonalNeighbors(coordinate: Coordinate): Coordinate[] {
+  const { column, row } = coordinateParts(coordinate);
+  const columnIndex = INVESTMENT_DYNASTY_RULES.columns.indexOf(column);
+  const neighbors: Coordinate[] = [];
+
+  if (columnIndex > 0) {
+    neighbors.push(`${INVESTMENT_DYNASTY_RULES.columns[columnIndex - 1]}${row}` as Coordinate);
+  }
+  if (columnIndex < INVESTMENT_DYNASTY_RULES.columns.length - 1) {
+    neighbors.push(`${INVESTMENT_DYNASTY_RULES.columns[columnIndex + 1]}${row}` as Coordinate);
+  }
+  if (row > 1) neighbors.push(`${column}${row - 1}` as Coordinate);
+  if (row < INVESTMENT_DYNASTY_RULES.rowCount) {
+    neighbors.push(`${column}${row + 1}` as Coordinate);
+  }
+
+  return neighbors;
+}
+
+export function dynastySharePrice(baseSharePrice: number, tileCount: number): number {
+  if (!Number.isInteger(baseSharePrice) || baseSharePrice < 0) {
+    throw new Error("Base share price must be a non-negative whole number");
+  }
+  if (!Number.isInteger(tileCount) || tileCount < 2) {
+    throw new Error("An active dynasty must contain at least two tiles");
+  }
+  return baseSharePrice + (tileCount - 2) * INVESTMENT_DYNASTY_RULES.sharePriceStep;
+}
+
+export function isSafeDynasty(tileCount: number): boolean {
+  return tileCount >= INVESTMENT_DYNASTY_RULES.safeDynastySize;
+}
+
+function randomIndex(length: number, random: () => number): number {
+  const sample = random();
+  if (!Number.isFinite(sample)) throw new Error("Random source must return a finite number");
+  return Math.min(length - 1, Math.max(0, Math.floor(sample * length)));
+}
+
+export function drawInvestmentDynastyCoordinate(
+  usedCoordinates: ReadonlySet<Coordinate>,
+  random: () => number = Math.random,
+  blockedCoordinates: ReadonlySet<Coordinate> = new Set(),
+): Coordinate {
+  const used = ALL_INVESTMENT_DYNASTY_COORDINATES.filter((coordinate) =>
+    usedCoordinates.has(coordinate) && !blockedCoordinates.has(coordinate),
+  );
+  const unused = ALL_INVESTMENT_DYNASTY_COORDINATES.filter((coordinate) =>
+    !usedCoordinates.has(coordinate) && !blockedCoordinates.has(coordinate),
+  );
+  const duplicateSample = random();
+  if (!Number.isFinite(duplicateSample)) {
+    throw new Error("Random source must return a finite number");
+  }
+  const preferredPool = duplicateSample < INVESTMENT_DYNASTY_RULES.duplicateCoordinateDrawChance
+    ? used
+    : unused;
+  const pool = preferredPool.length > 0
+    ? preferredPool
+    : preferredPool === used ? unused : used;
+  if (pool.length === 0) throw new Error("No Investment Tinesty coordinates are available");
+  return pool[randomIndex(pool.length, random)]!;
+}
+
+function usedCoordinatesForDraw(
+  state: Pick<InvestmentDynastyGameState, "board" | "players">,
+  excludedHand?: { playerIndex: number; handIndex: number },
+): Set<Coordinate> {
+  const used = new Set<Coordinate>();
+  for (const [coordinate, occupant] of Object.entries(state.board)) {
+    if (occupant != null && isInvestmentDynastyCoordinate(coordinate)) used.add(coordinate);
+  }
+  state.players.forEach((player, playerIndex) => {
+    player.hand.forEach((coordinate, handIndex) => {
+      if (
+        excludedHand
+        && excludedHand.playerIndex === playerIndex
+        && excludedHand.handIndex === handIndex
+      ) return;
+      used.add(coordinate);
+    });
+  });
+  return used;
+}
+
+function handCoordinatesForDraw(
+  state: Pick<InvestmentDynastyGameState, "players">,
+  excludedHand?: { playerIndex: number; handIndex: number },
+): Set<Coordinate> {
+  const blocked = new Set<Coordinate>();
+  state.players.forEach((player, playerIndex) => {
+    player.hand.forEach((coordinate, handIndex) => {
+      if (
+        excludedHand
+        && excludedHand.playerIndex === playerIndex
+        && excludedHand.handIndex === handIndex
+      ) return;
+      blocked.add(coordinate);
+    });
+  });
+  return blocked;
+}
+
+export function ensureUniqueInvestmentDynastyHands(
+  state: InvestmentDynastyGameState,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const players = state.players.map((player) => ({ ...player, hand: [...player.hand] }));
+  const seen = new Set<Coordinate>();
+  players.forEach((player, playerIndex) => {
+    player.hand.forEach((coordinate, handIndex) => {
+      if (!seen.has(coordinate)) {
+        seen.add(coordinate);
+        return;
+      }
+      const currentState = { ...state, players };
+      const excludedHand = { playerIndex, handIndex };
+      const replacement = drawInvestmentDynastyCoordinate(
+        usedCoordinatesForDraw(currentState, excludedHand),
+        random,
+        handCoordinatesForDraw(currentState, excludedHand),
+      );
+      player.hand[handIndex] = replacement;
+      seen.add(replacement);
+    });
+  });
+  return { ...state, players };
+}
+
+function dynastyCityFromName(name: string): string {
+  return name.replace(/-[A-Z0-9]{4}$/, "");
+}
+
+function generatedDynastyName(
+  random: () => number,
+  existingNames: readonly string[] = [],
+): string {
+  const usedCities = new Set(existingNames.map(dynastyCityFromName));
+  const availableCities = INVESTMENT_DYNASTY_CITY_NAMES.filter((city) => !usedCities.has(city));
+  if (availableCities.length === 0) {
+    throw new Error("No unused dynasty city names remain");
+  }
+  const city = availableCities[randomIndex(availableCities.length, random)]!;
+  const suffix = Math.floor(random() * 36 ** 4)
+    .toString(36)
+    .toUpperCase()
+    .padStart(4, "0");
+  return `${city}-${suffix}`;
+}
+
+function generatedDynastyNames(
+  count: number,
+  random: () => number,
+  existingNames: readonly string[],
+): string[] {
+  const names: string[] = [];
+  for (let index = 0; index < count; index++) {
+    names.push(generatedDynastyName(random, [...existingNames, ...names]));
+  }
+  return names;
+}
+
+export function startInvestmentDynastyGame(
+  setup: InvestmentDynastySetup,
+): InvestmentDynastyGameState {
+  return ensureUniqueInvestmentDynastyHands({
+    ...setup,
+    board: { ...setup.board },
+    players: setup.players.map((player) => ({ ...player, hand: [...player.hand] })),
+    turnOrder: [...setup.turnOrder],
+    currentTurnIndex: 0,
+    turnNumber: 1,
+    turnHistory: [],
+    dynasties: [],
+    exchangedThisTurn: false,
+    pendingFounding: null,
+    pendingMerger: null,
+    mergerResult: null,
+    pendingSplit: null,
+    pendingPurchase: null,
+    pendingEndGame: null,
+    gameResult: null,
+  });
+}
+
+function hasAvailableDynastySlot(state: InvestmentDynastyGameState): boolean {
+  return state.dynasties.length < INVESTMENT_DYNASTY_RULES.maximumDynasties
+    || state.dynasties.some((dynasty) => !dynasty.active);
+}
+
+export function canFormAdditionalInvestmentDynasty(
+  state: InvestmentDynastyGameState,
+): boolean {
+  if (!hasAvailableDynastySlot(state)) return false;
+
+  const activeDynastyTiles = new Set(
+    state.dynasties.filter((dynasty) => dynasty.active).flatMap((dynasty) => dynasty.tiles),
+  );
+  const candidates = new Set(ALL_INVESTMENT_DYNASTY_COORDINATES.filter((coordinate) => {
+    const occupant = state.board[coordinate];
+    if (occupant != null && occupant !== "unaffiliated") return false;
+    return !orthogonalNeighbors(coordinate).some((neighbor) => activeDynastyTiles.has(neighbor));
+  }));
+
+  for (const coordinate of candidates) {
+    if (orthogonalNeighbors(coordinate).some((neighbor) => candidates.has(neighbor))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function canEndInvestmentDynastyGame(state: InvestmentDynastyGameState): boolean {
+  if (state.gameResult) return false;
+  const activeDynasties = state.dynasties.filter((dynasty) => dynasty.active);
+  if (activeDynasties.some((dynasty) => dynasty.tiles.length >= INVESTMENT_DYNASTY_RULES.endDynastySize)) {
+    return true;
+  }
+  return activeDynasties.length > 0
+    && activeDynasties.every((dynasty) => isSafeDynasty(dynasty.tiles.length))
+    && !canFormAdditionalInvestmentDynasty(state);
+}
+
+function finishInvestmentDynastyTurn(
+  state: InvestmentDynastyGameState,
+  playerIndex: number,
+  handIndex: number | null,
+  random: () => number,
+): InvestmentDynastyGameState {
+  const player = state.players[playerIndex]!;
+  const hand = [...player.hand];
+  const usedCoordinates = usedCoordinatesForDraw(
+    state,
+    handIndex == null ? undefined : { playerIndex, handIndex },
+  );
+  const blockedCoordinates = handCoordinatesForDraw(
+    state,
+    handIndex == null ? undefined : { playerIndex, handIndex },
+  );
+  const replacement = drawInvestmentDynastyCoordinate(usedCoordinates, random, blockedCoordinates);
+  if (handIndex == null) hand.push(replacement);
+  else hand.splice(handIndex, 1, replacement);
+  return ensureUniqueInvestmentDynastyHands({
+    ...state,
+    players: state.players.map((candidate, index) =>
+      index === playerIndex ? { ...candidate, hand } : candidate,
+    ),
+    currentTurnIndex: (state.currentTurnIndex + 1) % state.turnOrder.length,
+    turnNumber: state.turnNumber + 1,
+    exchangedThisTurn: false,
+    pendingPurchase: null,
+    pendingEndGame: null,
+  }, random);
+}
+
+function beginPurchaseOrFinishTurn(
+  state: InvestmentDynastyGameState,
+  playerIndex: number,
+  handIndex: number,
+  random: () => number,
+): InvestmentDynastyGameState {
+  if (!state.dynasties.some((dynasty) => dynasty.active)) {
+    return finishInvestmentDynastyTurn(state, playerIndex, handIndex, random);
+  }
+  const player = state.players[playerIndex]!;
+  const hand = [...player.hand];
+  hand.splice(handIndex, 1);
+  return {
+    ...state,
+    players: state.players.map((candidate, index) =>
+      index === playerIndex ? { ...candidate, hand } : candidate,
+    ),
+    pendingPurchase: {
+      playerId: player.id,
+      handIndex: null,
+      remainingShares: INVESTMENT_DYNASTY_RULES.maximumSharesPurchasedPerTurn,
+    },
+  };
+}
+
+function unaffiliatedComponent(
+  board: Record<string, string | null>,
+  coordinate: Coordinate,
+): Coordinate[] {
+  if (board[coordinate] !== "unaffiliated") return [];
+  const remaining = new Set<Coordinate>([coordinate]);
+  const component: Coordinate[] = [];
+  for (const current of remaining) {
+    component.push(current);
+    for (const neighbor of orthogonalNeighbors(current)) {
+      if (board[neighbor] === "unaffiliated" && !component.includes(neighbor)) {
+        remaining.add(neighbor);
+      }
+    }
+  }
+  return component.sort();
+}
+
+function dynastiesAdjacentToCoordinates(
+  board: Record<string, string | null>,
+  coordinates: readonly Coordinate[],
+): string[] {
+  return [...new Set(
+    coordinates.flatMap((coordinate) => orthogonalNeighbors(coordinate))
+      .map((neighbor) => board[neighbor])
+      .filter((value): value is string => value != null && value !== "unaffiliated"),
+  )].sort();
+}
+
+/**
+ * Repairs a persisted board that contains an unaffiliated group touching exactly
+ * one active dynasty. Such a group is unambiguous and belongs to that dynasty.
+ */
+export function reconcileInvestmentDynastyBoard(
+  state: InvestmentDynastyGameState,
+): InvestmentDynastyGameState {
+  const board = { ...state.board };
+  let dynasties = state.dynasties;
+  const visited = new Set<Coordinate>();
+  let changed = false;
+
+  for (const coordinate of ALL_INVESTMENT_DYNASTY_COORDINATES) {
+    if (board[coordinate] !== "unaffiliated" || visited.has(coordinate)) continue;
+    const component = unaffiliatedComponent(board, coordinate);
+    for (const tile of component) visited.add(tile);
+    const adjacentIds = dynastiesAdjacentToCoordinates(board, component);
+    if (adjacentIds.length !== 1) continue;
+    const dynastyId = adjacentIds[0]!;
+    const dynasty = dynasties.find((candidate) => candidate.id === dynastyId && candidate.active);
+    if (!dynasty) continue;
+
+    for (const tile of component) board[tile] = dynastyId;
+    dynasties = dynasties.map((candidate) => candidate.id === dynastyId
+      ? { ...candidate, tiles: [...new Set([...candidate.tiles, ...component])].sort() }
+      : candidate);
+    changed = true;
+  }
+
+  return changed ? { ...state, board, dynasties } : state;
+}
+
+export function playInvestmentDynastyTile(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  handIndex: number,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  if (state.pendingFounding || state.pendingMerger || state.pendingSplit || state.pendingPurchase) {
+    throw new Error("Resolve the current turn decision before playing another tile");
+  }
+  const currentPlayerId = state.turnOrder[state.currentTurnIndex];
+  if (currentPlayerId !== playerId) {
+    throw new Error("It is not this player's turn");
+  }
+
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Player is not part of this game");
+
+  const player = state.players[playerIndex]!;
+  if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= player.hand.length) {
+    throw new Error("Select a tile from the current player's hand");
+  }
+
+  const coordinate = player.hand[handIndex]!;
+  const occupiedBy = state.board[coordinate];
+  const occupied = occupiedBy != null;
+  const board = { ...state.board };
+  let dynasties = state.dynasties;
+  if (occupied) {
+    if (occupiedBy !== "unaffiliated") {
+      const dynasty = state.dynasties.find((candidate) => candidate.id === occupiedBy);
+      if (!dynasty) throw new Error("The board references an unknown dynasty");
+      const removal = analyzeDynastyRemoval(
+        dynasty.tiles,
+        coordinate,
+        state.dynasties.filter((candidate) => candidate.active).length,
+      );
+      if (!removal.legal) throw new Error(removal.reason);
+      if (removal.requiredNewDynasties > 0) {
+        const dynastySizedComponents = removal.components.filter((component) => component.length >= 2);
+        const pendingState: InvestmentDynastyGameState = {
+          ...state,
+          pendingSplit: {
+            initiatorId: playerId,
+            coordinate,
+            originalDynastyId: dynasty.id,
+            handIndex,
+            originalCandidates: removal.originalDynastyCandidates,
+            retainedCoordinates: null,
+            remainingComponents: dynastySizedComponents,
+            suggestedNames: generatedDynastyNames(
+              removal.requiredNewDynasties,
+              random,
+              state.dynasties.map((candidate) => candidate.name),
+            ),
+          },
+        };
+        return removal.originalDynastyCandidates.length === 1
+          ? chooseInvestmentDynastySplitRetained(
+              pendingState,
+              removal.originalDynastyCandidates[0]![0]!,
+            )
+          : pendingState;
+      }
+      const remainingDynastyTiles = removal.components.find((component) => component.length >= 2) ?? [];
+      const remainingSet = new Set(remainingDynastyTiles);
+      dynasties = state.dynasties.map((candidate) => candidate.id === dynasty.id
+        ? {
+            ...candidate,
+            tiles: remainingDynastyTiles,
+            active: remainingDynastyTiles.length >= 2,
+          }
+        : candidate);
+      for (const previousTile of dynasty.tiles) {
+        if (previousTile !== coordinate && !remainingSet.has(previousTile)) {
+          board[previousTile] = "unaffiliated";
+        }
+      }
+    }
+    delete board[coordinate];
+  } else {
+    board[coordinate] = "unaffiliated";
+    const component = unaffiliatedComponent(board, coordinate);
+    const adjacentDynastyIds = dynastiesAdjacentToCoordinates(board, component);
+    if (adjacentDynastyIds.length > 1) {
+      const adjacentDynasties = state.dynasties.filter((dynasty) =>
+        adjacentDynastyIds.includes(dynasty.id),
+      );
+      if (adjacentDynasties.filter((dynasty) => isSafeDynasty(dynasty.tiles.length)).length >= 2) {
+        throw new Error("A tile cannot connect two or more safe dynasties.");
+      }
+      const safeDynasty = adjacentDynasties.find((dynasty) => isSafeDynasty(dynasty.tiles.length));
+      const largestSize = Math.max(...adjacentDynasties.map((dynasty) => dynasty.tiles.length));
+      const survivorCandidates = safeDynasty
+        ? [safeDynasty.id]
+        : adjacentDynasties
+          .filter((dynasty) => dynasty.tiles.length === largestSize)
+          .map((dynasty) => dynasty.id);
+      const pendingState: InvestmentDynastyGameState = {
+        ...state,
+        board,
+        mergerResult: null,
+        pendingMerger: {
+          initiatorId: playerId,
+          coordinate,
+          connectingCoordinates: component,
+          dynastyIds: adjacentDynastyIds,
+          survivorCandidates,
+          survivorId: null,
+          remainingAbsorbedIds: [],
+          currentAbsorbedId: null,
+          shareholderIds: [],
+          currentShareholderIndex: 0,
+          handIndex,
+        },
+      };
+      return survivorCandidates.length === 1
+        ? resolveInvestmentDynastyMerger(pendingState, survivorCandidates[0]!, random)
+        : pendingState;
+    }
+
+    if (adjacentDynastyIds.length === 1) {
+      const dynastyId = adjacentDynastyIds[0]!;
+      for (const tile of component) board[tile] = dynastyId;
+      dynasties = state.dynasties.map((dynasty) =>
+        dynasty.id === dynastyId
+          ? { ...dynasty, active: true, tiles: [...new Set([...dynasty.tiles, ...component])].sort() }
+          : dynasty,
+      );
+    } else if (component.length >= 2) {
+      if (
+        state.dynasties.length >= INVESTMENT_DYNASTY_RULES.maximumDynasties
+        && !state.dynasties.some((dynasty) => !dynasty.active)
+      ) {
+        throw new Error("No dynasty slot is available for this connected group");
+      }
+
+      const hand = [...player.hand];
+      hand.splice(handIndex, 1);
+      return {
+        ...state,
+        board,
+        dynasties,
+        players: state.players.map((candidate, index) =>
+          index === playerIndex ? { ...candidate, hand } : candidate,
+        ),
+        turnHistory: [
+          ...state.turnHistory,
+          { turnNumber: state.turnNumber, playerId, coordinate, action: "added" },
+        ],
+        pendingFounding: {
+          founderId: playerId,
+          coordinates: component,
+          suggestedName: generatedDynastyName(
+            random,
+            state.dynasties.map((candidate) => candidate.name),
+          ),
+        },
+      };
+    }
+  }
+
+  return beginPurchaseOrFinishTurn({
+    ...state,
+    board,
+    dynasties,
+    turnHistory: [
+      ...state.turnHistory,
+      {
+        turnNumber: state.turnNumber,
+        playerId,
+        coordinate,
+        action: occupied ? "removed" : "added",
+      },
+    ],
+  }, playerIndex, handIndex, random);
+}
+
+export function isInvestmentDynastyTilePlayable(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  handIndex: number,
+): boolean {
+  try {
+    playInvestmentDynastyTile(state, playerId, handIndex, () => 0.5);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function exchangeUnplayableInvestmentDynastyTile(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  handIndex: number,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  if (state.pendingFounding || state.pendingMerger || state.pendingSplit || state.pendingPurchase) {
+    throw new Error("Resolve the current turn decision before exchanging a tile");
+  }
+  if (state.turnOrder[state.currentTurnIndex] !== playerId) {
+    throw new Error("It is not this player's turn");
+  }
+  if (state.exchangedThisTurn) {
+    throw new Error("Only one tile may be exchanged per turn");
+  }
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Player is not part of this game");
+  const player = state.players[playerIndex]!;
+  if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= player.hand.length) {
+    throw new Error("Select a tile from the current player's hand");
+  }
+  if (isInvestmentDynastyTilePlayable(state, playerId, handIndex)) {
+    throw new Error("Only an unplayable tile may be exchanged");
+  }
+
+  const candidateState = (coordinate: Coordinate): InvestmentDynastyGameState => ({
+    ...state,
+    players: state.players.map((candidate, index) => index === playerIndex
+      ? {
+          ...candidate,
+          hand: candidate.hand.map((tile, indexInHand) => indexInHand === handIndex ? coordinate : tile),
+        }
+      : candidate),
+  });
+  let replacementState: InvestmentDynastyGameState | null = null;
+  const usedCoordinates = usedCoordinatesForDraw(state, { playerIndex, handIndex });
+  const blockedCoordinates = handCoordinatesForDraw(state, { playerIndex, handIndex });
+  for (let attempt = 0; attempt < ALL_INVESTMENT_DYNASTY_COORDINATES.length * 2; attempt++) {
+    const candidate = candidateState(drawInvestmentDynastyCoordinate(
+      usedCoordinates,
+      random,
+      blockedCoordinates,
+    ));
+    if (isInvestmentDynastyTilePlayable(candidate, playerId, handIndex)) {
+      replacementState = candidate;
+      break;
+    }
+  }
+  if (!replacementState) {
+    for (const coordinate of ALL_INVESTMENT_DYNASTY_COORDINATES) {
+      if (blockedCoordinates.has(coordinate)) continue;
+      const candidate = candidateState(coordinate);
+      if (isInvestmentDynastyTilePlayable(candidate, playerId, handIndex)) {
+        replacementState = candidate;
+        break;
+      }
+    }
+  }
+  if (!replacementState) throw new Error("No playable replacement tile is available");
+  return { ...replacementState, exchangedThisTurn: true };
+}
+
+export function chooseInvestmentDynastySplitRetained(
+  state: InvestmentDynastyGameState,
+  retainedCoordinate: Coordinate,
+): InvestmentDynastyGameState {
+  const pending = state.pendingSplit;
+  if (!pending || pending.retainedCoordinates) {
+    throw new Error("There is no dynasty split awaiting an original section choice");
+  }
+  const retained = pending.originalCandidates.find((component) =>
+    component.includes(retainedCoordinate),
+  );
+  if (!retained) throw new Error("Choose one of the tied largest dynasty sections");
+
+  const board = { ...state.board };
+  delete board[pending.coordinate];
+  for (const component of pending.remainingComponents) {
+    for (const coordinate of component) {
+      board[coordinate] = component === retained ? pending.originalDynastyId : "unaffiliated";
+    }
+  }
+  const originalDynasty = state.dynasties.find(
+    (dynasty) => dynasty.id === pending.originalDynastyId,
+  );
+  if (!originalDynasty) throw new Error("The split dynasty no longer exists");
+  for (const coordinate of originalDynasty.tiles) {
+    if (coordinate !== pending.coordinate && !retained.includes(coordinate)) {
+      board[coordinate] = "unaffiliated";
+    }
+  }
+  const remainingComponents = pending.remainingComponents.filter((component) => component !== retained);
+  return {
+    ...state,
+    board,
+    dynasties: state.dynasties.map((dynasty) => dynasty.id === pending.originalDynastyId
+      ? { ...dynasty, active: true, tiles: [...retained] }
+      : dynasty),
+    pendingSplit: {
+      ...pending,
+      retainedCoordinates: [...retained],
+      remainingComponents,
+    },
+  };
+}
+
+function finishInvestmentDynastySplitAssignment(
+  state: InvestmentDynastyGameState,
+  random: () => number,
+): InvestmentDynastyGameState {
+  const pending = state.pendingSplit;
+  if (!pending || !pending.retainedCoordinates) {
+    throw new Error("The dynasty split has not selected its original section");
+  }
+  if (pending.remainingComponents.length > 1) {
+    return {
+      ...state,
+      pendingSplit: {
+        ...pending,
+        remainingComponents: pending.remainingComponents.slice(1),
+        suggestedNames: pending.suggestedNames.slice(1),
+      },
+    };
+  }
+  const playerIndex = state.players.findIndex((player) => player.id === pending.initiatorId);
+  if (playerIndex < 0) throw new Error("The player who split the dynasty is not in this game");
+  return beginPurchaseOrFinishTurn({
+    ...state,
+    pendingSplit: null,
+    turnHistory: [
+      ...state.turnHistory,
+      {
+        turnNumber: state.turnNumber,
+        playerId: pending.initiatorId,
+        coordinate: pending.coordinate,
+        action: "removed",
+      },
+    ],
+  }, playerIndex, pending.handIndex, random);
+}
+
+export function createInvestmentDynastyFromSplit(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  color: InvestmentDynastyColor,
+  baseSharePrice: 200 | 300 | 400,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingSplit;
+  if (!pending || pending.initiatorId !== playerId || !pending.retainedCoordinates) {
+    throw new Error("This player does not have a split dynasty section to assign");
+  }
+  if (state.dynasties.length >= INVESTMENT_DYNASTY_RULES.maximumDynasties) {
+    throw new Error("All dynasty slots have already been assigned");
+  }
+  if (state.dynasties.some((dynasty) => dynasty.color === color)) {
+    throw new Error("That dynasty color is already in use");
+  }
+  if (![200, 300, 400].includes(baseSharePrice)) {
+    throw new Error("Base share price must be $200, $300, or $400");
+  }
+  const component = pending.remainingComponents[0];
+  const suggestedName = pending.suggestedNames[0];
+  if (!component || !suggestedName) throw new Error("The split has no section awaiting a dynasty");
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Founder is not part of this game");
+  const dynastyId = `dynasty-${state.turnNumber}-${suggestedName.toLowerCase()}`;
+  const board = { ...state.board };
+  for (const coordinate of component) board[coordinate] = dynastyId;
+  return finishInvestmentDynastySplitAssignment({
+    ...state,
+    board,
+    players: state.players.map((player, index) => index === playerIndex
+      ? { ...player, shares: { ...player.shares, [dynastyId]: 1 } }
+      : player),
+    dynasties: [
+      ...state.dynasties,
+      {
+        id: dynastyId,
+        name: suggestedName,
+        color,
+        baseSharePrice,
+        tiles: [...component],
+        availableShares: INVESTMENT_DYNASTY_RULES.sharesPerDynasty - 1,
+        active: true,
+      },
+    ],
+  }, random);
+}
+
+export function restartInvestmentDynastyFromSplit(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  dynastyId: string,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingSplit;
+  if (!pending || pending.initiatorId !== playerId || !pending.retainedCoordinates) {
+    throw new Error("This player does not have a split dynasty section to assign");
+  }
+  const component = pending.remainingComponents[0];
+  if (!component) throw new Error("The split has no section awaiting a dynasty");
+  const dynastyIndex = state.dynasties.findIndex((dynasty) => dynasty.id === dynastyId);
+  if (dynastyIndex < 0 || state.dynasties[dynastyIndex]!.active) {
+    throw new Error("Choose a dissolved dynasty to restart");
+  }
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Founder is not part of this game");
+  const dynasty = state.dynasties[dynastyIndex]!;
+  const awardFounderShare = dynasty.availableShares > 0;
+  const board = { ...state.board };
+  for (const coordinate of component) board[coordinate] = dynastyId;
+  return finishInvestmentDynastySplitAssignment({
+    ...state,
+    board,
+    players: state.players.map((player, index) => index === playerIndex && awardFounderShare
+      ? {
+          ...player,
+          shares: { ...player.shares, [dynastyId]: (player.shares[dynastyId] ?? 0) + 1 },
+        }
+      : player),
+    dynasties: state.dynasties.map((candidate, index) => index === dynastyIndex
+      ? {
+          ...candidate,
+          active: true,
+          tiles: [...component],
+          availableShares: candidate.availableShares - (awardFounderShare ? 1 : 0),
+        }
+      : candidate),
+  }, random);
+}
+
+export function foundInvestmentDynasty(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  color: InvestmentDynastyColor,
+  baseSharePrice: 200 | 300 | 400,
+  _random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingFounding;
+  if (!pending || pending.founderId !== playerId) {
+    throw new Error("This player does not have a dynasty to found");
+  }
+  if (state.dynasties.some((dynasty) => dynasty.color === color)) {
+    throw new Error("That dynasty color is already in use");
+  }
+  if (![200, 300, 400].includes(baseSharePrice)) {
+    throw new Error("Base share price must be $200, $300, or $400");
+  }
+  if (state.dynasties.length >= INVESTMENT_DYNASTY_RULES.maximumDynasties) {
+    throw new Error("All dynasty slots have already been assigned");
+  }
+
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Founder is not part of this game");
+  const dynastyId = `dynasty-${state.turnNumber}-${pending.suggestedName.toLowerCase()}`;
+  const board = { ...state.board };
+  for (const coordinate of pending.coordinates) board[coordinate] = dynastyId;
+  const players = state.players.map((player, index) => index === playerIndex
+    ? {
+        ...player,
+        shares: { ...player.shares, [dynastyId]: 1 },
+      }
+    : player);
+
+  return {
+    ...state,
+    board,
+    players,
+    dynasties: [
+      ...state.dynasties,
+      {
+        id: dynastyId,
+        name: pending.suggestedName,
+        color,
+        baseSharePrice,
+        tiles: pending.coordinates,
+        availableShares: INVESTMENT_DYNASTY_RULES.sharesPerDynasty - 1,
+        active: true,
+      },
+    ],
+    pendingFounding: null,
+    pendingPurchase: {
+      playerId,
+      handIndex: null,
+      remainingShares: INVESTMENT_DYNASTY_RULES.maximumSharesPurchasedPerTurn,
+    },
+  };
+}
+
+export function restartInvestmentDynasty(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  dynastyId: string,
+): InvestmentDynastyGameState {
+  const pending = state.pendingFounding;
+  if (!pending || pending.founderId !== playerId) {
+    throw new Error("This player does not have a dynasty to restart");
+  }
+  const dynastyIndex = state.dynasties.findIndex((dynasty) => dynasty.id === dynastyId);
+  if (dynastyIndex < 0) throw new Error("That dynasty does not occupy a slot in this game");
+  const dynasty = state.dynasties[dynastyIndex]!;
+  if (dynasty.active) throw new Error("Only a dissolved dynasty can be restarted");
+
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Founder is not part of this game");
+  const awardFounderShare = dynasty.availableShares > 0;
+  const board = { ...state.board };
+  for (const coordinate of pending.coordinates) board[coordinate] = dynasty.id;
+
+  return {
+    ...state,
+    board,
+    players: state.players.map((player, index) => index === playerIndex && awardFounderShare
+      ? {
+          ...player,
+          shares: { ...player.shares, [dynasty.id]: (player.shares[dynasty.id] ?? 0) + 1 },
+        }
+      : player),
+    dynasties: state.dynasties.map((candidate, index) => index === dynastyIndex
+      ? {
+          ...candidate,
+          active: true,
+          tiles: [...pending.coordinates],
+          availableShares: candidate.availableShares - (awardFounderShare ? 1 : 0),
+        }
+      : candidate),
+    pendingFounding: null,
+    pendingPurchase: {
+      playerId,
+      handIndex: null,
+      remainingShares: INVESTMENT_DYNASTY_RULES.maximumSharesPurchasedPerTurn,
+    },
+  };
+}
+
+export function resolveInvestmentDynastyMerger(
+  state: InvestmentDynastyGameState,
+  survivorId: string,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingMerger;
+  if (!pending || pending.survivorId || !pending.survivorCandidates.includes(survivorId)) {
+    throw new Error("Select an eligible surviving dynasty");
+  }
+  const remainingAbsorbedIds = pending.dynastyIds.filter((dynastyId) => dynastyId !== survivorId);
+  const nextState: InvestmentDynastyGameState = {
+    ...state,
+    pendingMerger: {
+      ...pending,
+      survivorId,
+      remainingAbsorbedIds,
+    },
+  };
+  return remainingAbsorbedIds.length === 1
+    ? chooseInvestmentDynastyMergerNext(nextState, remainingAbsorbedIds[0]!, random)
+    : nextState;
+}
+
+function mergerBonuses(
+  state: InvestmentDynastyGameState,
+  absorbedId: string,
+): { bonuses: Map<number, number>; awards: InvestmentDynastyMergerAward[] } {
+  const absorbed = state.dynasties.find((dynasty) => dynasty.id === absorbedId);
+  if (!absorbed) throw new Error("The absorbed dynasty does not exist");
+  const sharePrice = dynastySharePrice(absorbed.baseSharePrice, absorbed.tiles.length);
+  const holders = state.players
+    .map((player, index) => ({ index, shares: player.shares[absorbed.id] ?? 0 }))
+    .filter((holder) => holder.shares > 0)
+    .sort((left, right) => right.shares - left.shares);
+  const bonuses = new Map<number, number>();
+  const awards: InvestmentDynastyMergerAward[] = [];
+  const award = (
+    holder: { index: number; shares: number },
+    role: InvestmentDynastyMergerAward["role"],
+    multiplier: number,
+  ) => {
+    const amount = sharePrice * multiplier;
+    bonuses.set(holder.index, (bonuses.get(holder.index) ?? 0) + amount);
+    awards.push({
+      playerId: state.players[holder.index]!.id,
+      role,
+      shareCount: holder.shares,
+      amount,
+    });
+  };
+  if (holders.length > 0) {
+    const majority = holders.filter((holder) => holder.shares === holders[0]!.shares);
+    if (majority.length > 1) {
+      for (const holder of majority) award(holder, "tied-majority", 2);
+    } else {
+      award(majority[0]!, "majority", 5);
+      const minorityShareCount = holders.find((holder) => holder.shares < majority[0]!.shares)?.shares;
+      if (minorityShareCount != null) {
+        const minority = holders.filter((holder) => holder.shares === minorityShareCount);
+        for (const holder of minority) {
+          award(holder, minority.length > 1 ? "tied-minority" : "minority", minority.length > 1 ? 1 : 2);
+        }
+      } else {
+        award(majority[0]!, "minority", 2);
+      }
+    }
+  }
+  return { bonuses, awards };
+}
+
+function completeInvestmentDynastyAbsorption(
+  state: InvestmentDynastyGameState,
+  random: () => number,
+): InvestmentDynastyGameState {
+  const pending = state.pendingMerger;
+  if (!pending?.survivorId || !pending.currentAbsorbedId) {
+    throw new Error("No dynasty absorption is ready to complete");
+  }
+  const survivor = state.dynasties.find((dynasty) => dynasty.id === pending.survivorId);
+  const absorbed = state.dynasties.find((dynasty) => dynasty.id === pending.currentAbsorbedId);
+  if (!survivor || !absorbed) throw new Error("Merger dynasty state is incomplete");
+
+  const mergedTiles = [...new Set([
+    ...survivor.tiles,
+    ...absorbed.tiles,
+    ...(pending.connectingCoordinates ?? [pending.coordinate]),
+  ])].sort() as Coordinate[];
+  const board = { ...state.board };
+  for (const coordinate of mergedTiles) board[coordinate] = survivor.id;
+  const dynasties = state.dynasties.map((dynasty) => {
+    if (dynasty.id === survivor.id) return { ...dynasty, active: true, tiles: mergedTiles };
+    if (dynasty.id === absorbed.id) return { ...dynasty, active: false, tiles: [] };
+    return dynasty;
+  });
+  const remainingAbsorbedIds = pending.remainingAbsorbedIds.filter(
+    (dynastyId) => dynastyId !== absorbed.id,
+  );
+  const nextState: InvestmentDynastyGameState = {
+    ...state,
+    board,
+    dynasties,
+    pendingMerger: {
+      ...pending,
+      remainingAbsorbedIds,
+      currentAbsorbedId: null,
+      shareholderIds: [],
+      currentShareholderIndex: 0,
+    },
+  };
+  if (remainingAbsorbedIds.length > 0) return nextState;
+
+  const initiatorIndex = state.players.findIndex((player) => player.id === pending.initiatorId);
+  if (initiatorIndex < 0) throw new Error("Merger initiator is not part of this game");
+  return beginPurchaseOrFinishTurn({
+    ...nextState,
+    pendingMerger: null,
+    turnHistory: [
+      ...state.turnHistory,
+      {
+        turnNumber: state.turnNumber,
+        playerId: pending.initiatorId,
+        coordinate: pending.coordinate,
+        action: "added",
+      },
+    ],
+  }, initiatorIndex, pending.handIndex, random);
+}
+
+export function chooseInvestmentDynastyMergerNext(
+  state: InvestmentDynastyGameState,
+  absorbedId: string,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingMerger;
+  if (
+    !pending?.survivorId
+    || pending.currentAbsorbedId
+    || !pending.remainingAbsorbedIds.includes(absorbedId)
+  ) {
+    throw new Error("Choose an eligible dynasty to absorb next");
+  }
+  const { bonuses, awards } = mergerBonuses(state, absorbedId);
+  const absorbed = state.dynasties.find((dynasty) => dynasty.id === absorbedId);
+  if (!absorbed) throw new Error("The absorbed dynasty does not exist");
+  const initiatorTurnIndex = state.turnOrder.indexOf(pending.initiatorId);
+  const decisionOrder = Array.from(
+    { length: state.turnOrder.length },
+    (_, offset) => state.turnOrder[(initiatorTurnIndex + offset) % state.turnOrder.length]!,
+  );
+  const shareholderIds = decisionOrder.filter((playerId) => {
+    const player = state.players.find((candidate) => candidate.id === playerId);
+    return (player?.shares[absorbedId] ?? 0) > 0;
+  });
+  const nextState: InvestmentDynastyGameState = {
+    ...state,
+    players: state.players.map((player, index) => ({
+      ...player,
+      bank: player.bank + (bonuses.get(index) ?? 0),
+    })),
+    mergerResult: {
+      survivorId: pending.survivorId,
+      absorbed: [
+        ...(state.mergerResult?.absorbed ?? []),
+        {
+          dynastyId: absorbedId,
+          sharePrice: dynastySharePrice(absorbed.baseSharePrice, absorbed.tiles.length),
+          awards,
+          allocations: [],
+        },
+      ],
+    },
+    pendingMerger: {
+      ...pending,
+      currentAbsorbedId: absorbedId,
+      shareholderIds,
+      currentShareholderIndex: 0,
+    },
+  };
+  return shareholderIds.length === 0
+    ? completeInvestmentDynastyAbsorption(nextState, random)
+    : nextState;
+}
+
+export function resolveInvestmentDynastyMergerShares(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  keepShares: number,
+  sellShares: number,
+  exchangeShares: number,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingMerger;
+  if (!pending?.survivorId || !pending.currentAbsorbedId) {
+    throw new Error("No merger shares are awaiting a decision");
+  }
+  if (pending.shareholderIds[pending.currentShareholderIndex] !== playerId) {
+    throw new Error("It is not this shareholder's merger decision");
+  }
+  if (![keepShares, sellShares, exchangeShares].every(Number.isInteger)) {
+    throw new Error("Share decisions must use whole numbers");
+  }
+  if (keepShares < 0 || sellShares < 0 || exchangeShares < 0) {
+    throw new Error("Share decisions cannot be negative");
+  }
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  const survivorIndex = state.dynasties.findIndex((dynasty) => dynasty.id === pending.survivorId);
+  const absorbedIndex = state.dynasties.findIndex((dynasty) => dynasty.id === pending.currentAbsorbedId);
+  if (playerIndex < 0 || survivorIndex < 0 || absorbedIndex < 0) {
+    throw new Error("Merger participant state is incomplete");
+  }
+  const player = state.players[playerIndex]!;
+  const survivor = state.dynasties[survivorIndex]!;
+  const absorbed = state.dynasties[absorbedIndex]!;
+  const ownedShares = player.shares[absorbed.id] ?? 0;
+  if (keepShares + sellShares + exchangeShares * 2 !== ownedShares) {
+    throw new Error(`Allocate all ${ownedShares} absorbed-dynasty shares`);
+  }
+  if (exchangeShares > survivor.availableShares) {
+    throw new Error("The surviving dynasty does not have enough shares for that exchange");
+  }
+  const sharePrice = dynastySharePrice(absorbed.baseSharePrice, absorbed.tiles.length);
+  const mergerResult = state.mergerResult;
+  if (!mergerResult) throw new Error("Merger result tracking is unavailable");
+  const nextState: InvestmentDynastyGameState = {
+    ...state,
+    players: state.players.map((candidate, index) => index === playerIndex
+      ? {
+          ...candidate,
+          bank: candidate.bank + sellShares * sharePrice,
+          shares: {
+            ...candidate.shares,
+            [absorbed.id]: keepShares,
+            [survivor.id]: (candidate.shares[survivor.id] ?? 0) + exchangeShares,
+          },
+        }
+      : candidate),
+    dynasties: state.dynasties.map((candidate, index) => {
+      if (index === survivorIndex) {
+        return { ...candidate, availableShares: candidate.availableShares - exchangeShares };
+      }
+      if (index === absorbedIndex) {
+        return { ...candidate, availableShares: candidate.availableShares + sellShares + exchangeShares * 2 };
+      }
+      return candidate;
+    }),
+    mergerResult: {
+      ...mergerResult,
+      absorbed: mergerResult.absorbed.map((result) => result.dynastyId === absorbed.id
+        ? {
+            ...result,
+            allocations: [
+              ...result.allocations,
+              {
+                playerId,
+                keptShares: keepShares,
+                soldShares: sellShares,
+                saleProceeds: sellShares * sharePrice,
+                exchangedShares: exchangeShares * 2,
+                receivedSurvivorShares: exchangeShares,
+              },
+            ],
+          }
+        : result),
+    },
+    pendingMerger: {
+      ...pending,
+      currentShareholderIndex: pending.currentShareholderIndex + 1,
+    },
+  };
+  return pending.currentShareholderIndex + 1 >= pending.shareholderIds.length
+    ? completeInvestmentDynastyAbsorption(nextState, random)
+    : nextState;
+}
+
+export function acknowledgeInvestmentDynastyMergerResult(
+  state: InvestmentDynastyGameState,
+): InvestmentDynastyGameState {
+  if (!state.mergerResult || state.pendingMerger) {
+    throw new Error("There is no completed merger result to acknowledge");
+  }
+  return { ...state, mergerResult: null };
+}
+
+export function buyInvestmentDynastyShare(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  dynastyId: string,
+): InvestmentDynastyGameState {
+  const pending = state.pendingPurchase;
+  if (!pending || pending.playerId !== playerId || pending.remainingShares < 1) {
+    throw new Error("No share purchase is available for this player");
+  }
+  const dynastyIndex = state.dynasties.findIndex((dynasty) => dynasty.id === dynastyId);
+  if (dynastyIndex < 0) throw new Error("Dynasty is not active");
+  const dynasty = state.dynasties[dynastyIndex]!;
+  if (!dynasty.active) throw new Error("Shares can only be purchased from an active dynasty");
+  if (dynasty.availableShares < 1) throw new Error("No shares remain in this dynasty");
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Player is not part of this game");
+  const player = state.players[playerIndex]!;
+  const price = dynastySharePrice(dynasty.baseSharePrice, dynasty.tiles.length);
+  if (player.bank - price < -state.startingCapital * 0.5) {
+    throw new Error("This purchase would exceed the debt limit");
+  }
+
+  const turnHistory = [...state.turnHistory];
+  for (let index = turnHistory.length - 1; index >= 0; index--) {
+    const turn = turnHistory[index]!;
+    if (turn.turnNumber !== state.turnNumber || turn.playerId !== playerId) continue;
+    turnHistory[index] = {
+      ...turn,
+      purchases: {
+        ...turn.purchases,
+        [dynastyId]: (turn.purchases?.[dynastyId] ?? 0) + 1,
+      },
+    };
+    break;
+  }
+
+  return {
+    ...state,
+    players: state.players.map((candidate, index) => index === playerIndex
+      ? {
+          ...candidate,
+          bank: candidate.bank - price,
+          shares: { ...candidate.shares, [dynastyId]: (candidate.shares[dynastyId] ?? 0) + 1 },
+        }
+      : candidate),
+    dynasties: state.dynasties.map((candidate, index) => index === dynastyIndex
+      ? { ...candidate, availableShares: candidate.availableShares - 1 }
+      : candidate),
+    turnHistory,
+    pendingPurchase: { ...pending, remainingShares: pending.remainingShares - 1 },
+  };
+}
+
+export function selectComputerSharePurchase(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+): string | null {
+  const player = state.players.find((candidate) => candidate.id === playerId);
+  if (!player) throw new Error("Player is not part of this game");
+  const debtFloor = -state.startingCapital * 0.5;
+  const eligible = state.dynasties.filter((dynasty) => {
+    if (!dynasty.active || dynasty.availableShares < 1) return false;
+    const price = dynastySharePrice(dynasty.baseSharePrice, dynasty.tiles.length);
+    return player.bank - price >= debtFloor;
+  });
+  eligible.sort((left, right) => {
+    const ownershipDifference = (player.shares[right.id] ?? 0) - (player.shares[left.id] ?? 0);
+    if (ownershipDifference !== 0) return ownershipDifference;
+    const sizeDifference = right.tiles.length - left.tiles.length;
+    if (sizeDifference !== 0) return sizeDifference;
+    return dynastySharePrice(left.baseSharePrice, left.tiles.length)
+      - dynastySharePrice(right.baseSharePrice, right.tiles.length);
+  });
+  return eligible[0]?.id ?? null;
+}
+
+export function finishInvestmentDynastyPurchases(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+  random: () => number = Math.random,
+): InvestmentDynastyGameState {
+  const pending = state.pendingPurchase;
+  if (!pending || pending.playerId !== playerId) {
+    throw new Error("This player does not have a purchase phase to finish");
+  }
+  const playerIndex = state.players.findIndex((player) => player.id === playerId);
+  if (playerIndex < 0) throw new Error("Player is not part of this game");
+  return finishInvestmentDynastyTurn(state, playerIndex, pending.handIndex, random);
+}
+
+export function endInvestmentDynastyGame(
+  state: InvestmentDynastyGameState,
+  playerId: string,
+): InvestmentDynastyGameState {
+  if (state.turnOrder[state.currentTurnIndex] !== playerId) {
+    throw new Error("It is not this player's turn");
+  }
+  if (state.pendingFounding || state.pendingMerger || state.pendingSplit || state.pendingPurchase) {
+    throw new Error("The game can only end before a tile is played");
+  }
+  if (!canEndInvestmentDynastyGame(state)) {
+    throw new Error("The game is not eligible to end");
+  }
+
+  const settlements: InvestmentDynastyGameResult["settlements"] = [];
+  const bonusPayouts = new Map<string, number>();
+  const sharePayouts = new Map<string, number>();
+  for (const dynasty of state.dynasties.filter((candidate) => candidate.active)) {
+    const sharePrice = dynastySharePrice(dynasty.baseSharePrice, dynasty.tiles.length);
+    const { awards } = mergerBonuses(state, dynasty.id);
+    settlements.push({ dynastyId: dynasty.id, sharePrice, awards });
+    for (const award of awards) {
+      bonusPayouts.set(award.playerId, (bonusPayouts.get(award.playerId) ?? 0) + award.amount);
+    }
+    for (const player of state.players) {
+      const payout = (player.shares[dynasty.id] ?? 0) * sharePrice;
+      sharePayouts.set(player.id, (sharePayouts.get(player.id) ?? 0) + payout);
+    }
+  }
+
+  const playerResults: InvestmentDynastyGameResult["players"] = state.players.map((player) => {
+    const bonusPayout = bonusPayouts.get(player.id) ?? 0;
+    const sharePayout = sharePayouts.get(player.id) ?? 0;
+    const finalBank = player.bank + bonusPayout + sharePayout;
+    return {
+      playerId: player.id,
+      bonusPayout,
+      sharePayout,
+      finalBank,
+      eligibleToWin: finalBank >= 0,
+    };
+  });
+  const eligiblePlayers = playerResults.filter((player) => player.eligibleToWin);
+  const winningBank = eligiblePlayers.length > 0
+    ? Math.max(...eligiblePlayers.map((player) => player.finalBank))
+    : null;
+  const winnerIds = winningBank == null
+    ? []
+    : eligiblePlayers.filter((player) => player.finalBank === winningBank).map((player) => player.playerId);
+
+  return {
+    ...state,
+    players: state.players.map((player) => ({
+      ...player,
+      bank: playerResults.find((result) => result.playerId === player.id)!.finalBank,
+    })),
+    pendingEndGame: null,
+    gameResult: {
+      endedByPlayerId: playerId,
+      settlements,
+      players: playerResults,
+      winnerIds,
+      isDraw: winnerIds.length !== 1,
+    },
+  };
+}
+
+function shuffled<T>(values: readonly T[], random: () => number): T[] {
+  const next = [...values];
+  for (let index = next.length - 1; index > 0; index--) {
+    const swapIndex = randomIndex(index + 1, random);
+    [next[index], next[swapIndex]] = [next[swapIndex]!, next[index]!];
+  }
+  return next;
+}
+
+export function createInvestmentDynastySetup(
+  options: {
+    mode: InvestmentDynastyMode;
+    playerCount: number;
+    humanPlayerCount?: number;
+    humanPlayerNames?: readonly string[];
+    startingCapital?: number;
+  },
+  random: () => number = Math.random,
+): InvestmentDynastySetup {
+  if (!Number.isInteger(options.playerCount) || options.playerCount < 2 || options.playerCount > 4) {
+    throw new Error("Investment Tinesty requires two to four players");
+  }
+
+  const humanPlayerCount = options.mode === "offline" ? options.humanPlayerCount ?? 1 : 1;
+  if (!Number.isInteger(humanPlayerCount) || humanPlayerCount < 1 || humanPlayerCount > options.playerCount) {
+    throw new Error("Offline games require between one human and the total number of players");
+  }
+  const humanPlayerNames = Array.from({ length: humanPlayerCount }, (_, index) =>
+    options.humanPlayerNames?.[index]?.trim() || INVESTMENT_DYNASTY_ANIMAL_NAMES[index]!,
+  );
+  if (new Set(humanPlayerNames).size !== humanPlayerNames.length) {
+    throw new Error("Each human player must have a different animal name");
+  }
+  if (options.mode === "offline" && humanPlayerNames.some((name) =>
+    !(INVESTMENT_DYNASTY_ANIMAL_NAMES as readonly string[]).includes(name),
+  )) {
+    throw new Error("Offline human players must use an available animal name");
+  }
+
+  const startingCapital = options.startingCapital ?? INVESTMENT_DYNASTY_RULES.defaultStartingCapital;
+  if (!Number.isInteger(startingCapital) || startingCapital < INVESTMENT_DYNASTY_RULES.defaultStartingCapital) {
+    throw new Error("Starting capital must be a whole-dollar amount of at least $10,000");
+  }
+
+  const players: InvestmentDynastyPlayer[] = [];
+  const dealtCoordinates = new Set<Coordinate>();
+  for (let index = 0; index < options.playerCount; index++) {
+    const playerNumber = index + 1;
+    const kind: InvestmentDynastyPlayerKind = index < humanPlayerCount
+      ? "human"
+      : options.mode === "offline"
+        ? "computer"
+        : "invited";
+    const hand: Coordinate[] = [];
+    while (hand.length < INVESTMENT_DYNASTY_RULES.startingHandSize) {
+      const coordinate = drawInvestmentDynastyCoordinate(dealtCoordinates, random, dealtCoordinates);
+      dealtCoordinates.add(coordinate);
+      hand.push(coordinate);
+    }
+    players.push({
+      id: index === 0 ? "local-player" : `${kind}-${playerNumber}`,
+      name: options.mode === "offline"
+        ? kind === "human" ? humanPlayerNames[index]! : `Computer ${playerNumber}`
+        : index === 0 ? "You" : `Invited player ${playerNumber}`,
+      kind,
+      bank: startingCapital,
+      shares: {},
+      hand,
+    });
+  }
+
+  return {
+    rulesVersion: INVESTMENT_DYNASTY_RULES.version,
+    mode: options.mode,
+    startingCapital,
+    board: {},
+    players,
+    turnOrder: shuffled(players.map((player) => player.id), random),
+  };
+}
+
+export function connectedComponents(coordinates: readonly Coordinate[]): Coordinate[][] {
+  const remaining = new Set(coordinates);
+  const components: Coordinate[][] = [];
+
+  while (remaining.size > 0) {
+    const first = [...remaining].sort()[0]!;
+    const queue = [first];
+    const component: Coordinate[] = [];
+    remaining.delete(first);
+
+    for (let head = 0; head < queue.length; head++) {
+      const current = queue[head]!;
+      component.push(current);
+      for (const neighbor of orthogonalNeighbors(current)) {
+        if (!remaining.delete(neighbor)) continue;
+        queue.push(neighbor);
+      }
+    }
+
+    components.push(component.sort());
+  }
+
+  return components.sort((left, right) => right.length - left.length || left[0]!.localeCompare(right[0]!));
+}
+
+export function analyzeDynastyRemoval(
+  dynastyTiles: readonly Coordinate[],
+  removedCoordinate: Coordinate,
+  activeDynastyCount: number,
+): RemovalAnalysis {
+  if (!dynastyTiles.includes(removedCoordinate)) {
+    throw new Error("The removed coordinate does not belong to this dynasty");
+  }
+  if (!Number.isInteger(activeDynastyCount) || activeDynastyCount < 1) {
+    throw new Error("Active dynasty count must include the dynasty being split");
+  }
+
+  const components = connectedComponents(
+    dynastyTiles.filter((coordinate) => coordinate !== removedCoordinate),
+  );
+  const dynastySized = components.filter((component) => component.length >= 2);
+  const largestSize = dynastySized[0]?.length ?? 0;
+  const originalDynastyCandidates = dynastySized.filter(
+    (component) => component.length === largestSize,
+  );
+  const requiredNewDynasties = Math.max(0, dynastySized.length - 1);
+  const legal = activeDynastyCount + requiredNewDynasties <= INVESTMENT_DYNASTY_RULES.maximumDynasties;
+
+  return {
+    legal,
+    components,
+    originalDynastyCandidates,
+    requiredNewDynasties,
+    ...(!legal
+      ? { reason: "This removal would require more than six dynasty slots." }
+      : {}),
+  };
+}
+
+export function analyzeDynastyConnection(
+  coordinate: Coordinate,
+  dynasties: readonly DynastySnapshot[],
+): { legal: boolean; adjacentDynastyIds: string[]; reason?: string } {
+  const neighbors = new Set(orthogonalNeighbors(coordinate));
+  const adjacent = dynasties.filter((dynasty) =>
+    dynasty.tiles.some((tile) => neighbors.has(tile)),
+  );
+  const safeCount = adjacent.filter((dynasty) => isSafeDynasty(dynasty.tiles.length)).length;
+  if (safeCount >= 2) {
+    return {
+      legal: false,
+      adjacentDynastyIds: adjacent.map((dynasty) => dynasty.id),
+      reason: "A tile cannot connect two or more safe dynasties.",
+    };
+  }
+  return {
+    legal: true,
+    adjacentDynastyIds: adjacent.map((dynasty) => dynasty.id),
+  };
+}

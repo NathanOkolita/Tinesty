@@ -1,0 +1,25 @@
+{
+  "CORSRules": [
+    {
+      "ID": "word-shuffle-development-uploads",
+      "AllowedOrigins": [
+        "http://localhost:3000",
+        "https://localhost",
+        "capacitor://localhost"
+      ],
+      "AllowedMethods": [
+        "PUT",
+        "GET",
+        "HEAD"
+      ],
+      "AllowedHeaders": [
+        "*"
+      ],
+      "ExposeHeaders": [
+        "ETag",
+        "x-amz-checksum-sha256"
+      ],
+      "MaxAgeSeconds": 300
+    }
+  ]
+}

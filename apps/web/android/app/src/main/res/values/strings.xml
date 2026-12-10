@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tinesty</string>
+    <string name="title_activity_main">Tinesty</string>
+    <string name="package_name">com.nathanokolita.wordshuffle</string>
+    <string name="custom_url_scheme">com.nathanokolita.wordshuffle</string>
+</resources>

@@ -1,0 +1,17 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-development-replays",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "replays/"
+      },
+      "Expiration": {
+        "Days": 7
+      },
+      "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 1
+      }
+    }
+  ]
+}

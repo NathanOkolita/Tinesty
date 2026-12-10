@@ -1,0 +1,133 @@
+"use client";
+
+import { applyMusicPlaybackRate, MUSIC_CATEGORIES, MUSIC_STYLE_PROFILES, MUSIC_TRACKS, type MusicCategory, useAppState } from "@/components/AppState";
+import { ApiStatus } from "@/components/ApiStatus";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+const PREVIEW_DURATION_MS = 10_000;
+const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+
+type UsernameChoices = { colors: string[]; animals: string[]; plants: string[]; suffix: string };
+
+function developmentHeaders(json = false): HeadersInit {
+  const storageKey = "word-shuffle:development-player-key";
+  let key = localStorage.getItem(storageKey);
+  if (!key) {
+    key = crypto.randomUUID();
+    localStorage.setItem(storageKey, key);
+  }
+  return { "x-development-player-key": key, ...(json ? { "content-type": "application/json" } : {}) };
+}
+
+function NameWheel({ label, values, value, onChange }: { label: string; values: string[]; value: string; onChange: (value: string) => void }) {
+  const selected = Math.max(0, values.indexOf(value));
+  const move = (direction: number) => onChange(values[(selected + direction + values.length) % values.length] ?? "");
+  return <div className="min-w-0 text-center"><span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-zinc-500">{label}</span><div className="overflow-hidden rounded-xl bg-zinc-950 ring-1 ring-zinc-700"><button type="button" onClick={() => move(-1)} className="block w-full py-1 text-zinc-600" aria-label={`Previous ${label}`}>▲</button><select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="w-full appearance-none bg-zinc-800 px-1 py-3 text-center text-sm font-semibold text-white outline-none">{values.map((item) => <option key={item}>{item}</option>)}</select><button type="button" onClick={() => move(1)} className="block w-full py-1 text-zinc-600" aria-label={`Next ${label}`}>▼</button></div></div>;
+}
+
+function Toggle({ label, description, enabled, onChange }: { label: string; description: string; enabled: boolean; onChange: (enabled: boolean) => void }) {
+  return <button type="button" onClick={() => onChange(!enabled)} aria-pressed={enabled} className="flex w-full items-center justify-between gap-4 rounded-xl bg-zinc-900 p-4 text-left ring-1 ring-zinc-800"><span><strong className="block text-white">{label}</strong><span className="mt-1 block text-sm text-zinc-500">{description}</span></span><span className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled ? "bg-violet-600" : "bg-zinc-700"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${enabled ? "left-6" : "left-1"}`} /></span></button>;
+}
+
+function Volume({ label, value, disabled, onChange }: { label: string; value: number; disabled: boolean; onChange: (value: number) => void }) {
+  const percent = Math.round(value * 100);
+  return <label className={`block rounded-xl bg-zinc-900 px-4 py-3 ring-1 ring-zinc-800 ${disabled ? "opacity-45" : ""}`}><span className="mb-2 flex justify-between text-sm text-zinc-300"><span>{label}</span><span className="tabular-nums">{percent}%</span></span><input type="range" min="0" max="100" step="5" value={percent} disabled={disabled} onChange={(event) => onChange(Number(event.target.value) / 100)} className="w-full accent-violet-500" aria-label={`${label}: ${percent}%`} /></label>;
+}
+
+function ThemeColor({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <label className="flex items-center justify-between gap-4 rounded-lg bg-zinc-800 p-3"><span className="text-sm text-zinc-300">{label}</span><span className="flex items-center gap-2"><span className="font-mono text-xs uppercase text-zinc-500">{value}</span><input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="h-9 w-12 cursor-pointer rounded border-0 bg-transparent p-0" aria-label={label} /></span></label>;
+}
+
+export default function SettingsPage() {
+  const state = useAppState();
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const previewTimerRef = useRef<number | null>(null);
+  const [previewing, setPreviewing] = useState<MusicCategory | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [choices, setChoices] = useState<UsernameChoices | null>(null);
+  const [profile, setProfile] = useState({ color: "", animal: "", plant: "" });
+  const [currentUsername, setCurrentUsername] = useState("");
+  const [profileMessage, setProfileMessage] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const stopPreview = useCallback(() => {
+    if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
+    previewTimerRef.current = null;
+    previewAudioRef.current?.pause();
+    previewAudioRef.current = null;
+    setPreviewing(null);
+  }, []);
+  useEffect(() => stopPreview, [stopPreview]);
+  useEffect(() => { if (previewAudioRef.current) previewAudioRef.current.volume = state.musicVolume; }, [state.musicVolume]);
+  const loadProfile = useCallback(async () => {
+    if (!apiBase) return;
+    try {
+      const headers = developmentHeaders();
+      const [meResponse, choicesResponse] = await Promise.all([
+        fetch(`${apiBase}/social/me`, { headers }),
+        fetch(`${apiBase}/social/username-options`, { headers }),
+      ]);
+      if (!meResponse.ok || !choicesResponse.ok) throw new Error();
+      const me = await meResponse.json() as { alias: string };
+      const available = await choicesResponse.json() as UsernameChoices;
+      setCurrentUsername(me.alias);
+      setChoices(available);
+      setProfile({ color: available.colors[0] ?? "", animal: available.animals[0] ?? "", plant: available.plants[0] ?? "" });
+    } catch {
+      setProfileMessage("Profile settings are unavailable while the server is disconnected.");
+    }
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadProfile(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadProfile]);
+  const saveProfile = async () => {
+    if (!apiBase || !choices || savingProfile) return;
+    setSavingProfile(true);
+    setProfileMessage("");
+    const username = `${profile.color}-${profile.animal}-${profile.plant}-${choices.suffix}`;
+    try {
+      const response = await fetch(`${apiBase}/social/username`, { method: "POST", headers: developmentHeaders(true), body: JSON.stringify({ username }) });
+      const result = await response.json().catch(() => ({})) as { alias?: string; message?: string };
+      if (!response.ok || !result.alias) throw new Error(result.message ?? "Unable to save username.");
+      setCurrentUsername(result.alias);
+      setProfileMessage("Your posting username has been saved.");
+      await loadProfile();
+    } catch (error) {
+      setProfileMessage(error instanceof Error ? error.message : "Unable to save username.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+  const selectAndPreview = (style: MusicCategory) => {
+    stopPreview();
+    state.setMusicCategory(style);
+    const tracks = MUSIC_TRACKS.filter((track) => track.category === style);
+    const representative = tracks.find((track) => track.title.includes("Alla Turca")) ?? tracks[0];
+    if (!representative) return;
+    const audio = new Audio(representative.src);
+    previewAudioRef.current = audio;
+    audio.volume = state.musicVolume;
+    applyMusicPlaybackRate(audio, MUSIC_STYLE_PROFILES[style].baseRate);
+    audio.addEventListener("loadedmetadata", () => { if (audio.duration > 18) audio.currentTime = 8; }, { once: true });
+    audio.addEventListener("ended", stopPreview, { once: true });
+    setPreviewing(style);
+    void audio.play().catch(stopPreview);
+    previewTimerRef.current = window.setTimeout(stopPreview, PREVIEW_DURATION_MS);
+  };
+  return <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
+    <h1 className="mb-6 text-2xl font-semibold text-white">Settings</h1>
+    <div className="space-y-3">
+      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-label="Server connection"><ApiStatus variant="message" /></section>
+      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="profile-title"><h2 id="profile-title" className="font-semibold text-white">Profile</h2><p className="mt-1 text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>{currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}{choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}{profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}</section>
+      <Toggle label="Game sounds" description="Tile movement, word cheers, and bonus effects." enabled={state.soundEnabled} onChange={state.setSoundEnabled} />
+      <Volume label="Game sound volume" value={state.soundVolume} disabled={!state.soundEnabled} onChange={state.setSoundVolume} />
+      <Toggle label="Background music" description="Play a random instrumental selection during each game." enabled={state.musicEnabled} onChange={state.setMusicEnabled} />
+      <Volume label="Music volume" value={state.musicVolume} disabled={!state.musicEnabled} onChange={state.setMusicVolume} />
+      <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Color theme</legend><p className="mb-3 mt-1 text-xs text-zinc-500">Saved on this device and applied in both system light and dark mode.</p><div className="space-y-2"><ThemeColor label="Board color" value={state.boardColor} onChange={state.setBoardColor} /><ThemeColor label="Tile color" value={state.tileColor} onChange={state.setTileColor} /><ThemeColor label="Button color" value={state.buttonColor} onChange={state.setButtonColor} /></div><button type="button" onClick={state.resetThemeColors} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-300 ring-1 ring-zinc-700">Reset colors to defaults</button></fieldset>
+      <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Music style</legend><p className="mt-1 text-xs text-zinc-500">Select a style to hear a 10-second preview.</p><div className="mt-3 grid grid-cols-2 gap-2">{MUSIC_CATEGORIES.map((style) => <button key={style} type="button" onClick={() => selectAndPreview(style)} aria-pressed={state.musicCategory === style} className={`rounded-lg px-3 py-2.5 text-sm ${state.musicCategory === style ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}><span className="block font-medium">{previewing === style ? "▶ " : ""}{style}</span><span className="mt-0.5 block text-[10px] opacity-75">{previewing === style ? "Previewing…" : MUSIC_STYLE_PROFILES[style].tempoLabel}</span></button>)}</div>{previewing && <button type="button" onClick={stopPreview} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 ring-1 ring-zinc-700">Stop preview</button>}</fieldset>
+      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-red-950"><h2 className="font-semibold text-white">Local accomplishments</h2><p className="mt-1 text-sm text-zinc-500">Clear accomplishments stored on this device. Posted boards and online leaderboard entries are unaffected.</p><button type="button" onClick={() => setConfirmReset(true)} className="mt-3 rounded-lg bg-red-950 px-4 py-2 text-sm font-medium text-red-100 ring-1 ring-red-800">Reset accomplishments</button></section>
+    </div>
+    <p className="mt-6 text-xs leading-5 text-zinc-500">All five styles use the same Public Domain compositions and score transcriptions. Previews stop automatically and music otherwise plays only during a game.</p>
+    {confirmReset && <div className="fixed inset-0 z-[80] grid place-items-center bg-black/80 p-5" role="dialog" aria-modal="true" aria-labelledby="reset-title"><div className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5 ring-1 ring-zinc-700"><h2 id="reset-title" className="text-lg font-semibold text-white">Reset all accomplishments?</h2><p className="mt-2 text-sm leading-6 text-zinc-400">This removes all accomplishments on this device. It cannot be undone or restored. Posted boards and online leaderboard entries will not be deleted.</p><div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => setConfirmReset(false)} className="rounded-lg bg-zinc-800 px-3 py-2 text-sm text-white">Cancel</button><button type="button" onClick={() => { state.resetStats(); setConfirmReset(false); }} className="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white">Reset</button></div></div></div>}
+  </main>;
+}

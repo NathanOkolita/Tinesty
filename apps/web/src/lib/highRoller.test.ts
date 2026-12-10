@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  bankHighRollerTurn,
+  canBankHighRollerTurn,
+  bestHighRollerSelection,
+  createHighRollerGame,
+  HIGH_ROLLER_RULES,
+  scoreHighRollerSelection,
+} from "./highRoller.ts";
+
+test("creates two-to-eight-player games with the selected exact target", () => {
+  const game = createHighRollerGame({
+    mode: "offline",
+    length: "extended",
+    playerCount: 8,
+    humanPlayerCount: 3,
+    humanPlayerNames: ["Bear", "Fox", "Owl"],
+  }, () => 0);
+  assert.equal(game.players.length, 8);
+  assert.equal(game.players.filter((player) => player.kind === "human").length, 3);
+  assert.equal(game.targetScore, HIGH_ROLLER_RULES.targets.extended);
+});
+
+test("scores singles and ordinary sets with reduced values", () => {
+  assert.equal(scoreHighRollerSelection([1]), 10);
+  assert.equal(scoreHighRollerSelection([5, 5]), 10);
+  assert.equal(scoreHighRollerSelection([1, 1, 1]), 100);
+  assert.equal(scoreHighRollerSelection([6, 6, 6]), 60);
+  assert.equal(scoreHighRollerSelection([2]), null);
+  assert.equal(scoreHighRollerSelection([1, 2]), null);
+});
+
+test("scores all six-tile special combinations", () => {
+  assert.equal(scoreHighRollerSelection([1, 2, 3, 4, 5, 6]), 150);
+  assert.equal(scoreHighRollerSelection([1, 1, 2, 2, 3, 3]), 150);
+  assert.equal(scoreHighRollerSelection([2, 2, 2, 4, 4, 4]), 250);
+  assert.equal(scoreHighRollerSelection([3, 3, 3, 3, 6, 6]), 150);
+});
+
+test("finds the highest valid subset without keeping non-scoring tiles", () => {
+  const result = bestHighRollerSelection([1, 2, 3, 4, 5, 6].map((value, id) => ({
+    id,
+    value: value as 1 | 2 | 3 | 4 | 5 | 6,
+    kept: false,
+    selected: false,
+  })), 20);
+  assert.deepEqual(result, { tileIds: [0, 4], score: 15 });
+});
+
+test("requires a single 60-point session before a player gets on the board", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
+  const playerId = game.turnOrder[0]!;
+  const belowThreshold = { ...game, turnScore: 55 };
+  assert.equal(canBankHighRollerTurn(belowThreshold, playerId), false);
+  assert.match(bankHighRollerTurn(belowThreshold, playerId).message ?? "", /at least 60/);
+
+  const atThreshold = { ...game, turnScore: 60 };
+  assert.equal(canBankHighRollerTurn(atThreshold, playerId), true);
+  const banked = bankHighRollerTurn(atThreshold, playerId);
+  assert.equal(banked.players.find((player) => player.id === playerId)?.score, 60);
+});
+
+test("allows an on-board player to bank a smaller session before the last tile is rolled", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
+  const playerId = game.turnOrder[0]!;
+  const state = {
+    ...game,
+    players: game.players.map((player) => player.id === playerId ? { ...player, score: 60 } : player),
+    turnScore: 5,
+    tiles: game.tiles.map((tile, index) => index < 5 ? { ...tile, kept: true, value: 5 as const } : tile),
+  };
+  assert.equal(canBankHighRollerTurn(state, playerId), true);
+  assert.equal(bankHighRollerTurn(state, playerId).players.find((player) => player.id === playerId)?.score, 65);
+});
+
+test("does not offer carry-over to the next player until they are on the board", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
+  const playerId = game.turnOrder[0]!;
+  const state = {
+    ...game,
+    turnScore: 60,
+    tiles: game.tiles.map((tile, index) => index < 3 ? { ...tile, kept: true, value: 1 as const } : tile),
+  };
+  const banked = bankHighRollerTurn(state, playerId);
+  assert.equal(banked.carryOffer, null);
+});
+
+test("offers carry-over when the next player has already banked their entry score", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
+  const playerId = game.turnOrder[0]!;
+  const nextPlayerId = game.turnOrder[1]!;
+  const state = {
+    ...game,
+    players: game.players.map((player) => player.id === nextPlayerId ? { ...player, score: 60 } : player),
+    turnScore: 60,
+    tiles: game.tiles.map((tile, index) => index < 3 ? { ...tile, kept: true, value: 1 as const } : tile),
+  };
+  const banked = bankHighRollerTurn(state, playerId);
+  assert.equal(banked.carryOffer?.score, 60);
+});

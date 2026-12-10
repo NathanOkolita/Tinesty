@@ -12,5 +12,5 @@ Target: NathanOkolita/tinesty. Audit on 2026-12-10 confirmed that the local Word
 
 - Read-only audit: complete.
 - Gate 0A authority recovery: complete and committed as `83d3960` on `codex/migrate-word-slide-baseline`.
-- Gate 0B source import: exact 240-file, SHA-256-addressed manifest prepared for owner review in `docs/migration`; no application files have been copied. Proposed approach remains one provenance commit because no Word Slide commit history exists to merge.
+- Gate 0B source import: complete. Exactly 240 SHA-256-addressed source files were copied to their approved destinations, verified byte-for-byte, and preserved as one provenance baseline because no Word Slide commit history exists to merge. Superseded infrastructure is guarded under `infra/legacy`.
 - Gate 0C baseline verification: not started. Run only after source import approval, inside the approved local development environment.

@@ -1,0 +1,17 @@
+{
+  "region": "us-east-2",
+  "profile": "LOM-temp",
+  "availability_zone": "us-east-2a",
+  "name": "tinesty-test",
+  "hostname": "test.app.littleoakmountain.com",
+  "hosted_zone_id": "Z04634033PRLN699PKS1M",
+  "acme_email": "admin@littleoakmountain.com",
+  "vpc_cidr": "10.42.0.0/24",
+  "public_subnet_cidr": "10.42.0.0/26",
+  "instance_type": "t4g.medium",
+  "cpu_credits": "standard",
+  "root_volume_gib": 40,
+  "k3s_version": "v1.37.3+k3s1",
+  "protect_instance_from_termination": true,
+  "backup_bucket_name": "tinesty-test-backups-777158003821-us-east-2"
+}

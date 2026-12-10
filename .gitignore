@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# JavaScript and Go build/test output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+
+# Environment, credentials, and signing material
+.env
+.env.*
+!.env.example
+.secrets/
+*.credentials.env
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# IDE, OS, and logs
+.idea/
+.vscode/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local database output
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# Android generated/local state (native source remains tracked)
+apps/web/android/.gradle/
+apps/web/android/local.properties
+apps/web/android/app/src/main/assets/public/
+apps/web/android/capacitor-cordova-android-plugins/
+
+# iOS generated/local state (native source remains tracked)
+apps/web/ios/App/Pods/
+apps/web/ios/DerivedData/
+apps/web/ios/SignedDerivedData/
+apps/web/ios/App/App/public/
+apps/web/ios/capacitor-cordova-ios-plugins/
+
+# Local infrastructure configuration
+infra/**/config.json
