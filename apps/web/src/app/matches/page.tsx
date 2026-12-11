@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useLocalProfiles } from "@/components/LocalProfiles";
+import { buildLocalMatchList, type LocalMatchListEntry } from "@/lib/localMatchList";
+import { listLocalGameSaves } from "@/lib/localGameRepository";
 import {
   currentOnlinePlatformSnapshot,
   type OnlineMatchState,
@@ -19,6 +23,32 @@ const MATCH_SECTIONS: readonly Readonly<{
 export default function MatchesPage() {
   const platform = currentOnlinePlatformSnapshot();
   const connected = platform.mode === "signedIn";
+  const { activePlayer } = useLocalProfiles();
+  const [localResult, setLocalResult] = useState<{
+    profileId: string;
+    matches: LocalMatchListEntry[];
+    error: boolean;
+  } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void listLocalGameSaves(activePlayer.id === "guest" ? null : activePlayer.id)
+      .then((saves) => {
+        if (!cancelled) setLocalResult({
+          profileId: activePlayer.id,
+          matches: buildLocalMatchList(saves),
+          error: false,
+        });
+      })
+      .catch((error) => {
+        console.error("Unable to list local matches", error);
+        if (!cancelled) setLocalResult({ profileId: activePlayer.id, matches: [], error: true });
+      });
+    return () => { cancelled = true; };
+  }, [activePlayer.id]);
+  const localPlayerLabel = useMemo(() => activePlayer.displayName, [activePlayer]);
+  const localReady = localResult?.profileId === activePlayer.id;
+  const localMatches = localReady ? localResult.matches : [];
+  const localError = localReady && localResult.error;
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
@@ -28,10 +58,41 @@ export default function MatchesPage() {
         </p>
         <h1 className="mt-1 text-2xl font-semibold text-white">Matches</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
-          Keep multiple turn-based games moving at your own pace. Offline games
-          remain available from the game library.
+          Resume games on this device and keep multiple turn-based online games
+          moving at your own pace.
         </p>
       </header>
+
+      <section className="mt-6 rounded-2xl border border-cyan-800/50 bg-cyan-950/15 p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-semibold text-cyan-100">Games on this device</h2>
+          <span className="text-xs font-medium text-cyan-300/70">{localPlayerLabel}</span>
+        </div>
+        {!localReady && <p className="mt-3 text-sm text-zinc-500">Checking saved games…</p>}
+        {localReady && localError && (
+          <p className="mt-3 text-sm text-amber-200">Saved games could not be read. They were preserved for recovery.</p>
+        )}
+        {localReady && !localError && localMatches.length === 0 && (
+          <p className="mt-3 text-sm text-zinc-500">No games are waiting to be resumed.</p>
+        )}
+        {localReady && !localError && localMatches.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {localMatches.map((match) => (
+              <li key={match.saveId}>
+                <Link href={match.href} className="flex items-center justify-between gap-4 rounded-xl bg-zinc-950/70 p-4 ring-1 ring-cyan-900/60 transition hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+                  <span>
+                    <span className="block font-semibold text-white">{match.gameName}</span>
+                    <span className="mt-1 block text-xs text-zinc-500">
+                      Saved {new Date(match.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                    </span>
+                  </span>
+                  <span className="rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold uppercase tracking-wide text-cyan-200">Resume</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {platform.source === "developmentMock" && (
         <p className="mt-5 rounded-xl border border-sky-700/50 bg-sky-950/30 p-3 text-sm text-sky-200">
