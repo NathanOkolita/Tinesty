@@ -13,8 +13,9 @@ import, database reset, or schema downgrade.
 
 - The full source is parsed and validated before SQLite opens for restoration.
 - Recovery bypasses only the unchanged-source marker optimization.
-- Profiles, active selection, supported preferences, and the marker are
-  upserted in one transaction.
+- Supported device preferences are replaced from the mirror; absent values
+  return to application defaults. Profiles, active selection, and the marker
+  are upserted in the same transaction.
 - Games, statistics, identifiers, credentials, and unrelated rows are neither
   deleted nor updated.
 - The client reloads only after a successful commit. Failure keeps recovery
@@ -24,10 +25,17 @@ import, database reset, or schema downgrade.
 ## Evidence
 
 - A new transaction test proves that forced recovery does not query/obey an
-  unchanged marker and still commits the expected tracked values atomically.
+  unchanged marker, removes the complete tracked preference set, and commits
+  the expected mirrored values atomically.
 - All 87 TypeScript tests pass.
 - Full lint and the optimized 14-route production build pass.
 - Android and iOS Capacitor copies pass.
+- Physical Android acceptance injected an invalid preference that was absent
+  from the mirror. The repository entered read-only recovery, the visible
+  Settings restore action replaced the tracked preferences, and a clean
+  relaunch emitted no SQLite, JavaScript, or Android runtime error.
 
-Real-device import, injected-corruption, and rollback acceptance remain pending.
-No app was installed, no AWS call was made, and no deployment changed.
+Equivalent iOS acceptance and failed-transaction preservation remain pending.
+The temporary Android test package and private on-device backup were removed.
+No database payload was exported, no AWS call was made, and no deployment
+changed.

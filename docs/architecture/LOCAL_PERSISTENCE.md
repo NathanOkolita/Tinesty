@@ -74,7 +74,9 @@ untouched for recovery.
 
 When either recovery state is active, Settings offers a native-only rollback
 action. It validates the complete preserved compatibility source before opening
-SQLite, then force-upserts its tracked profiles, active selection, preferences,
-and completion marker in one transaction. It does not delete or modify game
-saves, statistics, identifiers, credentials, or unrelated rows. The app reloads
-only after a successful commit. See `docs/runbooks/LOCAL_PERSISTENCE_ROLLBACK.md`.
+SQLite, then replaces the tracked device-preference set, upserts profiles and
+active selection, and refreshes the completion marker in one transaction. A
+tracked preference absent from the mirror returns to its application default.
+It does not delete or modify game saves, statistics, identifiers, credentials,
+profiles, or unrelated rows. The app reloads only after a successful commit.
+See `docs/runbooks/LOCAL_PERSISTENCE_ROLLBACK.md`.

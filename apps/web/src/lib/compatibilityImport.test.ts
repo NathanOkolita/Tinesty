@@ -120,6 +120,8 @@ test("forced recovery reapplies a matching rollback source atomically", async ()
 
   assert.equal(queried, false);
   assert.equal(result.status, "imported");
+  assert.match(tasks[0]?.statement ?? "", /DELETE FROM preferences/);
+  assert.equal(tasks[0]?.values?.includes(LOCAL_STORAGE_KEYS.soundVolume), true);
   assert.equal(tasks.some(({ values }) => values?.includes(LOCAL_STORAGE_KEYS.musicEnabled)), true);
   assert.equal(tasks.some(({ values }) => values?.includes(COMPATIBILITY_IMPORT_SOURCE)), true);
 });

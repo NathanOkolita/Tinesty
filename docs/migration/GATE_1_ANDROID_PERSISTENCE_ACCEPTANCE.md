@@ -4,7 +4,8 @@ Date: 2026-12-10
 
 ## Environment
 
-- Revision under test: `62fba4c`
+- Baseline revision: `62fba4c`; recovery correction verified in the following
+  checkpoint commit.
 - Device: Pixel 10 Pro XL
 - OS: Android 17, API 37
 - Transport: paired secure wireless ADB
@@ -30,6 +31,24 @@ Date: 2026-12-10
    `closeConnection`. The database directory contained only the database file,
    with no lingering journal/WAL files.
 8. Filtered logs contained no `SQLiteLog` or `AndroidRuntime` error.
+9. A controlled invalid `word-shuffle:sound-volume` value was injected with a
+   temporary instrumentation package. The native repository rejected the row,
+   preserved the database, and displayed the recovery warning and restore
+   action.
+10. The first restore attempt exposed an edge case: a corrupt preference absent
+    from the rollback mirror was not removed. The database was immediately
+    restored from a private on-device backup; no database payload left the
+    phone.
+11. Forced recovery was corrected to delete the complete supported device-
+    preference set inside the restore transaction before inserting values that
+    are present in the validated mirror. Missing values therefore return to
+    application defaults.
+12. The controlled injection was repeated. The visible Settings restore action
+    completed its transaction, the app relaunched cleanly, and filtered logs
+    contained no SQLite, JavaScript, or Android runtime error.
+13. The temporary test package and private backup were removed. The production
+    app remains installed and running, and its database directory contains only
+    `tinestySQLite.db`.
 
 No database payload was copied from the phone. Row-content/count inspection was
 not required to establish the lifecycle behavior and remains outside this
@@ -40,12 +59,12 @@ acceptance evidence.
 - change a supported preference and prove commit-first persistence across
   relaunch;
 - change/select a local profile and prove the same behavior;
-- inject a reversible invalid profile/preference row, verify read-only recovery,
-  then run the explicit rollback action;
 - verify a transaction failure preserves both native state and rollback source;
   and
 - repeat the applicable lifecycle on physical iOS hardware.
 
-Corruption injection is a controlled mutation and was not inferred from the
-general install/test authorization. No AWS resource, remote service, or
-deployment was touched.
+The corruption test was separately authorized and used only a private on-device
+backup. An initial Gradle-managed instrumentation run removed the target package
+as part of its cleanup, so the successful acceptance used a manually installed
+test APK and direct instrumentation instead. No AWS resource, remote service,
+or deployment was touched.

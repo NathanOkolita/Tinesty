@@ -74,8 +74,9 @@ export async function importCompatibilityStorage(storage: StorageReader) {
 
 /**
  * Reapplies the validated rollback mirror even when its import marker has not
- * changed. This repairs tracked profile/preference rows without deleting game
- * saves, statistics, source values, or unrelated database rows.
+ * changed. This replaces tracked device preferences from the mirror (so a
+ * missing mirrored preference returns to its default), upserts profiles, and
+ * leaves game saves, statistics, source values, and unrelated rows untouched.
  */
 export async function restoreNativeCompatibilityStorage(storage: StorageReader) {
   if (!Capacitor.isNativePlatform()) return null;

@@ -15,11 +15,13 @@ storage needs recovery.
 5. If validation or the transaction fails, leave the app installed and retain
    the displayed error for diagnosis. No automatic reset is permitted.
 
-This action upserts only tracked local profiles, active selection, and supported
-preferences. It does not delete or modify game saves, statistics, identifiers,
-credentials, or unrelated database rows. A malformed or missing rollback
-source cannot be repaired by this action; use a separately reviewed recovery
-file or native database diagnosis when those workflows are available.
+This action replaces the supported device-preference set, then upserts tracked
+local profiles and active selection. A preference absent from the rollback
+source returns to its application default. It does not delete or modify game
+saves, statistics, identifiers, credentials, profiles, or unrelated database
+rows. A malformed or missing rollback source cannot be repaired by this action;
+use a separately reviewed recovery file or native database diagnosis when those
+workflows are available.
 
 ## Application-version rollback
 
@@ -43,8 +45,11 @@ approved destructive downgrade path.
   2026-12-10 on Pixel 10 Pro XL, Android 17/API 37;
 - Android unchanged launch skips the import — verified 2026-12-10;
 - supported source changes are imported on a later launch;
-- injected preference/profile corruption enters read-only recovery;
-- forced recovery restores the mirrored values and reloads successfully;
+- injected preference corruption enters read-only recovery — verified
+  2026-12-10 on Android;
+- forced recovery replaces supported preferences, restores mirrored values,
+  defaults missing values, and reloads successfully — verified 2026-12-10 on
+  Android;
 - failed validation/transaction preserves source and database bytes; and
 - browser execution never opens native SQLite.
 

@@ -157,6 +157,16 @@ export async function applyCompatibilityImport(
   }
 
   const tasks: Array<{ statement: string; values?: unknown[] }> = [];
+  if (options.force) {
+    const preferenceKeys = COMPATIBILITY_STORAGE_DEFINITIONS
+      .filter(({ kind, futureMigration }) => kind === "preference" && futureMigration === "import")
+      .map(({ key }) => key);
+    tasks.push({
+      statement: `DELETE FROM preferences
+        WHERE owner_id = ? AND preference_key IN (${preferenceKeys.map(() => "?").join(", ")})`,
+      values: [DEVICE_PREFERENCE_OWNER, ...preferenceKeys],
+    });
+  }
   for (const profile of plan.profiles) {
     tasks.push({
       statement: `INSERT INTO local_profiles (id, display_name, created_at, updated_at)
