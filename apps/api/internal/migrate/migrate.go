@@ -20,6 +20,13 @@ func Apply(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	defer connection.Release()
+	const advisoryLockID int64 = 846_496_526_315_849
+	if _, err := connection.Exec(ctx, "SELECT pg_advisory_lock($1)", advisoryLockID); err != nil {
+		return fmt.Errorf("acquire migration lock: %w", err)
+	}
+	defer func() {
+		_, _ = connection.Exec(context.Background(), "SELECT pg_advisory_unlock($1)", advisoryLockID)
+	}()
 
 	if _, err := connection.Exec(ctx, `CREATE TABLE IF NOT EXISTS "_word_shuffle_migrations" ("name" TEXT PRIMARY KEY, "appliedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
 		return fmt.Errorf("create migration table: %w", err)

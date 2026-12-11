@@ -35,6 +35,12 @@ imported so existing data is not recreated or deleted.
 The server accepts the legacy Prisma `?schema=public` URL parameter and removes
 it before connecting, keeping existing environment secrets compatible.
 
+The deployment image also contains `/usr/local/bin/tinesty-migrate`, which
+acquires a PostgreSQL advisory lock and applies the same embedded migrations as
+a dedicated pre-API job. Local development retains startup migration by
+default. Kubernetes sets `DB_AUTO_MIGRATE=false` and requires the dedicated job
+to succeed first.
+
 ## Runtime configuration
 
 - `DATABASE_URL` (required)
@@ -44,3 +50,5 @@ it before connecting, keeping existing environment secrets compatible.
 - `DEV_IDENTITY_SECRET` (set before exposing development login)
 - `DB_MAX_CONNS` (default `20` per API process)
 - `DB_MIN_IDLE_CONNS` (default `2` per API process)
+- `DB_AUTO_MIGRATE` (default `true` for backward-compatible local startup;
+  `false` in the Kubernetes API release)

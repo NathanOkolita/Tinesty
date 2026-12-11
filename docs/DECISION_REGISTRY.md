@@ -89,7 +89,10 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   unexecuted. The separately guarded K3s SSM bootstrap pins and verifies the
   approved ARM64 release and the base manifests encode restricted namespaces,
   retained static volumes, network isolation, and DNS-01 HTTPS. Neither remote
-  path has run; provisioning/bootstrap still require separate explicit approval.
+  path has run. Independent digest-pinned PostgreSQL, migration, and API charts
+  now enforce resource limits, explicit backup acknowledgement, advisory-locked
+  migrations, and HTTPS-only routing without committing Secrets. Provisioning,
+  bootstrap, publishing, and deployment still require separate explicit approval.
 - Only fictional, non-redeemable game currency is permitted. There is no
   real-money wagering, prize, or purchasable career wealth.
 

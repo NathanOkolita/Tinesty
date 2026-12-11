@@ -1,0 +1,13 @@
+image:
+  repository: ""
+  digest: ""
+migrationId: ""
+backupVerified: false
+existingSecret: tinesty-migration-runtime
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

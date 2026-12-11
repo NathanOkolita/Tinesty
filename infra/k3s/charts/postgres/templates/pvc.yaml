@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tinesty-postgres
+  namespace: tinesty-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.storage.storageClassName }}
+  volumeName: {{ .Values.storage.volumeName }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}

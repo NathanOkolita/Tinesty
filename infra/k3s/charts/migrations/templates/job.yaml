@@ -1,0 +1,41 @@
+{{- if not .Values.backupVerified }}{{ fail "backupVerified=true is required before migrations" }}{{ end -}}
+{{- $repository := required "image.repository is required" .Values.image.repository -}}
+{{- $digest := required "image.digest is required" .Values.image.digest -}}
+{{- $migrationID := required "migrationId is required" .Values.migrationId -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tinesty-migrate-{{ $migrationID | lower | replace "_" "-" }}
+  namespace: tinesty-ops
+  labels:
+    app.kubernetes.io/name: tinesty-migrations
+    tinesty.io/migration-id: {{ $migrationID | quote }}
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tinesty-migrations
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: migrate
+          image: "{{ $repository }}@{{ $digest }}"
+          imagePullPolicy: IfNotPresent
+          command: [/usr/local/bin/tinesty-migrate]
+          envFrom:
+            - secretRef: {name: {{ .Values.existingSecret }}}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

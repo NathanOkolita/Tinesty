@@ -53,9 +53,11 @@ func main() {
 		slog.Error("connect to database", "error", err)
 		os.Exit(1)
 	}
-	if err := migrate.Apply(ctx, pool); err != nil {
-		slog.Error("apply database migrations", "error", err)
-		os.Exit(1)
+	if envBool("DB_AUTO_MIGRATE", true) {
+		if err := migrate.Apply(ctx, pool); err != nil {
+			slog.Error("apply database migrations", "error", err)
+			os.Exit(1)
+		}
 	}
 	metricProvider, err := observability.Setup()
 	if err != nil {
@@ -123,4 +125,16 @@ func envPositiveInt(key string, fallback int) int {
 		return fallback
 	}
 	return value
+}
+
+func envBool(key string, fallback bool) bool {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return fallback
+	}
+	return parsed
 }

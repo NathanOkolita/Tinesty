@@ -1,0 +1,16 @@
+image:
+  repository: docker.io/library/postgres
+  tag: 16.16-bookworm
+  digest: sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+existingSecret: tinesty-postgres-runtime
+storage:
+  size: 18Gi
+  volumeName: tinesty-postgres
+  storageClassName: tinesty-local-retain
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 2Gi
