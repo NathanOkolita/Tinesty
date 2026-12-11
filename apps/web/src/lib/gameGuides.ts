@@ -1,0 +1,153 @@
+import type { GameId } from "./gameRegistry.ts";
+
+export type GameGuideSection = Readonly<{
+  title: string;
+  paragraphs: readonly string[];
+}>;
+
+export type GameGuide = Readonly<{
+  gameId: GameId;
+  name: string;
+  gameHref: string;
+  sections: readonly GameGuideSection[];
+}>;
+
+export const GAME_GUIDES: readonly GameGuide[] = [
+  {
+    gameId: "word-slide",
+    name: "Word Slide",
+    gameHref: "/game",
+    sections: [
+      {
+        title: "Goal and movement",
+        paragraphs: [
+          "Slide letters through open spaces and arrange complete English words across or down. A tile may move only along its open row or column; tiles do not jump over one another.",
+          "Valid completed words change to the completed-word color. Explicit words do not score.",
+        ],
+      },
+      {
+        title: "Scoring and time",
+        paragraphs: [
+          "The board shows a running word count and score. In timed games, each milestone at 10, 20, 30, and 40 words currently on the board adds 20 seconds once per milestone.",
+          "Using every tile in completed words earns a 5,000-point board bonus. A timed completion also earns 500 points for each remaining second.",
+        ],
+      },
+      {
+        title: "Standard boards",
+        paragraphs: [
+          "Easy, Medium, and Hard use the standard board with progressively fewer empty spaces. Timed play starts with two minutes; Casual play continues without the countdown.",
+          "A stopped, resumed, or restarted board is no longer eligible to be posted as a first attempt.",
+        ],
+      },
+      {
+        title: "Lightning",
+        paragraphs: [
+          "Complete one word at each of ten stages, beginning with a 2-letter word and increasing through an 11-letter word. Completing a stage briefly pauses the clock and advances to the next word.",
+          "Each completed word receives its normal score plus 1,000 points. Completing all ten stages adds 10,000 points and the standard timed completion bonus when applicable.",
+        ],
+      },
+      {
+        title: "Waterfall",
+        paragraphs: [
+          "Three letters enter the top row every 10 seconds and the board shifts down. The fixed supply contains 72 letters; letters that fall off after the supply is exhausted stay gone.",
+          "Each unique word scores once even after its letters leave the board. Every 10 unique words adds 20 seconds. Waterfall is timed only.",
+        ],
+      },
+    ],
+  },
+  {
+    gameId: "investment-dynasty",
+    name: "Investment Tinesty",
+    gameHref: "/games/investment-dynasty",
+    sections: [
+      {
+        title: "Objective",
+        paragraphs: [
+          "Finish with the most money. Final money includes cash, shareholder bonuses, and the value of shares in active dynasties. A player in debt cannot win.",
+        ],
+      },
+      {
+        title: "Your turn",
+        paragraphs: [
+          "Play one coordinate tile from your hand. Playing an empty coordinate adds a board tile; playing an occupied coordinate removes it. An unplayable tile may be exchanged and redrawn until it is playable.",
+          "After placement and any required dynasty decisions, buy up to three total shares from active dynasties, then finish the turn and draw a replacement tile.",
+        ],
+      },
+      {
+        title: "Dynasties",
+        paragraphs: [
+          "Two or more orthogonally connected tiles form a dynasty; diagonal contact does not connect. A new dynasty uses one of six permanent slots and awards its founder one available share.",
+          "A dynasty begins at a $200, $300, or $400 base share price. Each tile beyond the first two raises its share price by $100. A dissolved dynasty retains its slot and original base value for a possible restart.",
+        ],
+      },
+      {
+        title: "Mergers and splits",
+        paragraphs: [
+          "Connecting dynasties merges the smaller into the larger unless both have at least 12 tiles. Majority and minority bonuses use the absorbed dynasty's current share price; shareholders may keep, sell, or exchange absorbed shares two-for-one when shares are available.",
+          "Removing a tile may split or dissolve a dynasty. The largest resulting group normally retains the original dynasty, and every additional group of at least two tiles requires an available dynasty slot.",
+        ],
+      },
+      {
+        title: "Ending the game",
+        paragraphs: [
+          "Before placing a tile, the current player may choose to end when a dynasty reaches 40 tiles, or when every active dynasty is safe and no new dynasty can be formed. Final shareholder bonuses and active share values are then awarded.",
+        ],
+      },
+    ],
+  },
+  {
+    gameId: "high-roller",
+    name: "Busted",
+    gameHref: "/games/high-roller",
+    sections: [
+      {
+        title: "Objective",
+        paragraphs: [
+          "Be the first player to bank exactly the selected target: 500 points for Fast, 1,000 for Normal, or 1,500 for Extended. Going over the target busts the turn.",
+        ],
+      },
+      {
+        title: "Reveal and keep",
+        paragraphs: [
+          "Reveal the available number tiles, select a valid scoring combination to keep, then continue with the remaining tiles or bank the session. If every tile scores, all six become available again.",
+          "A turn with no scoring combination ends with Busted and banks nothing from that session.",
+        ],
+      },
+      {
+        title: "Scoring",
+        paragraphs: [
+          "Each 1 scores 10 and each 5 scores 5. Three 1s score 100; three of another number score ten times that number. Six-tile special combinations use the reduced Busted scoring table shown during play.",
+        ],
+      },
+      {
+        title: "Getting on the board",
+        paragraphs: [
+          "A player's first bank must be at least 60 points earned in one session. After entering the game, that player may bank any positive session score before revealing the last available tile.",
+        ],
+      },
+      {
+        title: "Carry over",
+        paragraphs: [
+          "A player already on the board may continue the previous player's non-busting session with its remaining tiles. A player who has not yet banked the required 60 points must start fresh.",
+        ],
+      },
+    ],
+  },
+] as const;
+
+function searchableGuideText(guide: GameGuide): string {
+  return [
+    guide.name,
+    ...guide.sections.flatMap((section) => [section.title, ...section.paragraphs]),
+  ].join(" ").toLocaleLowerCase("en-US");
+}
+
+export function searchGameGuides(query: string): readonly GameGuide[] {
+  const normalized = query.trim().toLocaleLowerCase("en-US");
+  if (!normalized) return GAME_GUIDES;
+  const terms = normalized.split(/\s+/u);
+  return GAME_GUIDES.filter((guide) => {
+    const text = searchableGuideText(guide);
+    return terms.every((term) => text.includes(term));
+  });
+}

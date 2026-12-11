@@ -50,13 +50,18 @@ export default function Home() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-12 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]">
       <section aria-labelledby="games-heading">
-        <div className="mb-5">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-emerald-400">
-            Game library
-          </p>
-          <h1 id="games-heading" className="mt-1 text-2xl font-bold text-zinc-100">
-            Choose a game
-          </h1>
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-emerald-400">
+              Game library
+            </p>
+            <h1 id="games-heading" className="mt-1 text-2xl font-bold text-zinc-100">
+              Choose a game
+            </h1>
+          </div>
+          <Link href="/rules" className="shrink-0 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-300 ring-1 ring-zinc-700 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">
+            Rules &amp; guides
+          </Link>
         </div>
 
         <ActiveLocalPlayerLink />
