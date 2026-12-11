@@ -4,7 +4,7 @@ Date: 2026-12-10
 
 Branch: `codex/migrate-word-slide-baseline`
 
-Result: **Technical review complete; owner export-compliance determination required before store submission**
+Result: **Architecture direction approved; submission-time export determination remains**
 
 ## Current implementation
 
@@ -57,15 +57,18 @@ Primary references:
 This is a release-compliance determination, not legal advice. Little Oak
 Mountain LLC remains responsible for the filing and territory decisions.
 
-## Decision required
+## Approved direction
 
-Choose one release direction before store submission:
+On 2026-12-10 the owner accepted the recommendation to:
 
-- **Recommended:** retain the verified Capacitor SQLite foundation and complete
-  the standard-encryption export determination/reporting workflow.
-- Replace the dependency with a plain system-SQLite native bridge, accepting a
-  new native persistence implementation, migration work, and a repeat of the
-  device acceptance matrix to avoid bundling SQLCipher.
+- retain the verified Capacitor SQLite/SQLCipher foundation;
+- complete the standard-encryption export determination and any required
+  reporting before store submission; and
+- avoid a custom plain-SQLite bridge and its migration/retesting cost.
+
+The remaining work is an operational release gate, not an architecture choice.
+Follow `docs/runbooks/APP_STORE_ENCRYPTION_COMPLIANCE.md` before uploading the
+first external TestFlight or App Store build.
 
 No plist, dependency, database, device data, AWS resource, or deployed service
 was changed by this review.

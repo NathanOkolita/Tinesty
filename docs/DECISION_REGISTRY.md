@@ -56,7 +56,11 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   with an unencrypted, schema-versioned `tinesty` database. Connections are
   serialized and opened/closed around each operation rather than held open.
   Browser development does not open SQLite. The bundled SQLCipher dependency
-  requires app-store encryption-declaration review before release.
+  requires app-store encryption-declaration review before release. By the
+  owner's 2026-12-10 decision, retain this verified persistence foundation and
+  complete the standard-encryption export determination/reporting workflow;
+  do not replace it with a custom plain-SQLite bridge merely to avoid that
+  release process.
 - Compatibility import is native-only and includes validated preferences and
   local profiles in one transaction with a source-signature completion marker.
   It never imports current-version games/statistics or deletes source values.
