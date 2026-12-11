@@ -64,12 +64,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/30 p-5">
-        <h2 className="font-semibold text-zinc-200">Ongoing matches</h2>
-        <p className="mt-1 text-sm text-zinc-500">
-          Your active friend matches will appear here as multiplayer support is added.
-        </p>
-      </section>
+      <Link
+        href="/matches"
+        className="mt-8 block rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/30 p-5 transition hover:border-violet-500 hover:bg-violet-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+      >
+        <span className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block font-semibold text-zinc-200">Ongoing matches</span>
+            <span className="mt-1 block text-sm text-zinc-500">
+              Open online matches, invitations, and completed games.
+            </span>
+          </span>
+          <span className="text-2xl text-violet-300" aria-hidden="true">→</span>
+        </span>
+      </Link>
     </main>
   );
 }

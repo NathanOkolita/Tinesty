@@ -4,23 +4,41 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ApiStatus } from "@/components/ApiStatus";
 import { TinestyMark } from "@/components/TinestyMark";
-
-const NAV_ITEMS = [
-  { href: "/leaderboard", label: "Leaderboard", icon: "medal" },
-  { href: "/settings", label: "Settings", icon: "settings" },
-] as const;
+import {
+  PLATFORM_NAVIGATION,
+  type PlatformNavigationIcon,
+} from "@/lib/platformNavigation";
 
 function NavigationIcon({
   icon,
 }: {
-  icon: (typeof NAV_ITEMS)[number]["icon"];
+  icon: PlatformNavigationIcon;
 }) {
-  if (icon === "medal") {
+  if (icon === "matches") {
     return (
       <>
-        <path d="m8 3 4 7 4-7" />
-        <circle cx="12" cy="15" r="5" />
-        <path d="m9.5 19.3-1 2.7 3.5-1 3.5 1-1-2.7" />
+        <rect x="4" y="5" width="13" height="15" rx="2" />
+        <path d="M8 2h10a2 2 0 0 1 2 2v13" />
+        <path d="M8 10h5M8 14h5" />
+      </>
+    );
+  }
+
+  if (icon === "friends") {
+    return (
+      <>
+        <circle cx="9" cy="8" r="3" />
+        <circle cx="17" cy="10" r="2.5" />
+        <path d="M3.5 20a5.5 5.5 0 0 1 11 0M14 16a4.5 4.5 0 0 1 6.5 4" />
+      </>
+    );
+  }
+
+  if (icon === "trophy") {
+    return (
+      <>
+        <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" />
+        <path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 12v5M8 21h8M9 17h6" />
       </>
     );
   }
@@ -77,8 +95,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </svg>
           </button>
         )}
-        <div className="ml-auto flex items-center gap-3">
-          {NAV_ITEMS.map((item) => {
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          {PLATFORM_NAVIGATION.map((item) => {
             const active = pathname.startsWith(item.href);
             return (
               <Link
@@ -87,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 title={item.label}
                 aria-current={active ? "page" : undefined}
-                className={`relative grid size-11 place-items-center rounded-xl transition ${active ? "bg-violet-600 text-white" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
+                className={`relative grid size-10 place-items-center rounded-xl transition sm:size-11 ${active ? "bg-violet-600 text-white" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -111,4 +129,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </>
   );
 }
-
