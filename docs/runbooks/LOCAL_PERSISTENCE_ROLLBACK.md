@@ -39,10 +39,13 @@ approved destructive downgrade path.
 
 ## Acceptance still required
 
-- first native launch imports a valid rollback source once;
-- unchanged launch skips the import;
+- Android first native launch imports a valid rollback source once — verified
+  2026-12-10 on Pixel 10 Pro XL, Android 17/API 37;
+- Android unchanged launch skips the import — verified 2026-12-10;
 - supported source changes are imported on a later launch;
 - injected preference/profile corruption enters read-only recovery;
 - forced recovery restores the mirrored values and reloads successfully;
 - failed validation/transaction preserves source and database bytes; and
 - browser execution never opens native SQLite.
+
+Equivalent iOS acceptance remains required.
