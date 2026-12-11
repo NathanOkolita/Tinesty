@@ -14,11 +14,14 @@ export const TRANSPORT_PRESETS = ["pioneer", "merchant", "dynasty"] as const;
 export const TRANSPORT_VICTORIES = ["network", "wealth"] as const;
 export const TRANSPORT_DENSITIES = ["sparse", "moderate", "dense"] as const;
 export const TRANSPORT_ROUND_CAPS = [15, 25, 40, 60, "unlimited"] as const;
+export const TRANSPORT_RANDOM_STREAM_NAMES = ["setup", "resources", "cards", "map", "ai"] as const;
 
 export type TransportPreset = (typeof TRANSPORT_PRESETS)[number];
 export type TransportVictory = (typeof TRANSPORT_VICTORIES)[number];
 export type TransportDensity = (typeof TRANSPORT_DENSITIES)[number];
 export type TransportRoundCap = (typeof TRANSPORT_ROUND_CAPS)[number];
+export type TransportRandomStreamName = (typeof TRANSPORT_RANDOM_STREAM_NAMES)[number];
+export type TransportRandomStreams = Readonly<Record<TransportRandomStreamName, number>>;
 
 export const TRANSPORT_DENSITY_CONFIG: Readonly<Record<TransportDensity, Readonly<{
   townCount: number;
@@ -83,21 +86,50 @@ export type TransportSetupPlayer = Readonly<{
   distributionCentersRemaining: number;
 }>;
 
+export type TransportTurnAllowances = Readonly<{
+  primaryActionUsed: boolean;
+  constructionPlacements: number;
+  developmentMoves: number;
+  routeTilesBought: number;
+  routeTilesSold: number;
+  materialsBought: number;
+  regularActionCardPlayed: boolean;
+}>;
+
+export type TransportEvent = Readonly<
+  | { type: "starting-village-selected"; playerId: string; townId: string }
+  | { type: "turn-ended"; playerId: string; turnNumber: number }
+>;
+
 export type TransportSetupState = Readonly<{
   rulesVersion: typeof TRANSPORT_RULES.version;
   status: "selecting-villages" | "playing";
   config: TransportMatchConfig;
   map: TransportMap;
-  randomState: number;
+  randomStreams: TransportRandomStreams;
   tileBankCount: number;
   players: readonly TransportSetupPlayer[];
   selectionOrder: readonly string[];
   selectionIndex: number;
   turnOrder: readonly string[];
   roundNumber: number;
+  turnNumber: number;
   currentTurnIndex: number;
-  events: readonly Readonly<{ type: "starting-village-selected"; playerId: string; townId: string }>[];
+  turnAllowances: TransportTurnAllowances;
+  events: readonly TransportEvent[];
 }>;
+
+export function createTransportTurnAllowances(): TransportTurnAllowances {
+  return {
+    primaryActionUsed: false,
+    constructionPlacements: 0,
+    developmentMoves: 0,
+    routeTilesBought: 0,
+    routeTilesSold: 0,
+    materialsBought: 0,
+    regularActionCardPlayed: false,
+  };
+}
 
 function isTransportRoundCap(value: unknown): value is TransportRoundCap {
   return TRANSPORT_ROUND_CAPS.includes(value as TransportRoundCap);
@@ -197,15 +229,47 @@ function nextRandom(state: number): number {
   return next >>> 0 || 0x6d2b79f5;
 }
 
-function shuffleIds(ids: readonly string[], seed: number): { values: string[]; state: number } {
+export function createTransportRandomStreams(seed: number): TransportRandomStreams {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) throw new Error("Transport seed must be an unsigned 32-bit integer");
+  const streams = {} as Record<TransportRandomStreamName, number>;
+  TRANSPORT_RANDOM_STREAM_NAMES.forEach((name, index) => {
+    let state = (seed ^ Math.imul(0x9e37_79b9, index + 1)) >>> 0;
+    for (let round = 0; round < 4; round += 1) state = nextRandom(state);
+    streams[name] = state;
+  });
+  return streams;
+}
+
+export function drawTransportRandom(
+  streams: TransportRandomStreams,
+  stream: TransportRandomStreamName,
+  upperExclusive: number,
+): { value: number; streams: TransportRandomStreams } {
+  if (!Number.isInteger(upperExclusive) || upperExclusive <= 0) throw new Error("Transport random bound must be a positive integer");
+  const state = nextRandom(streams[stream]);
+  return { value: state % upperExclusive, streams: { ...streams, [stream]: state } };
+}
+
+function validateTransportRandomStreams(value: unknown): TransportRandomStreams {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Transport random streams are invalid");
+  const streams = value as Partial<TransportRandomStreams>;
+  if (TRANSPORT_RANDOM_STREAM_NAMES.some((name) => !Number.isInteger(streams[name])
+    || Number(streams[name]) <= 0 || Number(streams[name]) > 0xffff_ffff)) {
+    throw new Error("Transport random streams are invalid");
+  }
+  return streams as TransportRandomStreams;
+}
+
+function shuffleIds(ids: readonly string[], initialStreams: TransportRandomStreams): { values: string[]; streams: TransportRandomStreams } {
   const values = [...ids];
-  let state = seed >>> 0 || 0x6d2b79f5;
+  let streams = initialStreams;
   for (let index = values.length - 1; index > 0; index -= 1) {
-    state = nextRandom(state);
-    const swap = state % (index + 1);
+    const draw = drawTransportRandom(streams, "setup", index + 1);
+    streams = draw.streams;
+    const swap = draw.value;
     [values[index], values[swap]] = [values[swap]!, values[index]!];
   }
-  return { values, state };
+  return { values, streams };
 }
 
 export function createTransportSetup(
@@ -221,13 +285,13 @@ export function createTransportSetup(
     || players.some(({ id, name }) => !id || !name)) {
     throw new Error("Transport setup does not match its configuration");
   }
-  const shuffled = shuffleIds(players.map(({ id }) => id), seed);
+  const shuffled = shuffleIds(players.map(({ id }) => id), createTransportRandomStreams(seed));
   return {
     rulesVersion: TRANSPORT_RULES.version,
     status: "selecting-villages",
     config,
     map,
-    randomState: shuffled.state,
+    randomStreams: shuffled.streams,
     tileBankCount: TRANSPORT_DENSITY_CONFIG[config.density].tileBankCount,
     players: players.map((player) => ({
       ...player,
@@ -242,7 +306,9 @@ export function createTransportSetup(
     selectionIndex: 0,
     turnOrder: [],
     roundNumber: 0,
+    turnNumber: 0,
     currentTurnIndex: 0,
+    turnAllowances: createTransportTurnAllowances(),
     events: [],
   };
 }
@@ -267,9 +333,51 @@ export function selectTransportStartingVillage(
     selectionIndex,
     turnOrder: complete ? [...state.selectionOrder].reverse() : state.turnOrder,
     roundNumber: complete ? 1 : 0,
+    turnNumber: complete ? 1 : 0,
     currentTurnIndex: 0,
+    turnAllowances: createTransportTurnAllowances(),
     events: [...state.events, { type: "starting-village-selected", playerId, townId }],
   };
+}
+
+export function currentTransportPlayer(state: TransportSetupState): TransportSetupPlayer | null {
+  if (state.status !== "playing") return null;
+  const id = state.turnOrder[state.currentTurnIndex];
+  return state.players.find((player) => player.id === id) ?? null;
+}
+
+/**
+ * Commits an otherwise complete local turn. Passing is explicitly legal; later
+ * commands will consume the allowance counters before this boundary.
+ */
+export function endTransportTurn(state: TransportSetupState, playerId: string): TransportSetupState {
+  const player = currentTransportPlayer(state);
+  if (!player || player.id !== playerId) throw new Error("It is not this player's Transport turn");
+  if (player.routeTiles > 24) throw new Error("Route-tile overflow must be resolved before ending the turn");
+  const currentTurnIndex = (state.currentTurnIndex + 1) % state.turnOrder.length;
+  return {
+    ...state,
+    currentTurnIndex,
+    roundNumber: state.roundNumber + (currentTurnIndex === 0 ? 1 : 0),
+    turnNumber: state.turnNumber + 1,
+    turnAllowances: createTransportTurnAllowances(),
+    events: [...state.events, { type: "turn-ended", playerId, turnNumber: state.turnNumber }],
+  };
+}
+
+function validateTransportTurnAllowances(value: unknown): TransportTurnAllowances {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Transport turn allowances are invalid");
+  const allowance = value as TransportTurnAllowances;
+  if (typeof allowance.primaryActionUsed !== "boolean"
+    || typeof allowance.regularActionCardPlayed !== "boolean"
+    || !Number.isInteger(allowance.constructionPlacements) || allowance.constructionPlacements < 0 || allowance.constructionPlacements > 6
+    || !Number.isInteger(allowance.developmentMoves) || allowance.developmentMoves < 0 || allowance.developmentMoves > 6
+    || !Number.isInteger(allowance.routeTilesBought) || allowance.routeTilesBought < 0 || allowance.routeTilesBought > 3
+    || !Number.isInteger(allowance.routeTilesSold) || allowance.routeTilesSold < 0 || allowance.routeTilesSold > 3
+    || !Number.isInteger(allowance.materialsBought) || allowance.materialsBought < 0 || allowance.materialsBought > 24) {
+    throw new Error("Transport turn allowances are invalid");
+  }
+  return allowance;
 }
 
 /** Strict boundary for future shared-session persistence and cross-engine fixtures. */
@@ -281,15 +389,15 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
   if (state.rulesVersion !== TRANSPORT_RULES.version
     || (state.status !== "selecting-villages" && state.status !== "playing")
     || map.density !== config.density
-    || !Number.isInteger(state.randomState) || Number(state.randomState) < 0 || Number(state.randomState) > 0xffff_ffff
     || !Number.isInteger(state.tileBankCount) || Number(state.tileBankCount) < 0
     || !Array.isArray(state.players) || state.players.length !== config.playerCount
     || !Array.isArray(state.selectionOrder) || !Array.isArray(state.turnOrder)
     || !Number.isInteger(state.selectionIndex) || !Number.isInteger(state.roundNumber)
-    || !Number.isInteger(state.currentTurnIndex) || !Array.isArray(state.events)) {
+    || !Number.isInteger(state.turnNumber) || !Number.isInteger(state.currentTurnIndex) || !Array.isArray(state.events)) {
     throw new Error("Transport setup state is invalid");
   }
   const townIds = new Set(map.towns.map(({ id }) => id));
+  const randomStreams = validateTransportRandomStreams(state.randomStreams);
   const players = state.players.map((player) => {
     if (!player || typeof player !== "object" || Array.isArray(player)) throw new Error("Transport setup contains an invalid player");
     const candidate = player as TransportSetupPlayer;
@@ -322,7 +430,9 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
     || state.selectionIndex < 0 || state.selectionIndex > players.length) {
     throw new Error("Transport setup contains invalid starting villages");
   }
-  const events = state.events.map((event, index) => {
+  const selectionEvents = state.events.slice(0, state.selectionIndex);
+  if (selectionEvents.length !== state.selectionIndex) throw new Error("Transport setup contains invalid events");
+  const events: TransportEvent[] = selectionEvents.map((event, index) => {
     if (!event || event.type !== "starting-village-selected"
       || event.playerId !== state.selectionOrder![index]
       || !townIds.has(event.townId)
@@ -331,15 +441,25 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
     }
     return event;
   });
-  if (events.length !== state.selectionIndex) throw new Error("Transport setup contains invalid events");
+  const turnEvents = state.events.slice(state.selectionIndex).map((event, index): TransportEvent => {
+    if (!event || event.type !== "turn-ended"
+      || event.turnNumber !== index + 1
+      || event.playerId !== state.turnOrder![index % players.length]) {
+      throw new Error("Transport setup contains invalid turn events");
+    }
+    return event;
+  });
+  events.push(...turnEvents);
+  const turnAllowances = validateTransportTurnAllowances(state.turnAllowances);
   if (state.status === "selecting-villages") {
     if (state.selectionIndex >= players.length || state.turnOrder.length !== 0
-      || state.roundNumber !== 0 || state.currentTurnIndex !== 0) {
+      || turnEvents.length !== 0 || state.roundNumber !== 0 || state.turnNumber !== 0 || state.currentTurnIndex !== 0) {
       throw new Error("Transport setup selection phase is inconsistent");
     }
   } else if (state.selectionIndex !== players.length
-    || state.roundNumber! < 1
-    || state.currentTurnIndex! < 0 || state.currentTurnIndex! >= players.length
+    || state.roundNumber !== 1 + Math.floor(turnEvents.length / players.length)
+    || state.turnNumber !== turnEvents.length + 1
+    || state.currentTurnIndex !== turnEvents.length % players.length
     || JSON.stringify(state.turnOrder) !== JSON.stringify([...state.selectionOrder].reverse())) {
     throw new Error("Transport setup playing phase is inconsistent");
   }
@@ -347,7 +467,9 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
     ...state,
     config,
     map,
+    randomStreams,
     players,
+    turnAllowances,
     events,
   } as TransportSetupState;
 }

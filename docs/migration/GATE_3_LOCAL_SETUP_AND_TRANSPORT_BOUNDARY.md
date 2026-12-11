@@ -18,9 +18,8 @@ rejected rather than normalized or partially loaded.
 
 This does not present a fixture as a final Transport map. Match start remains
 disabled until OPEN-15 supplies approved maps and OPEN-01 resolves route
-identity/topology. The next safe Transport work is the P1.04 turn/inventory
-skeleton that does not depend on route topology, using strict state validation
-and the existing shared local-session repository.
+identity/topology. The topology-independent P1.04 turn skeleton was completed
+in the subsequent `GATE_3_TRANSPORT_TURN_AND_RANDOM_STREAMS.md` checkpoint.
 
 ## Verification
 
@@ -29,4 +28,3 @@ and the existing shared local-session repository.
 - The 19-route production web build passes.
 - No dependency, gameplay rule, map content, save version, device, API, AWS,
   publication, deployment, resource, or cost changed.
-

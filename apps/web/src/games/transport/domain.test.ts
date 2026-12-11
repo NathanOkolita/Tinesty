@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createTransportMatchConfig,
+  createTransportRandomStreams,
   createTransportSetup,
+  createTransportTurnAllowances,
+  currentTransportPlayer,
+  drawTransportRandom,
+  endTransportTurn,
   multiplyTransportCents,
   selectTransportStartingVillage,
   TRANSPORT_DENSITY_CONFIG,
@@ -67,6 +72,34 @@ test("currency multiplication rounds exact half cents away from zero", () => {
   assert.throws(() => multiplyTransportCents(100, 1, 0), /safe integers/);
 });
 
+test("domain-separated random streams are reproducible and isolated", () => {
+  const golden = JSON.parse(readFileSync(new URL("../../../../api/internal/games/transport/testdata/random_streams.json", import.meta.url), "utf8")) as {
+    seed: number;
+    initial: ReturnType<typeof createTransportRandomStreams>;
+    drawBound: number;
+    draws: Record<"setup" | "resources" | "cards" | "map" | "ai", number>;
+    after: ReturnType<typeof createTransportRandomStreams>;
+  };
+  const initial = createTransportRandomStreams(golden.seed);
+  assert.deepEqual(initial, golden.initial);
+  assert.deepEqual(createTransportRandomStreams(golden.seed), initial);
+  const cardDraw = drawTransportRandom(initial, "cards", 45);
+  const resourceDraw = drawTransportRandom(initial, "resources", 6);
+  assert.notEqual(cardDraw.streams.cards, initial.cards);
+  assert.equal(cardDraw.streams.resources, initial.resources);
+  assert.notEqual(resourceDraw.streams.resources, initial.resources);
+  assert.equal(resourceDraw.streams.cards, initial.cards);
+  let streams = initial;
+  for (const name of ["setup", "resources", "cards", "map", "ai"] as const) {
+    const draw = drawTransportRandom(streams, name, golden.drawBound);
+    assert.equal(draw.value, golden.draws[name]);
+    streams = draw.streams;
+  }
+  assert.deepEqual(streams, golden.after);
+  assert.throws(() => createTransportRandomStreams(-1), /unsigned/);
+  assert.throws(() => drawTransportRandom(initial, "cards", 0), /positive/);
+});
+
 test("map validation enforces launch dimensions, density, and separated unique towns", () => {
   const map = sparseFixture();
   assert.equal(validateTransportMap(map), map);
@@ -93,8 +126,48 @@ test("starting villages are unique and gameplay order reverses selection order",
   assert.equal(state.status, "playing");
   assert.deepEqual(state.turnOrder, selectionOrder.reverse());
   assert.equal(state.roundNumber, 1);
+  assert.equal(state.turnNumber, 1);
   assert.equal(state.events.length, 3);
   assert.deepEqual(validateTransportSetupState(JSON.parse(JSON.stringify(state))), state);
+});
+
+test("local turn commits rotate players and rounds while resetting approved allowances", () => {
+  const config = createTransportMatchConfig({ playerCount: 3, preset: "dynasty", victory: "wealth", density: "sparse" });
+  let state = createTransportSetup(config, sparseFixture(), [
+    { id: "fox", name: "Fox", kind: "human" },
+    { id: "owl", name: "Owl", kind: "human" },
+    { id: "bear", name: "Bear", kind: "human" },
+  ], 98);
+  state.selectionOrder.forEach((playerId, index) => {
+    state = selectTransportStartingVillage(state, playerId, `town-${index + 1}`);
+  });
+  assert.equal(currentTransportPlayer(state)?.id, state.turnOrder[0]);
+  for (let index = 0; index < 4; index += 1) {
+    const player = currentTransportPlayer(state)!;
+    state = endTransportTurn({ ...state, turnAllowances: { ...createTransportTurnAllowances(), routeTilesBought: 2 } }, player.id);
+  }
+  assert.equal(state.roundNumber, 2);
+  assert.equal(state.turnNumber, 5);
+  assert.equal(currentTransportPlayer(state)?.id, state.turnOrder[1]);
+  assert.deepEqual(state.turnAllowances, createTransportTurnAllowances());
+  assert.deepEqual(validateTransportSetupState(JSON.parse(JSON.stringify(state))), state);
+  assert.throws(() => endTransportTurn(state, "wrong-player"), /not this player's/);
+});
+
+test("turn submission rejects unresolved temporary hand overflow", () => {
+  const config = createTransportMatchConfig({ playerCount: 2, preset: "pioneer", victory: "network", density: "sparse" });
+  let state = createTransportSetup(config, sparseFixture(), [
+    { id: "fox", name: "Fox", kind: "human" },
+    { id: "owl", name: "Owl", kind: "human" },
+  ], 11);
+  state = selectTransportStartingVillage(state, state.selectionOrder[0]!, "town-1");
+  state = selectTransportStartingVillage(state, state.selectionOrder[1]!, "town-2");
+  const current = currentTransportPlayer(state)!;
+  const overflow = {
+    ...state,
+    players: state.players.map((player) => player.id === current.id ? { ...player, routeTiles: 25 } : player),
+  };
+  assert.throws(() => endTransportTurn(overflow, current.id), /overflow/);
 });
 
 test("strict setup validation rejects corrupt identity, inventory, phase, and event state", () => {

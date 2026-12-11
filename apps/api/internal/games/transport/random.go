@@ -1,0 +1,59 @@
+package transport
+
+import "errors"
+
+type RandomStreamName string
+
+const (
+	RandomSetup     RandomStreamName = "setup"
+	RandomResources RandomStreamName = "resources"
+	RandomCards     RandomStreamName = "cards"
+	RandomMap       RandomStreamName = "map"
+	RandomAI        RandomStreamName = "ai"
+)
+
+var RandomStreamNames = []RandomStreamName{RandomSetup, RandomResources, RandomCards, RandomMap, RandomAI}
+
+type RandomStreams map[RandomStreamName]uint32
+
+func nextDomainRandom(state uint32) uint32 {
+	if state == 0 {
+		state = 0x6d2b79f5
+	}
+	state ^= state << 13
+	state ^= state >> 17
+	state ^= state << 5
+	if state == 0 {
+		return 0x6d2b79f5
+	}
+	return state
+}
+
+func NewRandomStreams(seed uint32) RandomStreams {
+	streams := make(RandomStreams, len(RandomStreamNames))
+	for index, name := range RandomStreamNames {
+		state := seed ^ (0x9e3779b9 * uint32(index+1))
+		for round := 0; round < 4; round++ {
+			state = nextDomainRandom(state)
+		}
+		streams[name] = state
+	}
+	return streams
+}
+
+func DrawRandom(streams RandomStreams, name RandomStreamName, upperExclusive uint32) (uint32, RandomStreams, error) {
+	if upperExclusive == 0 {
+		return 0, streams, errors.New("Transport random bound must be positive")
+	}
+	current, ok := streams[name]
+	if !ok || current == 0 {
+		return 0, streams, errors.New("Transport random stream is invalid")
+	}
+	next := nextDomainRandom(current)
+	updated := make(RandomStreams, len(streams))
+	for key, value := range streams {
+		updated[key] = value
+	}
+	updated[name] = next
+	return next % upperExclusive, updated, nil
+}
