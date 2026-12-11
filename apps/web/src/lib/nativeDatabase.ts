@@ -1,9 +1,9 @@
 import { Capacitor } from "@capacitor/core";
 import type { SQLiteConnection } from "@capacitor-community/sqlite";
-import { OnDemandDatabase, type ManagedDatabaseConnection } from "./databaseLifecycle";
-import { TINESTY_CONNECTION_PRAGMAS, TINESTY_DATABASE_NAME, TINESTY_DATABASE_VERSION, TINESTY_SCHEMA_V1 } from "./databaseSchema";
-import { applyCompatibilityImport, createCompatibilityImportPlan } from "./compatibilityImport";
-import type { StorageReader } from "./storageCompatibility";
+import { OnDemandDatabase, type ManagedDatabaseConnection } from "./databaseLifecycle.ts";
+import { TINESTY_CONNECTION_PRAGMAS, TINESTY_DATABASE_NAME, TINESTY_DATABASE_VERSION, TINESTY_SCHEMA_V1 } from "./databaseSchema.ts";
+import { applyCompatibilityImport, createCompatibilityImportPlan } from "./compatibilityImport.ts";
+import type { StorageReader } from "./storageCompatibility.ts";
 
 let managerPromise: Promise<SQLiteConnection> | null = null;
 

@@ -150,7 +150,9 @@ export default function SettingsPage() {
               <button
                 key={localProfile.id}
                 type="button"
-                onClick={() => localPlayers.selectProfile(localProfile.id)}
+                onClick={() => { void localPlayers.selectProfile(localProfile.id).catch((error: unknown) => {
+                  setLocalProfileMessage(error instanceof Error ? error.message : "Unable to select local player.");
+                }); }}
                 aria-pressed={localPlayers.activePlayer.id === localProfile.id}
                 className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${localPlayers.activePlayer.id === localProfile.id ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
               >
@@ -178,15 +180,15 @@ export default function SettingsPage() {
             />
             <button
               type="button"
-              onClick={() => {
+              onClick={() => { void (async () => {
                 try {
-                  localPlayers.createProfile(newLocalPlayerName);
+                  await localPlayers.createProfile(newLocalPlayerName);
                   setNewLocalPlayerName("");
                   setLocalProfileMessage("Local player created.");
                 } catch (error) {
                   setLocalProfileMessage(error instanceof Error ? error.message : "Unable to create local player.");
                 }
-              }}
+              })(); }}
               className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
             >
               Add
@@ -194,6 +196,7 @@ export default function SettingsPage() {
           </div>
         )}
         {localProfileMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{localProfileMessage}</p>}
+        {localPlayers.persistenceError && <p className="mt-2 text-sm text-amber-300" role="alert">{localPlayers.persistenceError}</p>}
       </section>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-label="Server connection"><ApiStatus variant="message" /></section>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="profile-title"><h2 id="profile-title" className="font-semibold text-white">Posting profile</h2><p className="mt-1 text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>{currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}{choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}{profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}</section>

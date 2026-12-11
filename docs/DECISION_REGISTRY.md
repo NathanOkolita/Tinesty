@@ -61,6 +61,10 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   local profiles in one transaction with a source-signature completion marker.
   It never imports current-version games/statistics or deletes source values.
   Browser storage remains authoritative until a separately verified cutover.
+- Named local profiles now use SQLite as the authoritative native repository.
+  Native writes commit SQLite first and only then refresh the retained rollback
+  mirror. Corrupt native profile state enters explicit read-only Guest recovery.
+  Preferences remain on their compatibility source pending their own cutover.
 - Native TypeScript and Go engines are independently implemented and compared
   with golden fixtures. The recovered Transport Go/WebAssembly proof is
   historical implementation evidence, not the approved target architecture.

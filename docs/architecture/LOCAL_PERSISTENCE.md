@@ -59,6 +59,8 @@ eligible for compatibility import.
 - A failed import must remain retryable and must not write a completed marker.
 - Gameplay rule/version migration is separate from storage-schema migration.
 
-The compatibility importer is now implemented, but browser storage remains the
-application's active read/write source until typed SQLite repositories and the
-authoritative cutover are separately verified.
+The compatibility importer is implemented. Named local profiles now use a typed
+SQLite repository as the authoritative native read/write source; their browser
+storage value is updated only after the SQLite transaction and retained as a
+rollback mirror. Preferences still use browser storage until their repository
+cutover is separately verified.
