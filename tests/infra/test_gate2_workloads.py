@@ -74,5 +74,6 @@ class Gate2WorkloadTests(unittest.TestCase):
         self.assertIn("WEB_ORIGIN", deployment)
 
 
+
 if __name__ == "__main__":
     unittest.main()

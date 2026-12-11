@@ -133,6 +133,20 @@ class Provisioner:
             Bucket=bucket,
             Tagging={"TagSet": tags(self.config, f"{self.config.name}-backups")},
         )
+        self.s3.put_bucket_lifecycle_configuration(
+            Bucket=bucket,
+            LifecycleConfiguration={
+                "Rules": [
+                    {
+                        "ID": "ExpirePostgresBackupsAfterSevenDays",
+                        "Status": "Enabled",
+                        "Filter": {"Prefix": "postgres/"},
+                        "Expiration": {"Days": 7},
+                        "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1},
+                    }
+                ]
+            },
+        )
 
     def _ensure_ecr_repository(self, name: str) -> None:
         try:

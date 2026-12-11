@@ -135,6 +135,12 @@ class Gate2ProvisionTests(unittest.TestCase):
         self.assertNotIn("delete_vpc", source)
         self.assertNotIn("delete_volume", source)
 
+    def test_backup_bucket_lifecycle_is_seven_days(self) -> None:
+        source = (INFRA / "provision.py").read_text(encoding="utf-8")
+        self.assertIn("ExpirePostgresBackupsAfterSevenDays", source)
+        self.assertIn('"Expiration": {"Days": 7}', source)
+        self.assertIn('"Filter": {"Prefix": "postgres/"}', source)
+
 
 if __name__ == "__main__":
     unittest.main()

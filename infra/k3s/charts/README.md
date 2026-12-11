@@ -18,7 +18,11 @@ then retrieves them through its instance role and synchronizes encrypted K3s
 Secrets without returning values through SSM command history. Images are
 supplied by immutable digest at deployment time.
 
-The worker and ops releases are not represented by empty placeholder workloads:
-the repository does not yet contain a worker executable, and backup/restore
-tooling is the next bounded slice. This prevents a chart from claiming a
-service exists before it can be tested.
+The worker release is not represented by an empty placeholder workload: the
+repository does not yet contain a worker executable. This prevents a chart
+from claiming a service exists before it can be tested.
+
+Backup and restore intentionally run on the EC2 host through separately
+guarded SSM tooling. K3s pods cannot reach IMDS because the approved instance
+uses hop limit 1, while the host can use its scoped instance role without a
+permanent AWS key.
