@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActiveLocalPlayerLink } from "@/components/ActiveLocalPlayerLink";
 import { GameDisplayName } from "@/components/TinestyGameName";
 import { GAME_REGISTRY, type GameRegistryEntry } from "@/lib/gameRegistry";
 
@@ -57,6 +58,8 @@ export default function Home() {
             Choose a game
           </h1>
         </div>
+
+        <ActiveLocalPlayerLink />
 
         <div className="space-y-7">
           <section aria-labelledby="play-now-heading">
