@@ -65,6 +65,10 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   then refresh retained rollback mirrors and visible state. Corrupt native
   profile state enters explicit read-only Guest recovery; corrupt native
   preference state presents safe defaults and disables editing without reset.
+- Explicit native recovery may force a validated atomic re-upsert from the
+  preserved rollback source even when its import signature is unchanged. It
+  does not delete or alter game saves, statistics, identifiers, credentials, or
+  unrelated database rows, and reloads the client only after commit.
 - Native TypeScript and Go engines are independently implemented and compared
   with golden fixtures. The recovered Transport Go/WebAssembly proof is
   historical implementation evidence, not the approved target architecture.

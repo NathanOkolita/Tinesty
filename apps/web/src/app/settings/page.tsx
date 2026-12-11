@@ -5,6 +5,7 @@ import { ApiStatus } from "@/components/ApiStatus";
 import { useLocalProfiles } from "@/components/LocalProfiles";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { createRecoveryBackup, recoveryBackupFilename, serializeRecoveryBackup } from "@/lib/recoveryBackup";
+import { restoreNativeCompatibilityStorage } from "@/lib/nativeDatabase";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const PREVIEW_DURATION_MS = 10_000;
@@ -56,6 +57,7 @@ export default function SettingsPage() {
   const [newLocalPlayerName, setNewLocalPlayerName] = useState("");
   const [localProfileMessage, setLocalProfileMessage] = useState("");
   const [backupMessage, setBackupMessage] = useState("");
+  const [restoringRollback, setRestoringRollback] = useState(false);
   const stopPreview = useCallback(() => {
     if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
     previewTimerRef.current = null;
@@ -134,6 +136,24 @@ export default function SettingsPage() {
       setBackupMessage("Preferences and local players exported.");
     } catch {
       setBackupMessage("The recovery file could not be created.");
+    }
+  };
+  const restoreRollbackCopy = async () => {
+    if (restoringRollback) return;
+    setRestoringRollback(true);
+    setBackupMessage("");
+    try {
+      const result = await restoreNativeCompatibilityStorage(window.localStorage);
+      if (!result) {
+        setBackupMessage("Rollback restore is available in the Android and iOS apps.");
+        setRestoringRollback(false);
+        return;
+      }
+      setBackupMessage("Rollback copy restored. Reloading Tinesty…");
+      window.location.reload();
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? error.message : "The rollback copy could not be restored.");
+      setRestoringRollback(false);
     }
   };
   return <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
@@ -232,7 +252,7 @@ export default function SettingsPage() {
       </fieldset>
       <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Color theme</legend><p className="mb-3 mt-1 text-xs text-zinc-500">Saved on this device and applied in both system light and dark mode.</p><div className="space-y-2"><ThemeColor label="Board color" value={state.boardColor} onChange={state.setBoardColor} /><ThemeColor label="Tile color" value={state.tileColor} onChange={state.setTileColor} /><ThemeColor label="Button color" value={state.buttonColor} onChange={state.setButtonColor} /></div><button type="button" onClick={state.resetThemeColors} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-300 ring-1 ring-zinc-700">Reset colors to defaults</button></fieldset>
       <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Music style</legend><p className="mt-1 text-xs text-zinc-500">Select a style to hear a 10-second preview.</p><div className="mt-3 grid grid-cols-2 gap-2">{MUSIC_CATEGORIES.map((style) => <button key={style} type="button" onClick={() => selectAndPreview(style)} aria-pressed={state.musicCategory === style} className={`rounded-lg px-3 py-2.5 text-sm ${state.musicCategory === style ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}><span className="block font-medium">{previewing === style ? "▶ " : ""}{style}</span><span className="mt-0.5 block text-[10px] opacity-75">{previewing === style ? "Previewing…" : MUSIC_STYLE_PROFILES[style].tempoLabel}</span></button>)}</div>{previewing && <button type="button" onClick={stopPreview} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 ring-1 ring-zinc-700">Stop preview</button>}</fieldset>
-      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="recovery-title"><h2 id="recovery-title" className="font-semibold text-white">Recovery file</h2><p className="mt-1 text-sm leading-5 text-zinc-500">Download local players and preferences. Current-version games, scores, accomplishments, device identifiers, and credentials are not included.</p><button type="button" onClick={downloadRecoveryBackup} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white">Download preferences and players</button>{backupMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{backupMessage}</p>}</section>
+      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="recovery-title"><h2 id="recovery-title" className="font-semibold text-white">Recovery file</h2><p className="mt-1 text-sm leading-5 text-zinc-500">Download local players and preferences. Current-version games, scores, accomplishments, device identifiers, and credentials are not included.</p><button type="button" onClick={downloadRecoveryBackup} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white">Download preferences and players</button>{(state.preferencePersistenceError || localPlayers.recoveryRequired) && <button type="button" onClick={() => void restoreRollbackCopy()} disabled={restoringRollback} className="mt-2 w-full rounded-lg bg-amber-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{restoringRollback ? "Restoring…" : "Restore preserved rollback copy"}</button>}{backupMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{backupMessage}</p>}</section>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-red-950"><h2 className="font-semibold text-white">Local accomplishments</h2><p className="mt-1 text-sm text-zinc-500">Clear accomplishments stored on this device. Posted boards and online leaderboard entries are unaffected.</p><button type="button" onClick={() => setConfirmReset(true)} className="mt-3 rounded-lg bg-red-950 px-4 py-2 text-sm font-medium text-red-100 ring-1 ring-red-800">Reset accomplishments</button></section>
     </div>
     <p className="mt-6 text-xs leading-5 text-zinc-500">All five styles use the same Public Domain compositions and score transcriptions. Previews stop automatically and music otherwise plays only during a game.</p>

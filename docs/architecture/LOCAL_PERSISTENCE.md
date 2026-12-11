@@ -71,3 +71,10 @@ native rows are never silently reset: profiles enter read-only Guest recovery,
 while invalid preferences present safe defaults and disable preference edits
 with an explicit Settings warning. In both cases the rollback mirror remains
 untouched for recovery.
+
+When either recovery state is active, Settings offers a native-only rollback
+action. It validates the complete preserved compatibility source before opening
+SQLite, then force-upserts its tracked profiles, active selection, preferences,
+and completion marker in one transaction. It does not delete or modify game
+saves, statistics, identifiers, credentials, or unrelated rows. The app reloads
+only after a successful commit. See `docs/runbooks/LOCAL_PERSISTENCE_ROLLBACK.md`.

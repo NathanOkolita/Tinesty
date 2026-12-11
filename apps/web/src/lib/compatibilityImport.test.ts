@@ -100,3 +100,26 @@ test("a completed marker with the same source signature skips all writes", async
   assert.equal(result.status, "unchanged");
   assert.equal(executed, false);
 });
+
+test("forced recovery reapplies a matching rollback source atomically", async () => {
+  const plan = createCompatibilityImportPlan(storageWith({
+    [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+    [LOCAL_STORAGE_KEYS.musicEnabled]: "on",
+  }));
+  let queried = false;
+  let tasks: Array<{ statement: string; values?: unknown[] }> = [];
+  const result = await applyCompatibilityImport({
+    query: async () => {
+      queried = true;
+      return {
+        values: [{ status: "completed", details_json: JSON.stringify({ signature: plan.signature }) }],
+      };
+    },
+    executeTransaction: async (next) => { tasks = next; },
+  }, plan, "2026-12-10T03:00:00.000Z", { force: true });
+
+  assert.equal(queried, false);
+  assert.equal(result.status, "imported");
+  assert.equal(tasks.some(({ values }) => values?.includes(LOCAL_STORAGE_KEYS.musicEnabled)), true);
+  assert.equal(tasks.some(({ values }) => values?.includes(COMPATIBILITY_IMPORT_SOURCE)), true);
+});

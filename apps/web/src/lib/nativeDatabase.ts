@@ -71,3 +71,21 @@ export async function importCompatibilityStorage(storage: StorageReader) {
     ),
   );
 }
+
+/**
+ * Reapplies the validated rollback mirror even when its import marker has not
+ * changed. This repairs tracked profile/preference rows without deleting game
+ * saves, statistics, source values, or unrelated database rows.
+ */
+export async function restoreNativeCompatibilityStorage(storage: StorageReader) {
+  if (!Capacitor.isNativePlatform()) return null;
+  const plan = createCompatibilityImportPlan(storage);
+  return withTinestyDatabase((connection) =>
+    applyCompatibilityImport(
+      connection,
+      plan,
+      new Date().toISOString(),
+      { force: true },
+    ),
+  );
+}

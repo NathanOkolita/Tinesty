@@ -140,17 +140,20 @@ export async function applyCompatibilityImport(
   connection: Pick<ManagedDatabaseConnection, "query" | "executeTransaction">,
   plan: CompatibilityImportPlan,
   now: string,
+  options: { force?: boolean } = {},
 ): Promise<CompatibilityImportResult> {
-  const marker = await connection.query(
-    "SELECT status, details_json FROM migration_markers WHERE source = ?",
-    [COMPATIBILITY_IMPORT_SOURCE],
-  );
-  if (completedSignature(marker) === plan.signature) {
-    return {
-      status: "unchanged",
-      profileCount: plan.profiles.length,
-      preferenceCount: plan.preferences.length,
-    };
+  if (!options.force) {
+    const marker = await connection.query(
+      "SELECT status, details_json FROM migration_markers WHERE source = ?",
+      [COMPATIBILITY_IMPORT_SOURCE],
+    );
+    if (completedSignature(marker) === plan.signature) {
+      return {
+        status: "unchanged",
+        profileCount: plan.profiles.length,
+        preferenceCount: plan.preferences.length,
+      };
+    }
   }
 
   const tasks: Array<{ statement: string; values?: unknown[] }> = [];
