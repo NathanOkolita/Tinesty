@@ -16,8 +16,13 @@ Transport Tinesty now has the first topology-independent P1.04 turn skeleton:
 
 The serialized validator checks the event sequence against turn/round/current-
 player state, so reordered, skipped, or duplicated committed turns fail closed.
-No construction command exists yet; allowance counters are the boundary future
-P1.05 actions must consume.
+The first independent inventory actions are also implemented. A current player
+may buy generic route tiles for $500 each and sell them for $250 each, with
+separate three-per-turn limits, sufficient-cash/bank/hand checks, immutable
+events, and exact fictional-cash deltas. Validation replays those events and
+requires current cash, player hands, bank supply, and current-turn allowance
+counters to match. No construction command exists yet; the remaining allowance
+counters are the boundary future P1.05 actions must consume.
 
 Transport randomization is now domain-separated into setup, resource, card,
 map, and AI streams. Drawing from one stream leaves every other stream byte-for-
@@ -35,10 +40,9 @@ they do not depend on route construction or unresolved OPEN-04 reconciliation.
 
 ## Verification
 
-- 180 TypeScript tests pass.
+- 182 TypeScript tests pass.
 - Focused Transport lint passes.
 - The 19-route production web build passes.
 - The complete Go suite passes.
 - No dependency, player-facing rule, map content, device, API endpoint, AWS,
   publication, deployment, resource, or cost changed.
-

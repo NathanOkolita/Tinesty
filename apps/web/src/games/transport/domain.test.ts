@@ -8,9 +8,11 @@ import {
   createTransportTurnAllowances,
   currentTransportPlayer,
   drawTransportRandom,
+  buyTransportRouteTiles,
   endTransportTurn,
   multiplyTransportCents,
   selectTransportStartingVillage,
+  sellTransportRouteTiles,
   TRANSPORT_DENSITY_CONFIG,
   TRANSPORT_PRESET_FEATURES,
   TRANSPORT_RULES,
@@ -168,6 +170,43 @@ test("turn submission rejects unresolved temporary hand overflow", () => {
     players: state.players.map((player) => player.id === current.id ? { ...player, routeTiles: 25 } : player),
   };
   assert.throws(() => endTransportTurn(overflow, current.id), /overflow/);
+});
+
+test("route-tile purchases and sales enforce cash, bank, cap, and independent per-turn limits", () => {
+  const config = createTransportMatchConfig({ playerCount: 2, preset: "merchant", victory: "wealth", density: "sparse" });
+  let state = createTransportSetup(config, sparseFixture(), [
+    { id: "fox", name: "Fox", kind: "human" },
+    { id: "owl", name: "Owl", kind: "human" },
+  ], 19);
+  state = selectTransportStartingVillage(state, state.selectionOrder[0]!, "town-1");
+  state = selectTransportStartingVillage(state, state.selectionOrder[1]!, "town-2");
+  const playerId = currentTransportPlayer(state)!.id;
+  const originalBank = state.tileBankCount;
+  state = buyTransportRouteTiles(state, playerId, 2);
+  assert.equal(state.tileBankCount, originalBank - 2);
+  assert.equal(currentTransportPlayer(state)?.routeTiles, 7);
+  assert.equal(currentTransportPlayer(state)?.cashCents, 900_000);
+  state = sellTransportRouteTiles(state, playerId, 1);
+  assert.equal(state.tileBankCount, originalBank - 1);
+  assert.equal(currentTransportPlayer(state)?.routeTiles, 6);
+  assert.equal(currentTransportPlayer(state)?.cashCents, 925_000);
+  assert.deepEqual(validateTransportSetupState(JSON.parse(JSON.stringify(state))), state);
+  assert.throws(() => buyTransportRouteTiles(state, playerId, 2), /at most three/);
+  assert.throws(() => sellTransportRouteTiles(state, playerId, 3), /at most three/);
+  assert.throws(() => buyTransportRouteTiles(state, "wrong-player", 1), /not this player's/);
+});
+
+test("route-tile inventory corruption fails validation without normalization", () => {
+  const config = createTransportMatchConfig({ playerCount: 2, preset: "pioneer", victory: "network", density: "sparse" });
+  const state = createTransportSetup(config, sparseFixture(), [
+    { id: "fox", name: "Fox", kind: "human" },
+    { id: "owl", name: "Owl", kind: "human" },
+  ], 3);
+  assert.throws(() => validateTransportSetupState({ ...state, tileBankCount: state.tileBankCount + 1 }), /committed events/);
+  assert.throws(() => validateTransportSetupState({
+    ...state,
+    players: state.players.map((player, index) => index === 0 ? { ...player, cashCents: player.cashCents + 1 } : player),
+  }), /cash does not match/);
 });
 
 test("strict setup validation rejects corrupt identity, inventory, phase, and event state", () => {

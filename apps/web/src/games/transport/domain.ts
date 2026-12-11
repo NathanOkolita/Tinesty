@@ -8,6 +8,11 @@ export const TRANSPORT_RULES = {
   startingRouteTiles: 5,
   startingMaterialStorage: 24,
   distributionCenterAllowances: 2,
+  routeTilePurchaseCents: 50_000,
+  routeTileSaleCents: 25_000,
+  routeTileHandCap: 24,
+  routeTileBuyLimit: 3,
+  routeTileSellLimit: 3,
 } as const;
 
 export const TRANSPORT_PRESETS = ["pioneer", "merchant", "dynasty"] as const;
@@ -98,6 +103,8 @@ export type TransportTurnAllowances = Readonly<{
 
 export type TransportEvent = Readonly<
   | { type: "starting-village-selected"; playerId: string; townId: string }
+  | { type: "route-tiles-bought"; playerId: string; turnNumber: number; quantity: number }
+  | { type: "route-tiles-sold"; playerId: string; turnNumber: number; quantity: number }
   | { type: "turn-ended"; playerId: string; turnNumber: number }
 >;
 
@@ -346,14 +353,71 @@ export function currentTransportPlayer(state: TransportSetupState): TransportSet
   return state.players.find((player) => player.id === id) ?? null;
 }
 
+function requireCurrentTransportPlayer(state: TransportSetupState, playerId: string): TransportSetupPlayer {
+  const player = currentTransportPlayer(state);
+  if (!player || player.id !== playerId) throw new Error("It is not this player's Transport turn");
+  return player;
+}
+
+function requireTransportQuantity(quantity: number): void {
+  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Transport tile quantity must be a positive integer");
+}
+
+export function buyTransportRouteTiles(
+  state: TransportSetupState,
+  playerId: string,
+  quantity: number,
+): TransportSetupState {
+  const player = requireCurrentTransportPlayer(state, playerId);
+  requireTransportQuantity(quantity);
+  if (state.turnAllowances.routeTilesBought + quantity > TRANSPORT_RULES.routeTileBuyLimit) {
+    throw new Error("A player may buy at most three route tiles per turn");
+  }
+  if (state.tileBankCount < quantity) throw new Error("The route-tile bank does not have enough tiles");
+  if (player.routeTiles + quantity > TRANSPORT_RULES.routeTileHandCap) throw new Error("The route-tile hand cap is 24");
+  const cost = TRANSPORT_RULES.routeTilePurchaseCents * quantity;
+  if (player.cashCents < cost) throw new Error("The player does not have enough cash to buy those route tiles");
+  return {
+    ...state,
+    tileBankCount: state.tileBankCount - quantity,
+    players: state.players.map((candidate) => candidate.id === playerId
+      ? { ...candidate, routeTiles: candidate.routeTiles + quantity, cashCents: candidate.cashCents - cost }
+      : candidate),
+    turnAllowances: { ...state.turnAllowances, routeTilesBought: state.turnAllowances.routeTilesBought + quantity },
+    events: [...state.events, { type: "route-tiles-bought", playerId, turnNumber: state.turnNumber, quantity }],
+  };
+}
+
+export function sellTransportRouteTiles(
+  state: TransportSetupState,
+  playerId: string,
+  quantity: number,
+): TransportSetupState {
+  const player = requireCurrentTransportPlayer(state, playerId);
+  requireTransportQuantity(quantity);
+  if (state.turnAllowances.routeTilesSold + quantity > TRANSPORT_RULES.routeTileSellLimit) {
+    throw new Error("A player may sell at most three route tiles per turn");
+  }
+  if (player.routeTiles < quantity) throw new Error("The player does not have enough route tiles to sell");
+  const proceeds = TRANSPORT_RULES.routeTileSaleCents * quantity;
+  return {
+    ...state,
+    tileBankCount: state.tileBankCount + quantity,
+    players: state.players.map((candidate) => candidate.id === playerId
+      ? { ...candidate, routeTiles: candidate.routeTiles - quantity, cashCents: candidate.cashCents + proceeds }
+      : candidate),
+    turnAllowances: { ...state.turnAllowances, routeTilesSold: state.turnAllowances.routeTilesSold + quantity },
+    events: [...state.events, { type: "route-tiles-sold", playerId, turnNumber: state.turnNumber, quantity }],
+  };
+}
+
 /**
  * Commits an otherwise complete local turn. Passing is explicitly legal; later
  * commands will consume the allowance counters before this boundary.
  */
 export function endTransportTurn(state: TransportSetupState, playerId: string): TransportSetupState {
-  const player = currentTransportPlayer(state);
-  if (!player || player.id !== playerId) throw new Error("It is not this player's Transport turn");
-  if (player.routeTiles > 24) throw new Error("Route-tile overflow must be resolved before ending the turn");
+  const player = requireCurrentTransportPlayer(state, playerId);
+  if (player.routeTiles > TRANSPORT_RULES.routeTileHandCap) throw new Error("Route-tile overflow must be resolved before ending the turn");
   const currentTurnIndex = (state.currentTurnIndex + 1) % state.turnOrder.length;
   return {
     ...state,
@@ -441,25 +505,65 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
     }
     return event;
   });
-  const turnEvents = state.events.slice(state.selectionIndex).map((event, index): TransportEvent => {
-    if (!event || event.type !== "turn-ended"
-      || event.turnNumber !== index + 1
-      || event.playerId !== state.turnOrder![index % players.length]) {
+  const gameplayEvents = state.events.slice(state.selectionIndex);
+  let expectedTurn = 1;
+  let currentBought = 0;
+  let currentSold = 0;
+  let endedTurns = 0;
+  let expectedTileBank = TRANSPORT_DENSITY_CONFIG[config.density].tileBankCount;
+  const expectedRouteTiles = new Map<string, number>(players.map((player) => [player.id, TRANSPORT_RULES.startingRouteTiles]));
+  const expectedCash = new Map<string, number>(players.map((player) => [player.id, TRANSPORT_RULES.startingCashCents]));
+  for (const event of gameplayEvents) {
+    const expectedPlayerId = state.turnOrder[(expectedTurn - 1) % players.length];
+    if (!event || event.playerId !== expectedPlayerId || event.turnNumber !== expectedTurn) {
       throw new Error("Transport setup contains invalid turn events");
     }
-    return event;
-  });
-  events.push(...turnEvents);
+    if (event.type === "route-tiles-bought" || event.type === "route-tiles-sold") {
+      if (!Number.isInteger(event.quantity) || event.quantity <= 0) throw new Error("Transport setup contains invalid inventory events");
+      if (event.type === "route-tiles-bought") {
+        currentBought += event.quantity;
+        expectedTileBank -= event.quantity;
+        expectedRouteTiles.set(event.playerId, expectedRouteTiles.get(event.playerId)! + event.quantity);
+        expectedCash.set(event.playerId, expectedCash.get(event.playerId)! - event.quantity * TRANSPORT_RULES.routeTilePurchaseCents);
+      } else {
+        currentSold += event.quantity;
+        expectedTileBank += event.quantity;
+        expectedRouteTiles.set(event.playerId, expectedRouteTiles.get(event.playerId)! - event.quantity);
+        expectedCash.set(event.playerId, expectedCash.get(event.playerId)! + event.quantity * TRANSPORT_RULES.routeTileSaleCents);
+      }
+      if (currentBought > TRANSPORT_RULES.routeTileBuyLimit || currentSold > TRANSPORT_RULES.routeTileSellLimit) {
+        throw new Error("Transport setup exceeds per-turn inventory allowances");
+      }
+    } else if (event.type === "turn-ended") {
+      endedTurns += 1;
+      expectedTurn += 1;
+      currentBought = 0;
+      currentSold = 0;
+    } else {
+      throw new Error("Transport setup contains invalid turn events");
+    }
+    events.push(event);
+  }
   const turnAllowances = validateTransportTurnAllowances(state.turnAllowances);
+  if (turnAllowances.routeTilesBought !== currentBought || turnAllowances.routeTilesSold !== currentSold) {
+    throw new Error("Transport inventory events do not match current turn allowances");
+  }
+  if (state.tileBankCount !== expectedTileBank
+    || players.some((player) => player.routeTiles !== expectedRouteTiles.get(player.id))) {
+    throw new Error("Transport route-tile inventory does not match committed events");
+  }
+  if (players.some((player) => player.cashCents !== expectedCash.get(player.id))) {
+    throw new Error("Transport player cash does not match committed events");
+  }
   if (state.status === "selecting-villages") {
     if (state.selectionIndex >= players.length || state.turnOrder.length !== 0
-      || turnEvents.length !== 0 || state.roundNumber !== 0 || state.turnNumber !== 0 || state.currentTurnIndex !== 0) {
+      || gameplayEvents.length !== 0 || state.roundNumber !== 0 || state.turnNumber !== 0 || state.currentTurnIndex !== 0) {
       throw new Error("Transport setup selection phase is inconsistent");
     }
   } else if (state.selectionIndex !== players.length
-    || state.roundNumber !== 1 + Math.floor(turnEvents.length / players.length)
-    || state.turnNumber !== turnEvents.length + 1
-    || state.currentTurnIndex !== turnEvents.length % players.length
+    || state.roundNumber !== 1 + Math.floor(endedTurns / players.length)
+    || state.turnNumber !== endedTurns + 1
+    || state.currentTurnIndex !== endedTurns % players.length
     || JSON.stringify(state.turnOrder) !== JSON.stringify([...state.selectionOrder].reverse())) {
     throw new Error("Transport setup playing phase is inconsistent");
   }
