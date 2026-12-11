@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createRecoveryBackup,
+  clearPreferenceMirror,
   parseRecoveryBackup,
   recoveryBackupFilename,
   recoveryBackupStorage,
@@ -100,4 +101,19 @@ test("recovery mirror replacement removes omitted settings and retains authorita
   assert.equal(values.has(LOCAL_STORAGE_KEYS.soundVolume), false);
   assert.equal(values.get(LOCAL_STORAGE_KEYS.musicEnabled), "off");
   assert.deepEqual(JSON.parse(values.get(LOCAL_STORAGE_KEYS.localProfiles) ?? ""), profiles);
+});
+
+test("preference reset leaves local profiles and retired game data untouched", () => {
+  const values = new Map<string, string>([
+    [LOCAL_STORAGE_KEYS.musicEnabled, "on"],
+    [LOCAL_STORAGE_KEYS.localRetention, "30"],
+    [LOCAL_STORAGE_KEYS.localProfiles, "profiles"],
+    [LOCAL_STORAGE_KEYS.investmentOfflineGame, "game"],
+  ]);
+  clearPreferenceMirror({ removeItem: (key) => { values.delete(key); } });
+
+  assert.equal(values.has(LOCAL_STORAGE_KEYS.musicEnabled), false);
+  assert.equal(values.has(LOCAL_STORAGE_KEYS.localRetention), false);
+  assert.equal(values.get(LOCAL_STORAGE_KEYS.localProfiles), "profiles");
+  assert.equal(values.get(LOCAL_STORAGE_KEYS.investmentOfflineGame), "game");
 });

@@ -87,3 +87,12 @@ absent from the file only when no save/statistic row references them. This
 safe-retention exception prevents recovery from orphaning active games or
 deleting lifetime statistics. The compatibility mirror is refreshed from an
 authoritative read-back only after commit.
+
+## Retention and selective reset
+
+Completed and abandoned local saves default to 365-day retention, selectable
+as 30/90/180/365 days or unlimited. Cleanup runs through the on-demand database
+and cannot match active saves. Lifetime statistics, profiles, preferences, and
+assets are outside automatic cleanup. Manual reset categories are independent
+and confirmed; profile reset preserves profiles referenced by active saves or
+lifetime statistics.

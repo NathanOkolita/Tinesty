@@ -8,7 +8,7 @@ import {
 
 test("compatibility storage keys are unique and retain historical names", () => {
   const definitions = COMPATIBILITY_STORAGE_DEFINITIONS;
-  assert.equal(definitions.length, 22);
+  assert.equal(definitions.length, 23);
   assert.equal(new Set(definitions.map(({ key }) => key)).size, definitions.length);
   assert.equal(LOCAL_STORAGE_KEYS.developmentPlayerKey, "word-shuffle:development-player-key");
   assert.equal(LOCAL_STORAGE_KEYS.wordSlideStats, "word-shuffle:stats");

@@ -97,6 +97,12 @@ export function replaceRecoveryMirror(
   }
 }
 
+export function clearPreferenceMirror(storage: Pick<Storage, "removeItem">) {
+  for (const { key, kind, futureMigration } of COMPATIBILITY_STORAGE_DEFINITIONS) {
+    if (kind === "preference" && futureMigration === "import") storage.removeItem(key);
+  }
+}
+
 export function recoveryBackupFilename(now: Date = new Date()) {
   return `tinesty-preferences-${now.toISOString().slice(0, 10)}.json`;
 }

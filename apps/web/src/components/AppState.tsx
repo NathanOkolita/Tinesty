@@ -12,6 +12,12 @@ import {
   type PreferenceWrite,
 } from "@/lib/preferenceRepository";
 import {
+  DEFAULT_LOCAL_RETENTION,
+  parseLocalRetention,
+  pruneExpiredCompletedGames,
+  type LocalRetention,
+} from "@/lib/localDataMaintenance";
+import {
   createContext,
   useCallback,
   useContext,
@@ -52,6 +58,7 @@ type AppStateValue = {
   highContrast: boolean;
   reducedMotion: boolean;
   aiAnimationSpeed: AiAnimationSpeed;
+  localRetention: LocalRetention;
   setSoundEnabled: (enabled: boolean) => void;
   setMusicEnabled: (enabled: boolean) => void;
   setSoundVolume: (volume: number) => void;
@@ -61,6 +68,7 @@ type AppStateValue = {
   setHighContrast: (enabled: boolean) => void;
   setReducedMotion: (enabled: boolean) => void;
   setAiAnimationSpeed: (speed: AiAnimationSpeed) => void;
+  setLocalRetention: (retention: LocalRetention) => void;
   boardColor: string;
   tileColor: string;
   buttonColor: string;
@@ -457,6 +465,8 @@ export function AppState({ children }: { children: React.ReactNode }) {
   const [reducedMotion, setReducedMotionState] = useState(false);
   const [aiAnimationSpeed, setAiAnimationSpeedState] =
     useState<AiAnimationSpeed>(1);
+  const [localRetention, setLocalRetentionState] =
+    useState<LocalRetention>(DEFAULT_LOCAL_RETENTION);
   const [boardColor, setBoardColorState] = useState(DEFAULT_BOARD_COLOR);
   const [tileColor, setTileColorState] = useState(DEFAULT_TILE_COLOR);
   const [buttonColor, setButtonColorState] = useState(DEFAULT_BUTTON_COLOR);
@@ -532,6 +542,11 @@ export function AppState({ children }: { children: React.ReactNode }) {
             ? "instant"
             : 1,
       );
+      const retention = parseLocalRetention(getPreference(LOCAL_STORAGE_KEYS.localRetention));
+      setLocalRetentionState(retention);
+      void pruneExpiredCompletedGames(retention).catch((error: unknown) => {
+        console.error("Unable to apply local retention policy", error);
+      });
       const matchingTracks = MUSIC_TRACKS.map((track, index) => ({
         track,
         index,
@@ -721,6 +736,17 @@ export function AppState({ children }: { children: React.ReactNode }) {
       () => setAiAnimationSpeedState(speed),
     );
   };
+  const setLocalRetention = (retention: LocalRetention) => {
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.localRetention, value: retention, raw: String(retention) }],
+      () => {
+        setLocalRetentionState(retention);
+        void pruneExpiredCompletedGames(retention).catch((error: unknown) => {
+          console.error("Unable to apply local retention policy", error);
+        });
+      },
+    );
+  };
   const saveThemeColor = (key: CompatibilityStorageKey, setter: (color: string) => void) => (color: string) => {
     const next = validColor(color, "#000000");
     commitPreferences([{ key, value: next, raw: next }], () => setter(next));
@@ -807,6 +833,7 @@ export function AppState({ children }: { children: React.ReactNode }) {
         highContrast,
         reducedMotion,
         aiAnimationSpeed,
+        localRetention,
         boardColor,
         tileColor,
         buttonColor,
@@ -819,6 +846,7 @@ export function AppState({ children }: { children: React.ReactNode }) {
         setHighContrast,
         setReducedMotion,
         setAiAnimationSpeed,
+        setLocalRetention,
         setBoardColor,
         setTileColor,
         setButtonColor,

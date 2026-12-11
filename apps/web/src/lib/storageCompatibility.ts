@@ -21,6 +21,7 @@ export const LOCAL_STORAGE_KEYS = {
   highContrast: "tinesty:high-contrast:v1",
   reducedMotion: "tinesty:reduced-motion:v1",
   aiAnimationSpeed: "tinesty:ai-animation-speed:v1",
+  localRetention: "tinesty:local-retention:v1",
 } as const;
 
 export const SESSION_STORAGE_KEYS = {
@@ -66,6 +67,7 @@ export const COMPATIBILITY_STORAGE_DEFINITIONS: readonly CompatibilityStorageDef
   { key: LOCAL_STORAGE_KEYS.highContrast, kind: "preference", includeInManualBackup: true, futureMigration: "import" },
   { key: LOCAL_STORAGE_KEYS.reducedMotion, kind: "preference", includeInManualBackup: true, futureMigration: "import" },
   { key: LOCAL_STORAGE_KEYS.aiAnimationSpeed, kind: "preference", includeInManualBackup: true, futureMigration: "import" },
+  { key: LOCAL_STORAGE_KEYS.localRetention, kind: "preference", includeInManualBackup: true, futureMigration: "import" },
 ] as const;
 
 export type StorageReader = Pick<Storage, "getItem">;

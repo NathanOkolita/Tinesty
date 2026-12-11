@@ -15,11 +15,12 @@ export type PreferenceWrite = {
   raw: string;
 };
 
-const eligibleKeys = new Set<CompatibilityStorageKey>(
+export const SUPPORTED_PREFERENCE_KEYS: readonly CompatibilityStorageKey[] =
   COMPATIBILITY_STORAGE_DEFINITIONS
     .filter(({ kind, futureMigration }) => kind === "preference" && futureMigration === "import")
-    .map(({ key }) => key),
-);
+    .map(({ key }) => key);
+
+const eligibleKeys = new Set<CompatibilityStorageKey>(SUPPORTED_PREFERENCE_KEYS);
 
 const onOffKeys = new Set<CompatibilityStorageKey>([
   LOCAL_STORAGE_KEYS.soundEnabled,
@@ -67,6 +68,9 @@ export function preferenceRawValue(key: CompatibilityStorageKey, value: unknown)
     return value;
   }
   if (key === LOCAL_STORAGE_KEYS.aiAnimationSpeed && (value === 1 || value === 2 || value === 4 || value === "instant")) {
+    return String(value);
+  }
+  if (key === LOCAL_STORAGE_KEYS.localRetention && (value === 30 || value === 90 || value === 180 || value === 365 || value === "unlimited")) {
     return String(value);
   }
   if (key === LOCAL_STORAGE_KEYS.preferredPlayerAnimal && typeof value === "string" && (PLAYER_ANIMAL_NAMES as readonly string[]).includes(value)) {

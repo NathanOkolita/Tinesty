@@ -29,3 +29,9 @@ test("corrupt or out-of-range SQLite preferences require recovery", () => {
     { preference_key: LOCAL_STORAGE_KEYS.musicEnabled, value_json: "not-json" },
   ]), /requires recovery/);
 });
+
+test("local retention accepts only the approved cleanup windows", () => {
+  assert.equal(preferenceRawValue(LOCAL_STORAGE_KEYS.localRetention, 365), "365");
+  assert.equal(preferenceRawValue(LOCAL_STORAGE_KEYS.localRetention, "unlimited"), "unlimited");
+  assert.throws(() => preferenceRawValue(LOCAL_STORAGE_KEYS.localRetention, 7), /Invalid SQLite preference/);
+});
