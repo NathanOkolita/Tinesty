@@ -108,7 +108,7 @@ const formatTime = (ms: number) => {
 };
 
 export function WaterfallGrid() {
-  const { recordRound, setGameplayActive, setMusicTimeRemaining } =
+  const { hapticsEnabled, recordRound, setGameplayActive, setMusicTimeRemaining } =
     useAppState();
   const [words, setWords] = useState<Set<string> | null>(null);
   const [board, setBoard] = useState<Cell[][]>(emptyBoard);
@@ -195,7 +195,7 @@ export function WaterfallGrid() {
         }
       }
       if (!additions.length) return;
-      triggerWordHaptic();
+      triggerWordHaptic(hapticsEnabled);
       setFoundWords((currentWords) => [...currentWords, ...additions]);
       const reached = Math.floor(foundRef.current.size / 10);
       if (reached > milestoneRef.current) {
@@ -207,7 +207,7 @@ export function WaterfallGrid() {
         );
       }
     },
-    [words],
+    [hapticsEnabled, words],
   );
 
   useEffect(() => {

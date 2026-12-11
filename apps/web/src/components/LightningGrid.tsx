@@ -161,7 +161,7 @@ function playerKey(): string {
 }
 
 export function LightningGrid() {
-  const { recordRound, setGameplayActive, setMusicTimeRemaining } =
+  const { hapticsEnabled, recordRound, setGameplayActive, setMusicTimeRemaining } =
     useAppState();
   const [words, setWords] = useState<Set<string> | null>(null);
   const [pace, setPace] = useState<GamePace>("timed");
@@ -380,7 +380,7 @@ export function LightningGrid() {
     setSelected(null);
     const formedWord = words ? solvedWord(next, stage + 2, words) : undefined;
     if (!formedWord) return;
-    triggerWordHaptic();
+    triggerWordHaptic(hapticsEnabled);
     const length = stage + 2,
       nextCompleted = stage + 1,
       nextScore = score + scoreWordLength(length) + 1000;

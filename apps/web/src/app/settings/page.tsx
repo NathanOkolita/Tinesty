@@ -184,6 +184,31 @@ export default function SettingsPage() {
       <Volume label="Game sound volume" value={state.soundVolume} disabled={!state.soundEnabled} onChange={state.setSoundVolume} />
       <Toggle label="Background music" description="Play a random instrumental selection during each game." enabled={state.musicEnabled} onChange={state.setMusicEnabled} />
       <Volume label="Music volume" value={state.musicVolume} disabled={!state.musicEnabled} onChange={state.setMusicVolume} />
+      <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800">
+        <legend className="px-1 text-sm text-zinc-300">Accessibility and feedback</legend>
+        <div className="mt-2 space-y-3">
+          <Toggle label="Haptic feedback" description="Vibrate briefly when a valid word is formed." enabled={state.hapticsEnabled} onChange={state.setHapticsEnabled} />
+          <Toggle label="High contrast" description="Increase text and control contrast throughout the app." enabled={state.highContrast} onChange={state.setHighContrast} />
+          <Toggle label="Reduce motion" description="Minimize decorative animation and transitions." enabled={state.reducedMotion} onChange={state.setReducedMotion} />
+        </div>
+        <div className="mt-4">
+          <p className="text-sm text-zinc-300">Computer animation speed</p>
+          <div className="mt-2 grid grid-cols-4 gap-2">
+            {([1, 2, 4, "instant"] as const).map((speed) => (
+              <button
+                key={speed}
+                type="button"
+                onClick={() => state.setAiAnimationSpeed(speed)}
+                aria-pressed={state.aiAnimationSpeed === speed}
+                className={`rounded-lg px-2 py-2 text-xs font-semibold ${state.aiAnimationSpeed === speed ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}
+              >
+                {speed === "instant" ? "Instant" : `${speed}×`}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">Games adopt this shared speed as their computer-turn presentation is integrated.</p>
+        </div>
+      </fieldset>
       <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Color theme</legend><p className="mb-3 mt-1 text-xs text-zinc-500">Saved on this device and applied in both system light and dark mode.</p><div className="space-y-2"><ThemeColor label="Board color" value={state.boardColor} onChange={state.setBoardColor} /><ThemeColor label="Tile color" value={state.tileColor} onChange={state.setTileColor} /><ThemeColor label="Button color" value={state.buttonColor} onChange={state.setButtonColor} /></div><button type="button" onClick={state.resetThemeColors} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-300 ring-1 ring-zinc-700">Reset colors to defaults</button></fieldset>
       <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Music style</legend><p className="mt-1 text-xs text-zinc-500">Select a style to hear a 10-second preview.</p><div className="mt-3 grid grid-cols-2 gap-2">{MUSIC_CATEGORIES.map((style) => <button key={style} type="button" onClick={() => selectAndPreview(style)} aria-pressed={state.musicCategory === style} className={`rounded-lg px-3 py-2.5 text-sm ${state.musicCategory === style ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}><span className="block font-medium">{previewing === style ? "▶ " : ""}{style}</span><span className="mt-0.5 block text-[10px] opacity-75">{previewing === style ? "Previewing…" : MUSIC_STYLE_PROFILES[style].tempoLabel}</span></button>)}</div>{previewing && <button type="button" onClick={stopPreview} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 ring-1 ring-zinc-700">Stop preview</button>}</fieldset>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-red-950"><h2 className="font-semibold text-white">Local accomplishments</h2><p className="mt-1 text-sm text-zinc-500">Clear accomplishments stored on this device. Posted boards and online leaderboard entries are unaffected.</p><button type="button" onClick={() => setConfirmReset(true)} className="mt-3 rounded-lg bg-red-950 px-4 py-2 text-sm font-medium text-red-100 ring-1 ring-red-800">Reset accomplishments</button></section>

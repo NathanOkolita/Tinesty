@@ -46,9 +46,12 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   player-facing name change does not authorize destructive identifier renames.
 - Android and iOS are the distribution targets. Browser execution is for local
   development and testing only; the AWS environment is API-only.
-- Transactional native SQLite is the future authoritative local store. Existing
-  `localStorage` data must be imported compatibly and must not be silently
-  discarded.
+- Transactional native SQLite is the future authoritative local store. By the
+  owner's 2026-12-10 decision, current pre-foundation game data does not need
+  migration: Word Slide statistics/accomplishments and current Investment
+  Tinesty/Busted offline saves may retire at cutover. Preferences and local
+  player settings remain eligible for import. Legacy values must not be deleted
+  before cutover merely because they are classified for retirement.
 - Native TypeScript and Go engines are independently implemented and compared
   with golden fixtures. The recovered Transport Go/WebAssembly proof is
   historical implementation evidence, not the approved target architecture.
@@ -70,4 +73,3 @@ items and shared-economy reconciliation, Busted balance details, Frustration
 stalemate and team-resignation Elo, platform settlement edge cases, exact app
 identifiers, performance thresholds, monetization/provider requirements, and
 trademark/art/audio clearance.
-

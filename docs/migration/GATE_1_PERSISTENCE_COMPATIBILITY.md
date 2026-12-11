@@ -16,9 +16,12 @@ Result: **Verified bounded Gate 1 slice; no data migration performed**
   and development identifiers.
 - Added an exact-raw-value snapshot contract for a future SQLite importer. It
   does not parse, normalize, move, overwrite, or remove source values.
-- Marked development/player-request identifiers and ad cadence as excluded from
-  future manual backups. Offline saves, local statistics, player preference,
-  help, audio, and theme values remain backup eligible.
+- Initially marked only development/player-request identifiers and ad cadence
+  as excluded from future manual backups. A later explicit owner decision
+  supersedes that initial classification for current-version game data:
+  offline saves and Word Slide statistics/accomplishments may retire and are
+  excluded from the future backup payload. Preferences and local-player
+  settings remain eligible.
 - Updated current call sites to use the centralized constants without changing
   read/write timing or behavior.
 
@@ -48,7 +51,7 @@ The pre-existing Node typeless-module warning remains non-failing.
 
 ## Next boundary
 
-Add local human-profile/guest models on the compatibility storage layer and
-shared settings types. SQLite driver selection and irreversible import remain
-separate work and require preserving this raw compatibility source.
-
+Local human-profile/guest models and shared settings types were completed in
+later Gate 1 slices. SQLite driver selection and preference/profile import
+remain separate work. Current-version game-data conversion is no longer
+required, but source values remain untouched until cutover.

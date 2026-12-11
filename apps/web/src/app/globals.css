@@ -71,6 +71,37 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+[data-high-contrast="true"] {
+  --foreground: #ffffff;
+}
+
+[data-high-contrast="true"] .text-zinc-300,
+[data-high-contrast="true"] .text-zinc-400,
+[data-high-contrast="true"] .text-zinc-500,
+[data-high-contrast="true"] .text-zinc-600 {
+  color: #ffffff !important;
+}
+
+[data-high-contrast="true"] .border-zinc-800,
+[data-high-contrast="true"] .border-zinc-700 {
+  border-color: #ffffff !important;
+}
+
+[data-high-contrast="true"] .ring-zinc-800,
+[data-high-contrast="true"] .ring-zinc-700,
+[data-high-contrast="true"] .ring-zinc-600 {
+  --tw-ring-color: #ffffff !important;
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
 .theme-game-board {
   background-color: var(--game-board-color, #18181b);
   border-radius: 0.5rem;

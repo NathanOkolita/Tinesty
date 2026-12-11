@@ -8,6 +8,7 @@ import {
 
 test("compatibility storage keys are unique and retain historical names", () => {
   const definitions = COMPATIBILITY_STORAGE_DEFINITIONS;
+  assert.equal(definitions.length, 22);
   assert.equal(new Set(definitions.map(({ key }) => key)).size, definitions.length);
   assert.equal(LOCAL_STORAGE_KEYS.developmentPlayerKey, "word-shuffle:development-player-key");
   assert.equal(LOCAL_STORAGE_KEYS.wordSlideStats, "word-shuffle:stats");
@@ -42,7 +43,24 @@ test("manual backup policy excludes device and development identifiers", () => {
   assert.deepEqual(excluded, [
     LOCAL_STORAGE_KEYS.developmentPlayerKey,
     LOCAL_STORAGE_KEYS.visitorId,
+    LOCAL_STORAGE_KEYS.wordSlideStats,
     LOCAL_STORAGE_KEYS.interstitialAdState,
+    LOCAL_STORAGE_KEYS.investmentOfflineGame,
+    LOCAL_STORAGE_KEYS.bustedOfflineGame,
   ]);
 });
 
+test("future migration retires all current-version game data", () => {
+  const retired = COMPATIBILITY_STORAGE_DEFINITIONS
+    .filter(({ futureMigration }) => futureMigration === "retire")
+    .map(({ key }) => key);
+  assert.ok(retired.includes(LOCAL_STORAGE_KEYS.wordSlideStats));
+  assert.ok(retired.includes(LOCAL_STORAGE_KEYS.investmentOfflineGame));
+  assert.ok(retired.includes(LOCAL_STORAGE_KEYS.bustedOfflineGame));
+  assert.equal(
+    COMPATIBILITY_STORAGE_DEFINITIONS.find(
+      ({ key }) => key === LOCAL_STORAGE_KEYS.localProfiles,
+    )?.futureMigration,
+    "import",
+  );
+});

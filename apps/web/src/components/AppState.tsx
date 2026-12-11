@@ -33,6 +33,7 @@ export type PlayerStats = {
   boardCompleted: boolean;
   byMode: Record<AccomplishmentMode, ModeStats>;
 };
+export type AiAnimationSpeed = 1 | 2 | 4 | "instant";
 
 type AppStateValue = {
   soundEnabled: boolean;
@@ -40,11 +41,19 @@ type AppStateValue = {
   soundVolume: number;
   musicVolume: number;
   musicCategory: MusicCategory;
+  hapticsEnabled: boolean;
+  highContrast: boolean;
+  reducedMotion: boolean;
+  aiAnimationSpeed: AiAnimationSpeed;
   setSoundEnabled: (enabled: boolean) => void;
   setMusicEnabled: (enabled: boolean) => void;
   setSoundVolume: (volume: number) => void;
   setMusicVolume: (volume: number) => void;
   setMusicCategory: (category: MusicCategory) => void;
+  setHapticsEnabled: (enabled: boolean) => void;
+  setHighContrast: (enabled: boolean) => void;
+  setReducedMotion: (enabled: boolean) => void;
+  setAiAnimationSpeed: (speed: AiAnimationSpeed) => void;
   boardColor: string;
   tileColor: string;
   buttonColor: string;
@@ -436,6 +445,11 @@ export function AppState({ children }: { children: React.ReactNode }) {
   const [musicVolume, setMusicVolumeState] = useState(0.35);
   const [musicCategory, setMusicCategoryState] =
     useState<MusicCategory>("Classical Piano");
+  const [hapticsEnabled, setHapticsEnabledState] = useState(true);
+  const [highContrast, setHighContrastState] = useState(false);
+  const [reducedMotion, setReducedMotionState] = useState(false);
+  const [aiAnimationSpeed, setAiAnimationSpeedState] =
+    useState<AiAnimationSpeed>(1);
   const [boardColor, setBoardColorState] = useState(DEFAULT_BOARD_COLOR);
   const [tileColor, setTileColorState] = useState(DEFAULT_TILE_COLOR);
   const [buttonColor, setButtonColorState] = useState(DEFAULT_BUTTON_COLOR);
@@ -481,6 +495,22 @@ export function AppState({ children }: { children: React.ReactNode }) {
         ? (savedCategory as MusicCategory)
         : "Classical Piano";
       setMusicCategoryState(category);
+      setHapticsEnabledState(localStorage.getItem(LOCAL_STORAGE_KEYS.hapticsEnabled) !== "off");
+      setHighContrastState(localStorage.getItem(LOCAL_STORAGE_KEYS.highContrast) === "on");
+      const savedReducedMotion = localStorage.getItem(LOCAL_STORAGE_KEYS.reducedMotion);
+      setReducedMotionState(
+        savedReducedMotion === null
+          ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          : savedReducedMotion === "on",
+      );
+      const savedAiSpeed = localStorage.getItem(LOCAL_STORAGE_KEYS.aiAnimationSpeed);
+      setAiAnimationSpeedState(
+        savedAiSpeed === "2" || savedAiSpeed === "4"
+          ? Number(savedAiSpeed) as 2 | 4
+          : savedAiSpeed === "instant"
+            ? "instant"
+            : 1,
+      );
       const matchingTracks = MUSIC_TRACKS.map((track, index) => ({
         track,
         index,
@@ -621,6 +651,22 @@ export function AppState({ children }: { children: React.ReactNode }) {
     })).filter(({ track }) => track.category === category);
     setTrackIndex(matching[Math.floor(Math.random() * matching.length)]!.index);
   };
+  const setHapticsEnabled = (enabled: boolean) => {
+    setHapticsEnabledState(enabled);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.hapticsEnabled, enabled ? "on" : "off");
+  };
+  const setHighContrast = (enabled: boolean) => {
+    setHighContrastState(enabled);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.highContrast, enabled ? "on" : "off");
+  };
+  const setReducedMotion = (enabled: boolean) => {
+    setReducedMotionState(enabled);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.reducedMotion, enabled ? "on" : "off");
+  };
+  const setAiAnimationSpeed = (speed: AiAnimationSpeed) => {
+    setAiAnimationSpeedState(speed);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.aiAnimationSpeed, String(speed));
+  };
   const saveThemeColor = (key: string, setter: (color: string) => void) => (color: string) => {
     const next = validColor(color, "#000000");
     setter(next);
@@ -700,6 +746,10 @@ export function AppState({ children }: { children: React.ReactNode }) {
         soundVolume,
         musicVolume,
         musicCategory,
+        hapticsEnabled,
+        highContrast,
+        reducedMotion,
+        aiAnimationSpeed,
         boardColor,
         tileColor,
         buttonColor,
@@ -708,6 +758,10 @@ export function AppState({ children }: { children: React.ReactNode }) {
         setSoundVolume,
         setMusicVolume,
         setMusicCategory,
+        setHapticsEnabled,
+        setHighContrast,
+        setReducedMotion,
+        setAiAnimationSpeed,
         setBoardColor,
         setTileColor,
         setButtonColor,
@@ -721,6 +775,8 @@ export function AppState({ children }: { children: React.ReactNode }) {
     >
       <div
         className="contents"
+        data-high-contrast={highContrast ? "true" : "false"}
+        data-reduced-motion={reducedMotion ? "true" : "false"}
         style={{
           "--game-board-color": boardColor,
           "--game-tile-color": tileColor,

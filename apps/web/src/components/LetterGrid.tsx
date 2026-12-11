@@ -311,6 +311,7 @@ export function LetterGrid() {
   const {
     soundEnabled,
     soundVolume,
+    hapticsEnabled,
     recordRound,
     stats,
     setGameplayActive,
@@ -698,7 +699,7 @@ export function LetterGrid() {
           (key) => !discoveredWordRunsRef.current.has(key),
         );
         const formedWord = newlyDiscovered.length > 0;
-        if (formedWord) triggerWordHaptic();
+        if (formedWord) triggerWordHaptic(hapticsEnabled);
         if (difficulty === "kids" && formedWord) {
           setWordCelebration(newlyDiscovered.map((key) => key.split(":", 1)[0]!.toUpperCase()).join(" · "));
         }
@@ -734,7 +735,7 @@ export function LetterGrid() {
         playTileSound(soundVolume);
       }
     },
-    [boardPotential, difficulty, pace, remainingMs, soundEnabled, soundVolume, wordSet],
+    [boardPotential, difficulty, hapticsEnabled, pace, remainingMs, soundEnabled, soundVolume, wordSet],
   );
 
   const trySlideLetterTo = useCallback(
