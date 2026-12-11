@@ -1,21 +1,25 @@
-import Link from "next/link";
+"use client";
 
-const MATCH_SECTIONS = [
-  {
-    title: "Your turn",
-    description: "Matches waiting for your move will be shown first.",
-  },
-  {
-    title: "Waiting for friends",
-    description: "Matches where another player has the turn will appear here.",
-  },
-  {
-    title: "Invitations",
-    description: "Private game invitations can be accepted or declined here.",
-  },
-] as const;
+import Link from "next/link";
+import {
+  currentOnlinePlatformSnapshot,
+  type OnlineMatchState,
+} from "@/lib/onlinePlatform";
+
+const MATCH_SECTIONS: readonly Readonly<{
+  state: OnlineMatchState;
+  title: string;
+  empty: string;
+}>[] = [
+  { state: "yourTurn", title: "Your turn", empty: "No matches need your move." },
+  { state: "waiting", title: "Waiting for friends", empty: "No matches are waiting on another player." },
+  { state: "invitation", title: "Invitations", empty: "No invitations." },
+];
 
 export default function MatchesPage() {
+  const platform = currentOnlinePlatformSnapshot();
+  const connected = platform.mode === "signedIn";
+
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
       <header>
@@ -29,25 +33,51 @@ export default function MatchesPage() {
         </p>
       </header>
 
-      <section className="mt-6 rounded-2xl border border-amber-700/40 bg-amber-950/20 p-5">
-        <h2 className="font-semibold text-amber-100">Online account required</h2>
-        <p className="mt-1 text-sm leading-6 text-amber-200/75">
-          Account sign-in is not connected in this local foundation build, so no
-          online match data is being requested or stored yet.
+      {platform.source === "developmentMock" && (
+        <p className="mt-5 rounded-xl border border-sky-700/50 bg-sky-950/30 p-3 text-sm text-sky-200">
+          Development mock data — no account or server request is involved.
         </p>
-      </section>
+      )}
+
+      {!connected && (
+        <section className="mt-6 rounded-2xl border border-amber-700/40 bg-amber-950/20 p-5">
+          <h2 className="font-semibold text-amber-100">Online account required</h2>
+          <p className="mt-1 text-sm leading-6 text-amber-200/75">
+            Account sign-in is not connected in this foundation build, so no
+            online match data is being requested or stored yet.
+          </p>
+        </section>
+      )}
 
       <div className="mt-5 grid gap-3">
-        {MATCH_SECTIONS.map((section) => (
-          <section
-            key={section.title}
-            className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5"
-          >
-            <h2 className="font-semibold text-zinc-200">{section.title}</h2>
-            <p className="mt-1 text-sm text-zinc-500">{section.description}</p>
-            <p className="mt-4 text-sm font-medium text-zinc-600">No matches</p>
-          </section>
-        ))}
+        {MATCH_SECTIONS.map((section) => {
+          const matches = platform.matches.filter(({ state }) => state === section.state);
+          return (
+            <section
+              key={section.state}
+              className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5"
+            >
+              <h2 className="font-semibold text-zinc-200">{section.title}</h2>
+              {matches.length ? (
+                <ul className="mt-3 space-y-2">
+                  {matches.map((match) => (
+                    <li key={match.id} className="rounded-xl bg-zinc-950/70 p-4 ring-1 ring-zinc-800">
+                      <span className="font-semibold text-white">{match.gameName}</span>
+                      <span className="mt-1 block text-sm text-zinc-400">
+                        {match.players.join(" · ")}
+                      </span>
+                      <span className="mt-2 block text-xs font-medium uppercase tracking-wide text-violet-300">
+                        {match.updatedLabel}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm font-medium text-zinc-600">{section.empty}</p>
+              )}
+            </section>
+          );
+        })}
       </div>
 
       <Link
