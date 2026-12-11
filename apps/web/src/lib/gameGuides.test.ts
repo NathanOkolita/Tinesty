@@ -5,7 +5,7 @@ import { GAME_GUIDES, searchGameGuides } from "./gameGuides.ts";
 test("offline guides cover the current playable and local-preview games", () => {
   assert.deepEqual(
     GAME_GUIDES.map(({ gameId }) => gameId),
-    ["word-slide", "investment-dynasty", "high-roller", "run-down"],
+    ["word-slide", "investment-dynasty", "high-roller", "run-down", "frustration"],
   );
 });
 
@@ -25,6 +25,9 @@ test("guide search is case-insensitive across names, headings, and rules", () =>
   ]);
   assert.deepEqual(searchGameGuides("hidden reserve").map(({ gameId }) => gameId), [
     "run-down",
+  ]);
+  assert.deepEqual(searchGameGuides("strictly lowest").map(({ gameId }) => gameId), [
+    "frustration",
   ]);
 });
 

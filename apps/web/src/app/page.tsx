@@ -43,9 +43,10 @@ function GameCard({ game }: { game: GameRegistryEntry }) {
 }
 
 export default function Home() {
-  const availableGames = GAME_REGISTRY.filter((game) => game.availability === "available");
-  const previewGames = GAME_REGISTRY.filter((game) => game.availability === "development");
-  const plannedGames = GAME_REGISTRY.filter((game) => game.availability === "planned");
+  const games: readonly GameRegistryEntry[] = GAME_REGISTRY;
+  const availableGames = games.filter((game) => game.availability === "available");
+  const previewGames = games.filter((game) => game.availability === "development");
+  const plannedGames = games.filter((game) => game.availability === "planned");
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-12 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]">
@@ -82,12 +83,12 @@ export default function Home() {
             </div>
           </section>
 
-          <section aria-labelledby="planned-heading">
+          {plannedGames.length > 0 && <section aria-labelledby="planned-heading">
             <h2 id="planned-heading" className="text-sm font-bold uppercase tracking-[0.18em] text-zinc-500">Coming later</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               {plannedGames.map((game) => <GameCard key={game.id} game={game} />)}
             </div>
-          </section>
+          </section>}
         </div>
       </section>
 

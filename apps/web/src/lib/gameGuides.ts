@@ -171,6 +171,48 @@ export const GAME_GUIDES: readonly GameGuide[] = [
       },
     ],
   },
+  {
+    gameId: "frustration",
+    name: "Frustration",
+    gameHref: "/games/frustration",
+    sections: [
+      {
+        title: "Objective and stages",
+        paragraphs: [
+          "Complete stages 1 through 9 in order. Each stage requires its listed sets and runs to be placed simultaneously from the starting hand before drawing.",
+          "To win, complete stage 9, go out in that round, and finish settlement with the strictly lowest cumulative score.",
+        ],
+      },
+      {
+        title: "Turn sequence",
+        paragraphs: [
+          "Before drawing, optionally place the complete current stage using only tiles already in hand. Then draw exactly one tile from the concealed stock or the top discard.",
+          "After drawing, a stage-qualified player may extend table melds or create an extra set or run of at least three. Discard one tile to end the turn; with exactly one tile left, retain it and end without discarding.",
+        ],
+      },
+      {
+        title: "Sets, runs, and wilds",
+        paragraphs: [
+          "Sets use one value in any colors. Runs use consecutive values 2 through K in one natural color, without wrapping or duplicate represented values.",
+          "During stage 1, aces and jokers are natural values and cannot substitute. During stages 2 through 9 they are wild, but each new meld requires a natural anchor and every wild keeps its assigned value and color.",
+        ],
+      },
+      {
+        title: "Rounds and scoring",
+        paragraphs: [
+          "Going out ends the round immediately. Tiles 2 through 9 are worth 5 points, 10 through K are worth 10, and aces and jokers are worth 20. Only tiles remaining in hand score.",
+          "Players who placed their stage advance after settlement; others repeat it. Completing stage 9 without the strict win returns that player to stage 1 with the cumulative score retained.",
+        ],
+      },
+      {
+        title: "Teams",
+        paragraphs: [
+          "Four players may use opposite-seat teams. Either teammate may complete the shared stage from one private hand, after which both can add to table melds on their own turns.",
+          "Either teammate going out ends the round. Both hands contribute to the shared team score.",
+        ],
+      },
+    ],
+  },
 ] as const;
 
 function searchableGuideText(guide: GameGuide): string {

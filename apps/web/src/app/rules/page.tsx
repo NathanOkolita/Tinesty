@@ -69,7 +69,7 @@ export default function RulesPage() {
       </div>
 
       <p className="mt-6 rounded-xl bg-amber-950/25 p-4 text-xs leading-5 text-amber-200 ring-1 ring-amber-800/50">
-        Guides for Transport Tinesty and Frustration will appear here when their local gameplay rules are integrated and verified.
+        A complete Transport Tinesty guide will appear here when its local gameplay rules are integrated and verified.
       </p>
     </main>
   );

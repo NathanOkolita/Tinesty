@@ -73,10 +73,10 @@ export const GAME_REGISTRY = [
   {
     id: "frustration",
     name: "Frustration",
-    description: "Race your pieces around the board in a competitive card-driven game.",
+    description: "Complete escalating sets and runs while keeping the lowest score.",
     symbol: "F",
-    availability: "planned",
-    route: { href: undefined, compatibilityPrefix: undefined },
+    availability: "development",
+    route: { href: "/games/frustration", compatibilityPrefix: "/games/frustration" },
   },
 ] as const satisfies readonly GameRegistryEntry[];
 

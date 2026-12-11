@@ -28,10 +28,11 @@ test("existing playable route and identifier values remain compatible", () => {
     "/games/transport-tinesty",
   );
   assert.equal(getGame("run-down")?.route.href, "/games/run-down");
+  assert.equal(getGame("frustration")?.route.href, "/games/frustration");
 });
 
-test("planned games are visible without exposing unusable routes", () => {
-  assert.equal(getGame("frustration")?.route.href, undefined);
+test("each approved launch game now has an honest local route", () => {
+  assert.equal(GAME_REGISTRY.every(({ route }) => Boolean(route.href)), true);
 });
 
 test("path lookup recognizes existing game subroutes", () => {

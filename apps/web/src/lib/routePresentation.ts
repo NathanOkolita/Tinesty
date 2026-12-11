@@ -12,6 +12,7 @@ const EXACT_ROUTE_LABELS: Readonly<Record<string, string>> = {
   "/game/competition": "Word Slide",
   "/game/practice": "Word Slide",
   "/games/run-down": "Run Down",
+  "/games/frustration": "Frustration",
 };
 
 export function routeLabel(pathname: string): string {
