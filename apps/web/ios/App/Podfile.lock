@@ -1,4 +1,7 @@
 PODS:
+  - AparajitaCapacitorSecureStorage (7.1.6):
+    - Capacitor
+    - KeychainSwift (~> 21.0)
   - Capacitor (7.6.11):
     - CapacitorCordova
   - CapacitorCommunitySqlite (7.0.3):
@@ -6,6 +9,7 @@ PODS:
     - SQLCipher
     - ZIPFoundation
   - CapacitorCordova (7.6.11)
+  - KeychainSwift (21.0.0)
   - SQLCipher (4.10.0):
     - SQLCipher/standard (= 4.10.0)
   - SQLCipher/common (4.10.0)
@@ -14,16 +18,20 @@ PODS:
   - ZIPFoundation (0.9.20)
 
 DEPENDENCIES:
+  - "AparajitaCapacitorSecureStorage (from `../../../../node_modules/@aparajita/capacitor-secure-storage`)"
   - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
   - "CapacitorCommunitySqlite (from `../../../../node_modules/@capacitor-community/sqlite`)"
   - "CapacitorCordova (from `../../../../node_modules/@capacitor/ios`)"
 
 SPEC REPOS:
   trunk:
+    - KeychainSwift
     - SQLCipher
     - ZIPFoundation
 
 EXTERNAL SOURCES:
+  AparajitaCapacitorSecureStorage:
+    :path: "../../../../node_modules/@aparajita/capacitor-secure-storage"
   Capacitor:
     :path: "../../../../node_modules/@capacitor/ios"
   CapacitorCommunitySqlite:
@@ -32,12 +40,14 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/ios"
 
 SPEC CHECKSUMS:
+  AparajitaCapacitorSecureStorage: 502bff73187cf9d0164459458ccf47ec65d5895a
   Capacitor: 250655b65c8096215ac00b830c54cfb191c6d863
   CapacitorCommunitySqlite: 4813d82ad33001e612a39d313cb5d28066cbafda
   CapacitorCordova: 80bf3c6082e7a03b1dbbef63ffe2b33534a07581
+  KeychainSwift: 4a71a45c802fd9e73906457c2dcbdbdc06c9419d
   SQLCipher: eb79c64049cb002b4e9fcb30edb7979bf4706dfc
   ZIPFoundation: dfd3d681c4053ff7e2f7350bc4e53b5dba3f5351
 
-PODFILE CHECKSUM: d401834c5e74130cce6764bbb018051dc4870ee2
+PODFILE CHECKSUM: 0bc2a19666a12e07a4cfed807c0c2ce7b0f08d37
 
 COCOAPODS: 1.17.0

@@ -15,6 +15,7 @@
     "cap:android": "cap open android"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "7.1.6",
     "@capacitor-community/sqlite": "7.0.3",
     "@capacitor/android": "7.6.11",
     "@capacitor/core": "7.6.11",
