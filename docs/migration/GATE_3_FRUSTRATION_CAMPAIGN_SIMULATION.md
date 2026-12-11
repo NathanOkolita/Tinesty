@@ -18,7 +18,7 @@ npm run simulate:frustration -- 20 250
 
 The first argument is the number of seeds. Each seed runs 2-, 3-, and 4-player games. The optional second argument is the per-game computer-turn ceiling. A ceiling result is reported, not treated as corruption: a nine-stage Frustration campaign can be intentionally long. The runner fails immediately on invalid state, duplicate/lost tiles, or unexpected engine errors.
 
-The checkpoint calibration ran 15 games for 500 actions each. All 7,500 turns preserved valid state and all 108 physical tiles; the improved policy advanced the average game into round 2. The focused 20-test Frustration suite and the complete 186-test TypeScript suite pass.
+The checkpoint calibration ran 15 games for 500 actions each. All 7,500 turns preserved valid state and all 108 physical tiles; the improved policy advanced games into later rounds. Reporting retains one decimal for average round and includes the maximum round reached so short bounded probes do not hide progress through integer rounding. The focused 20-test Frustration suite and the current complete TypeScript suite pass.
 
 ## Explicit boundary
 

@@ -15,6 +15,7 @@ let limits = 0;
 let totalActions = 0;
 let maximumActions = 0;
 let totalRounds = 0;
+let maximumRounds = 0;
 const started = Date.now();
 for (let seed = 1; seed <= requestedSeeds; seed += 1) {
   for (const playerCount of [2, 3, 4] as const) {
@@ -25,6 +26,7 @@ for (let seed = 1; seed <= requestedSeeds; seed += 1) {
     totalActions += result.actions;
     maximumActions = Math.max(maximumActions, result.actions);
     totalRounds += result.rounds;
+    maximumRounds = Math.max(maximumRounds, result.rounds);
   }
 }
 
@@ -37,6 +39,7 @@ console.log(JSON.stringify({
   limits,
   averageActions: Math.round(totalActions / simulations),
   maximumActions,
-  averageRounds: Math.round(totalRounds / simulations),
+  averageRounds: Number((totalRounds / simulations).toFixed(1)),
+  maximumRounds,
   elapsedMs: Date.now() - started,
 }, null, 2));
