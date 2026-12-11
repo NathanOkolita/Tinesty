@@ -15,22 +15,22 @@
     "cap:android": "cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "7.6.1",
-    "@capacitor/core": "7.6.1",
-    "@capacitor/ios": "7.6.1",
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11",
     "bad-words": "4.1.5",
-    "next": "16.3.5",
+    "next": "16.5.1",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.6.1",
+    "@capacitor/cli": "7.6.11",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "22.19.17",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   }

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${script_dir}/../.." && pwd)"
+compose_file="${repo_root}/.devcontainer/docker-compose.yml"
+target_parent="${repo_root}/node_modules"
+target="${target_parent}/@capacitor"
+stage="$(mktemp -d)"
+
+cleanup() {
+  rm -rf "${stage}"
+}
+trap cleanup EXIT
+
+mkdir -p "${target_parent}"
+docker compose -f "${compose_file}" cp \
+  workspace:/workspaces/word-shuffle/node_modules/@capacitor \
+  "${stage}/"
+
+if [[ ! -f "${stage}/@capacitor/android/package.json" \
+  || ! -f "${stage}/@capacitor/ios/package.json" ]]; then
+  echo "The devcontainer did not provide complete Capacitor native packages." >&2
+  exit 1
+fi
+
+# node_modules is ignored generated state. Replace only the scoped Capacitor
+# packages required by Gradle and CocoaPods; the full dependency tree remains
+# in fast Docker volumes.
+rm -rf "${target}"
+mv "${stage}/@capacitor" "${target}"
+
+echo "Materialized Capacitor native packages in ${target}."

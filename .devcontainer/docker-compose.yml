@@ -1,11 +1,27 @@
+name: tinesty-dev
+
 services:
   volume-init:
-    image: node:22-bookworm
+    build:
+      context: .
+      dockerfile: Dockerfile
     user: root
-    command: chown -R 1000:1000 /workspace-node-modules /npm-cache /codex-data
+    command: >-
+      chown -R 1000:1000
+      /workspace-node-modules
+      /web-node-modules
+      /next-build
+      /npm-cache
+      /go-build
+      /go-path
+      /codex-data
     volumes:
       - node_modules:/workspace-node-modules
+      - web_node_modules:/web-node-modules
+      - next_build:/next-build
       - npm_cache:/npm-cache
+      - go_build_cache:/go-build
+      - go_path:/go-path
       - codex_data:/codex-data
     cap_drop:
       - ALL
@@ -15,7 +31,9 @@ services:
       - no-new-privileges:true
 
   workspace:
-    image: node:22-bookworm
+    build:
+      context: .
+      dockerfile: Dockerfile
     init: true
     user: node
     working_dir: /workspaces/word-shuffle
@@ -30,6 +48,8 @@ services:
     volumes:
       - ..:/workspaces/word-shuffle:cached
       - node_modules:/workspaces/word-shuffle/node_modules
+      - web_node_modules:/workspaces/word-shuffle/apps/web/node_modules
+      - next_build:/workspaces/word-shuffle/apps/web/.next
       - npm_cache:/home/node/.npm
       - codex_data:/home/node/.codex
     depends_on:
@@ -73,6 +93,11 @@ services:
       GOPATH: /tmp/go
     volumes:
       - ..:/workspaces/word-shuffle:cached
+      - go_build_cache:/tmp/go-build
+      - go_path:/tmp/go
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
     cap_drop:
       - ALL
     security_opt:
@@ -97,6 +122,10 @@ services:
 
 volumes:
   codex_data:
+  go_build_cache:
+  go_path:
+  next_build:
   node_modules:
   npm_cache:
   postgres_data:
+  web_node_modules:

@@ -1,7 +1,7 @@
 PODS:
-  - Capacitor (7.6.1):
+  - Capacitor (7.6.11):
     - CapacitorCordova
-  - CapacitorCordova (7.6.1)
+  - CapacitorCordova (7.6.11)
 
 DEPENDENCIES:
   - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
@@ -14,8 +14,8 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/ios"
 
 SPEC CHECKSUMS:
-  Capacitor: b8dd0e1151c953171b0e02d04aa57f3389edcd97
-  CapacitorCordova: 6ab7337f25a2c9ce7a3fdc2f249c480f447853e0
+  Capacitor: 250655b65c8096215ac00b830c54cfb191c6d863
+  CapacitorCordova: 80bf3c6082e7a03b1dbbef63ffe2b33534a07581
 
 PODFILE CHECKSUM: de7a352a1de5b6a3b34e47184d3dced542fe70fb
 
