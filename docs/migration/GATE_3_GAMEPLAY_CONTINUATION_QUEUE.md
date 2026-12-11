@@ -10,7 +10,7 @@ This queue records the next game-first work after the autonomous unification blo
 2. Add bounded strength metrics to the Run Down and Frustration simulators so Beginner/Intermediate/Expert policies can be tuned against repeatable outcomes rather than UI play alone. Difficulty changes may affect decision quality, never hidden information or game rules.
 3. Extend the shared Matches metadata contract only when a stable, privacy-safe summary is available from each engine (for example turn/round label). Do not deserialize private hands merely to render the list.
 4. Continue extracting presentation-only contracts shared by two or more games—pass-around privacy, AI review/skip, and result actions—without forcing distinct rules into one generic engine.
-5. Add browser interaction tests for starting, leaving, and resuming each shared-session game, followed by device acceptance when devices are convenient. Device availability does not block engine work.
+5. Add browser interaction tests for starting, leaving, and resuming each shared-session game against `LOCAL_GAME_ACCEPTANCE_MATRIX.md`, followed by device acceptance when devices are convenient. Device availability does not block engine work.
 
 ## Genuine rule/content blockers
 
