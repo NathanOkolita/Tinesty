@@ -20,6 +20,8 @@ spec:
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

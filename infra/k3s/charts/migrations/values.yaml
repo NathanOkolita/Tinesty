@@ -4,6 +4,7 @@ image:
 migrationId: ""
 backupVerified: false
 existingSecret: tinesty-migration-runtime
+imagePullSecret: tinesty-ecr
 resources:
   requests:
     cpu: 50m

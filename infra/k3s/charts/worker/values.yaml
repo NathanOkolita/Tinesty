@@ -2,6 +2,7 @@ image:
   repository: ""
   digest: ""
 existingSecret: tinesty-worker-runtime
+imagePullSecret: tinesty-ecr
 replicas: 1
 resources:
   requests:

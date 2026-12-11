@@ -30,6 +30,7 @@ class Gate2WorkloadTests(unittest.TestCase):
             )
             self.assertIn('required "image.digest is required"', templates)
             self.assertNotIn("imagePullPolicy: Always", templates)
+            self.assertIn("imagePullSecrets", templates)
 
     def test_migration_requires_backup_and_uses_dedicated_binary(self) -> None:
         job = (CHARTS / "migrations/templates/job.yaml").read_text(encoding="utf-8")

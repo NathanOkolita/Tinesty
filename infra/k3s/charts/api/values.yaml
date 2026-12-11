@@ -2,6 +2,7 @@ image:
   repository: ""
   digest: ""
 existingSecret: tinesty-api-runtime
+imagePullSecret: tinesty-ecr
 hostname: test.app.littleoakmountain.com
 webOrigin: "capacitor://localhost,http://localhost,https://localhost"
 replicas: 1

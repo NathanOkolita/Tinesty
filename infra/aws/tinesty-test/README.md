@@ -37,6 +37,21 @@ authorization phrase printed by `plan`. Do not execute it merely because the
 tool exists. See `docs/migration/GATE_2_AWS_MUTATION_PLAN.md` for the resource,
 IAM, rollback, cost, and authorization boundary.
 
+After the foundation, K3s, runtime parameters, database operations, and ECR
+credential refresh have each been separately installed, an immutable ARM64
+runtime image can be planned with:
+
+```text
+/opt/tinesty-infra/bin/python infra/aws/tinesty-test/publish.py plan \
+  --config infra/aws/tinesty-test/config.json
+```
+
+Publication requires the exact phrase printed by the plan and a clean committed
+worktree. It builds one revision-tagged runtime image, pushes it to `tinesty/api`,
+then copies the same digest to `tinesty/worker`. Partial or digest-mismatched
+releases fail closed. Publication is an AWS mutation and is not authorized by
+the script being checked in.
+
 ## Planned architecture represented by the preview
 
 - VPC `10.10.0.0/16`, with two public and two reserved private subnets across

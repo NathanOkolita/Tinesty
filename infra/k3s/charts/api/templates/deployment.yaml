@@ -17,6 +17,8 @@ spec:
         app.kubernetes.io/name: tinesty-api
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

@@ -39,6 +39,33 @@ The `base` directory creates restricted `tinesty-app`, `tinesty-data`, and
 PostgreSQL, HTTPS, and Traefik-to-API exceptions; retained static local volumes;
 and a persistent Route 53 DNS-01 Traefik configuration. It exposes HTTPS only.
 
-These manifests contain no Kubernetes Secret values. SSM Parameter Store secret
-synchronization, PostgreSQL/API/worker/ops releases, migrations, backups, and
-restore acceptance are later workload/ops gates.
+These manifests contain no Kubernetes Secret values. Guarded runtime-parameter,
+Secret synchronization, database-role, backup/restore, ECR authentication, and
+digest-pinned release tools are now present but remain independently authorized
+remote actions.
+
+## Release planning
+
+The node uses its instance role to refresh short-lived ECR pull credentials
+into encrypted `tinesty-app` and `tinesty-ops` Secrets every six hours:
+
+```text
+/opt/tinesty-infra/bin/python infra/k3s/tinesty-test/registry_auth.py plan \
+  --config infra/aws/tinesty-test/config.json
+```
+
+After immutable API and worker digests exist, render the exact deployment plan:
+
+```text
+/opt/tinesty-infra/bin/python infra/k3s/tinesty-test/deploy.py plan \
+  --config infra/aws/tinesty-test/config.json \
+  --api-digest sha256:<64-lowercase-hex> \
+  --worker-digest sha256:<64-lowercase-hex>
+```
+
+An authorized deployment requires a clean committed worktree, verifies both
+digests in ECR, installs checksum-pinned Helm on the ARM64 node, applies the
+base, waits for PostgreSQL, takes a verified backup, runs migrations and role
+bootstrap, atomically rolls out the API, checks public HTTPS health, and then
+atomically rolls out the worker. The rendered SSM command is conservatively
+limited to 20,000 bytes. No plan command contacts AWS.
