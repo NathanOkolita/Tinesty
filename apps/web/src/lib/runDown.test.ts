@@ -11,6 +11,7 @@ import {
   playRunDownTiles,
   runDownPlayerStage,
   runDownTileConservation,
+  simulateRunDownGame,
   validateRunDownGameState,
   type RunDownGameState,
   type RunDownRank,
@@ -93,6 +94,27 @@ test("computer players choose their private face-up tiles before play", () => {
   assert.ok(state.players.slice(1).every((player) => player.setupConfirmed));
   assert.ok(state.players.slice(1).every((player) => player.faceUp.length === 3 && player.hand.length === 5));
   assert.equal(state.status, "setup");
+});
+
+test("beginner and intermediate computers use different deterministic reserve setup", () => {
+  const beginner = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiDifficulty: "beginner" }, deterministicRandom());
+  const intermediate = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiDifficulty: "intermediate" }, deterministicRandom());
+  assert.notDeepEqual(beginner.players[0]!.faceUp.map(({ id }) => id), intermediate.players[0]!.faceUp.map(({ id }) => id));
+  assert.equal(beginner.status, "playing");
+  assert.equal(intermediate.status, "playing");
+});
+
+test("seeded all-computer simulations terminate across player counts and difficulties", () => {
+  for (let seed = 1; seed <= 10; seed += 1) {
+    for (const playerCount of [2, 3, 4]) {
+      for (const difficulty of ["beginner", "intermediate", "expert"] as const) {
+        const result = simulateRunDownGame({ seed, playerCount, difficulty });
+        assert.equal(result.finished, true, `seed ${seed}, ${playerCount} ${difficulty} failed to finish`);
+        assert.ok(result.actions < 500, `seed ${seed} required ${result.actions} actions`);
+        assert.ok(result.winnerId);
+      }
+    }
+  }
 });
 
 test("ordinary values must match or beat the pile while 2 and 10 are always legal", () => {

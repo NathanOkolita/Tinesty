@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
-import { useLocalProfiles } from "@/components/LocalProfiles";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
 import {
   commitFrustrationInitialStage,
   createFrustrationGame,
@@ -27,9 +27,12 @@ import {
   type FrustrationTile,
   type FrustrationWildAssignment,
 } from "@/lib/frustration";
-import { loadLocalGame, saveLocalGame } from "@/lib/localGameRepository";
 
 const PLAYER_NAMES = ["Fox", "Owl", "Bear", "Raccoon"] as const;
+
+function frustrationSaveStatus(game: FrustrationGameState) {
+  return game.status === "game-finished" ? "completed" as const : "active" as const;
+}
 const COLOR_CLASS: Record<FrustrationColor, string> = {
   violet: "border-violet-300 bg-violet-700 text-white",
   cyan: "border-cyan-300 bg-cyan-700 text-white",
@@ -75,14 +78,10 @@ function WildControls({
 }
 
 export function FrustrationGame() {
-  const { activePlayer: localPlayer } = useLocalProfiles();
   const [playerCount, setPlayerCount] = useState(2);
   const [teamMode, setTeamMode] = useState(false);
   const [names, setNames] = useState<string[]>([...PLAYER_NAMES]);
   const [game, setGame] = useState<FrustrationGameState | null>(null);
-  const [savedGame, setSavedGame] = useState<FrustrationGameState | null>(null);
-  const [loadedSaveId, setLoadedSaveId] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
   const [activeGroup, setActiveGroup] = useState(0);
   const [groups, setGroups] = useState<string[][]>([]);
@@ -90,44 +89,18 @@ export function FrustrationGame() {
   const [wilds, setWilds] = useState<WildMap>({});
   const [target, setTarget] = useState<"new-set" | "new-run" | string>("new-set");
   const [actionError, setActionError] = useState<string | null>(null);
-  const saveId = `frustration:${localPlayer.id}`;
-  const saveReady = loadedSaveId === saveId;
-
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.resolve().then(() => loadLocalGame(saveId, validateFrustrationGameState)).then((save) => {
-      if (!cancelled) {
-        setSavedGame(save?.state ?? null);
-        setSaveError(null);
-        setLoadedSaveId(saveId);
-      }
-    }).catch((error) => {
-      console.error("Unable to load Frustration game", error);
-      if (!cancelled) {
-        setSavedGame(null);
-        setSaveError("The saved Frustration game needs recovery. It was preserved and will not be overwritten.");
-        setLoadedSaveId(saveId);
-      }
-    });
-    return () => { cancelled = true; };
-  }, [saveId]);
-
-  useEffect(() => {
-    if (!saveReady || saveError || !game) return;
-    let cancelled = false;
-    void saveLocalGame({
-      id: saveId,
-      gameId: "frustration",
-      profileId: localPlayer.id === "guest" ? null : localPlayer.id,
-      rulesVersion: FRUSTRATION_RULES.version,
-      status: game.status === "game-finished" ? "completed" : "active",
-      state: game,
-    }).then(() => { if (!cancelled) setSavedGame(game); }).catch((error) => {
-      console.error("Unable to save Frustration game", error);
-      if (!cancelled) setSaveError("Frustration could not save this game. Play can continue, but this session may be lost if the app closes.");
-    });
-    return () => { cancelled = true; };
-  }, [game, localPlayer.id, saveError, saveId, saveReady]);
+  const {
+    activeLocalPlayer: localPlayer,
+    savedGame,
+    ready: saveReady,
+    error: saveError,
+  } = useLocalGameSession({
+    gameId: "frustration",
+    rulesVersion: FRUSTRATION_RULES.version,
+    game,
+    validate: validateFrustrationGameState,
+    status: frustrationSaveStatus,
+  });
 
   const activePlayer = game?.status === "playing" ? currentFrustrationPlayer(game) : null;
   const handoffRequired = Boolean(game && activePlayer && readyTurn !== game.turnNumber);

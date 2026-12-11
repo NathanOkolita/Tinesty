@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:words": "node --experimental-strip-types --test src/lib/*.test.ts",
+    "simulate:run-down": "node --experimental-strip-types scripts/simulate-run-down.ts",
     "export": "next build",
     "mobile:sync": "npm run build && cap sync",
     "cap:sync": "cap sync",

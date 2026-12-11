@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppState } from "@/components/AppState";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
-import { useLocalProfiles } from "@/components/LocalProfiles";
-import { loadLocalGame, saveLocalGame } from "@/lib/localGameRepository";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
 import {
   confirmRunDownFaceUp,
   createRunDownGame,
@@ -18,12 +17,17 @@ import {
   runDownPlayerStage,
   validateRunDownGameState,
   type RunDownColor,
+  type RunDownDifficulty,
   type RunDownGameState,
   type RunDownPlayer,
   type RunDownTile,
 } from "@/lib/runDown";
 
 const PLAYER_NAMES = ["Fox", "Owl", "Bear", "Raccoon"] as const;
+
+function runDownSaveStatus(game: RunDownGameState) {
+  return game.status === "finished" ? "completed" as const : "active" as const;
+}
 
 const TILE_COLORS: Record<RunDownColor, string> = {
   violet: "border-violet-300 bg-violet-700 text-white",
@@ -107,59 +111,25 @@ function SetupSelection({ game, onConfirm }: { game: RunDownGameState; onConfirm
 
 export function RunDownGame() {
   const { aiAnimationSpeed } = useAppState();
-  const { activePlayer: localPlayer } = useLocalProfiles();
   const [playerCount, setPlayerCount] = useState(2);
   const [humanCount, setHumanCount] = useState(1);
+  const [aiDifficulty, setAiDifficulty] = useState<RunDownDifficulty>("intermediate");
   const [names, setNames] = useState<string[]>([...PLAYER_NAMES]);
   const [game, setGame] = useState<RunDownGameState | null>(null);
-  const [savedGame, setSavedGame] = useState<RunDownGameState | null>(null);
-  const [loadedSaveId, setLoadedSaveId] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
-  const saveId = `run-down:${localPlayer.id}`;
-  const saveReady = loadedSaveId === saveId;
-
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.resolve()
-      .then(() => loadLocalGame(saveId, validateRunDownGameState))
-      .then((save) => {
-        if (!cancelled) {
-          setSavedGame(save?.state ?? null);
-          setSaveError(null);
-          setLoadedSaveId(saveId);
-        }
-      })
-      .catch((error) => {
-        console.error("Unable to load Run Down game", error);
-        if (!cancelled) {
-          setSavedGame(null);
-          setSaveError("The saved Run Down game needs recovery. It was preserved and will not be overwritten.");
-          setLoadedSaveId(saveId);
-        }
-      });
-    return () => { cancelled = true; };
-  }, [saveId]);
-
-  useEffect(() => {
-    if (!saveReady || saveError || !game) return;
-    let cancelled = false;
-    void saveLocalGame({
-      id: saveId,
-      gameId: "run-down",
-      profileId: localPlayer.id === "guest" ? null : localPlayer.id,
-      rulesVersion: RUN_DOWN_RULES.version,
-      status: game.status === "finished" ? "completed" : "active",
-      state: game,
-    }).then(() => {
-      if (!cancelled) setSavedGame(game);
-    }).catch((error) => {
-      console.error("Unable to save Run Down game", error);
-      if (!cancelled) setSaveError("Run Down could not save this game. Play can continue, but do not close the app if you want to keep this session.");
-    });
-    return () => { cancelled = true; };
-  }, [game, localPlayer.id, saveError, saveId, saveReady]);
+  const {
+    activeLocalPlayer: localPlayer,
+    savedGame,
+    ready: saveReady,
+    error: saveError,
+  } = useLocalGameSession({
+    gameId: "run-down",
+    rulesVersion: RUN_DOWN_RULES.version,
+    game,
+    validate: validateRunDownGameState,
+    status: runDownSaveStatus,
+  });
 
   const activePlayer = game?.status === "playing" ? currentRunDownPlayer(game) : null;
   const humanPlayers = game?.players.filter((player) => player.kind === "human").length ?? 0;
@@ -186,6 +156,7 @@ export function RunDownGame() {
       playerCount,
       humanPlayerCount: humanCount,
       humanPlayerNames: [localPlayer.displayName, ...names.slice(1, humanCount)],
+      aiDifficulty,
     }));
   };
 
@@ -224,6 +195,7 @@ export function RunDownGame() {
           {saveReady && savedGame && !saveError && <button type="button" onClick={() => { setSelected([]); setReadyTurn(0); setGame(savedGame); }} className="mb-5 w-full rounded-xl bg-cyan-700 px-4 py-3 font-black text-white">{savedGame.status === "finished" ? "View last result" : `Resume turn ${savedGame.turnNumber}`}</button>}
           <fieldset><legend className="text-sm font-bold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-3 gap-2">{[2, 3, 4].map((count) => <button key={count} type="button" onClick={() => { setPlayerCount(count); setHumanCount((current) => Math.min(current, count)); }} aria-pressed={playerCount === count} className={`rounded-xl px-3 py-3 font-black ${playerCount === count ? "bg-violet-600 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
           <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Human players</legend><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: playerCount }, (_, index) => index + 1).map((count) => <button key={count} type="button" onClick={() => setHumanCount(count)} aria-pressed={humanCount === count} className={`rounded-xl px-2 py-3 font-black ${humanCount === count ? "bg-cyan-600 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
+          {humanCount < playerCount && <label className="mt-5 block text-sm font-bold text-zinc-300">Computer difficulty<select value={aiDifficulty} onChange={(event) => setAiDifficulty(event.target.value as RunDownDifficulty)} className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-white"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="expert">Expert</option></select></label>}
           {humanCount > 1 && <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Pass-around names</legend><div className="mt-2 grid grid-cols-2 gap-2">{Array.from({ length: humanCount }, (_, index) => <label key={index} className="text-xs text-zinc-400">Player {index + 1}<select value={names[index]} onChange={(event) => setNames((current) => current.map((name, nameIndex) => nameIndex === index ? event.target.value : name))} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{PLAYER_NAMES.map((name) => <option key={name} disabled={names.some((chosen, nameIndex) => nameIndex !== index && nameIndex < humanCount && chosen === name)}>{name}</option>)}</select></label>)}</div></fieldset>}
           <button type="button" onClick={startGame} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Start local game</button>
         </section>
