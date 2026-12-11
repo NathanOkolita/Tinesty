@@ -5,6 +5,7 @@ import { useAppState } from "@/components/AppState";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
+import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import {
   confirmRunDownFaceUp,
   createRunDownGame,
@@ -209,7 +210,7 @@ export function RunDownGame() {
   }
 
   if (game.status === "finished") {
-    return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="rounded-3xl bg-gradient-to-br from-emerald-900/70 to-violet-950/70 p-6 text-center ring-1 ring-emerald-500"><p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-200">Game over</p><h1 className="mt-2 text-3xl font-black text-white">{game.message}</h1><ol className="mt-6 space-y-2 text-left">{game.results.map((result) => <li key={result.playerId} className="flex items-center justify-between rounded-xl bg-zinc-950/55 px-4 py-3"><span className="font-bold text-white">{result.place}. {result.playerName}</span><span className="text-sm text-zinc-400">{result.remainingTiles} remaining</span></li>)}</ol><button type="button" onClick={() => setGame(null)} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">New game</button></section></main>;
+    return <LocalGameResultPanel eyebrow="Game over" headline={game.message} tone="emerald" celebration actions={<button type="button" onClick={() => setGame(null)} className="w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">New game</button>}><ol className="mt-6 space-y-2 text-left">{game.results.map((result) => <li key={result.playerId} className="flex items-center justify-between rounded-xl bg-zinc-950/55 px-4 py-3"><span className="font-bold text-white">{result.place}. {result.playerName}</span><span className="text-sm text-zinc-400">{result.remainingTiles} remaining</span></li>)}</ol></LocalGameResultPanel>;
   }
 
   if (handoffRequired && activePlayer) {
