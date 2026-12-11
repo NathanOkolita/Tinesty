@@ -384,3 +384,137 @@ export function finishHighRollerBust(state: HighRollerGameState, playerId: strin
   if (!state.pendingBust || currentHighRollerPlayer(state).id !== playerId) return state;
   return advanceTurn(state, "Busted!");
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isFace(value: unknown): value is HighRollerFace {
+  return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 6;
+}
+
+function validateFaceGroups(value: unknown): HighRollerFace[][] {
+  if (!Array.isArray(value) || value.some((group) => !Array.isArray(group) || group.some((face) => !isFace(face)))) {
+    throw new Error("Saved Busted game contains invalid roll history");
+  }
+  return value as HighRollerFace[][];
+}
+
+function validateTiles(value: unknown): HighRollerTile[] {
+  if (!Array.isArray(value) || value.length !== HIGH_ROLLER_RULES.tileCount) {
+    throw new Error("Saved Busted game contains an invalid tile rack");
+  }
+  const tiles = value.map((candidate): HighRollerTile => {
+    if (!isRecord(candidate)
+      || !Number.isInteger(candidate.id) || (candidate.id as number) < 0 || (candidate.id as number) >= HIGH_ROLLER_RULES.tileCount
+      || !(candidate.value === null || isFace(candidate.value))
+      || typeof candidate.kept !== "boolean"
+      || typeof candidate.selected !== "boolean") {
+      throw new Error("Saved Busted game contains an invalid tile");
+    }
+    return {
+      id: candidate.id as number,
+      value: candidate.value as HighRollerFace | null,
+      kept: candidate.kept,
+      selected: candidate.selected,
+    };
+  });
+  if (new Set(tiles.map(({ id }) => id)).size !== HIGH_ROLLER_RULES.tileCount) {
+    throw new Error("Saved Busted game contains duplicate tile positions");
+  }
+  return tiles.sort((left, right) => left.id - right.id);
+}
+
+function validateTurnSummary(value: unknown): HighRollerTurnSummary | null {
+  if (value === null) return null;
+  if (!isRecord(value)
+    || typeof value.playerName !== "string"
+    || typeof value.result !== "string"
+    || !Number.isInteger(value.sessionScore) || (value.sessionScore as number) < 0) {
+    throw new Error("Saved Busted game contains an invalid turn summary");
+  }
+  return {
+    playerName: value.playerName,
+    result: value.result,
+    sessionScore: value.sessionScore as number,
+    rolls: validateFaceGroups(value.rolls),
+    keeps: validateFaceGroups(value.keeps),
+  };
+}
+
+/** Strict read boundary used by the shared current-generation save store. */
+export function validateHighRollerGameState(value: unknown): HighRollerGameState {
+  if (!isRecord(value)
+    || value.rulesVersion !== HIGH_ROLLER_RULES.version
+    || (value.mode !== "offline" && value.mode !== "online")
+    || (value.length !== "fast" && value.length !== "normal" && value.length !== "extended")
+    || value.targetScore !== HIGH_ROLLER_RULES.targets[value.length]
+    || !Array.isArray(value.players)
+    || value.players.length < HIGH_ROLLER_RULES.minimumPlayers
+    || value.players.length > HIGH_ROLLER_RULES.maximumPlayers
+    || !Array.isArray(value.turnOrder)
+    || !Number.isInteger(value.currentTurnIndex)
+    || !Number.isInteger(value.turnNumber) || (value.turnNumber as number) < 1
+    || !Number.isInteger(value.turnScore) || (value.turnScore as number) < 0
+    || (value.status !== "playing" && value.status !== "finished")
+    || typeof value.pendingBust !== "boolean"
+    || !(value.message === null || typeof value.message === "string")) {
+    throw new Error("Saved Busted game is incompatible or invalid");
+  }
+  const players = value.players.map((candidate): HighRollerPlayer => {
+    if (!isRecord(candidate)
+      || typeof candidate.id !== "string" || !candidate.id
+      || typeof candidate.name !== "string" || !candidate.name
+      || (candidate.kind !== "human" && candidate.kind !== "computer" && candidate.kind !== "invited")
+      || !Number.isInteger(candidate.score) || (candidate.score as number) < 0 || (candidate.score as number) > (value.targetScore as number)) {
+      throw new Error("Saved Busted game contains an invalid player");
+    }
+    return { id: candidate.id, name: candidate.name, kind: candidate.kind, score: candidate.score as number };
+  });
+  const playerIds = players.map(({ id }) => id);
+  if (new Set(playerIds).size !== players.length
+    || value.turnOrder.length !== players.length
+    || new Set(value.turnOrder).size !== players.length
+    || !value.turnOrder.every((id) => typeof id === "string" && playerIds.includes(id))
+    || (value.currentTurnIndex as number) < 0 || (value.currentTurnIndex as number) >= players.length) {
+    throw new Error("Saved Busted game has an invalid turn order");
+  }
+  let carryOffer: HighRollerCarryOffer | null = null;
+  if (value.carryOffer !== null) {
+    if (!isRecord(value.carryOffer)
+      || typeof value.carryOffer.fromPlayerName !== "string"
+      || !Number.isInteger(value.carryOffer.score) || (value.carryOffer.score as number) <= 0) {
+      throw new Error("Saved Busted game contains an invalid carry offer");
+    }
+    carryOffer = {
+      fromPlayerName: value.carryOffer.fromPlayerName,
+      score: value.carryOffer.score as number,
+      tiles: validateTiles(value.carryOffer.tiles),
+    };
+  }
+  if (!(value.winnerId === null || (typeof value.winnerId === "string" && playerIds.includes(value.winnerId)))
+    || (value.status === "finished") !== (value.winnerId !== null)
+    || (value.winnerId !== null && players.find(({ id }) => id === value.winnerId)?.score !== value.targetScore)) {
+    throw new Error("Saved Busted game has an inconsistent winner");
+  }
+  return {
+    rulesVersion: value.rulesVersion,
+    mode: value.mode,
+    length: value.length,
+    targetScore: value.targetScore as number,
+    players,
+    turnOrder: value.turnOrder as string[],
+    currentTurnIndex: value.currentTurnIndex as number,
+    turnNumber: value.turnNumber as number,
+    turnScore: value.turnScore as number,
+    turnRolls: validateFaceGroups(value.turnRolls),
+    turnKeeps: validateFaceGroups(value.turnKeeps),
+    tiles: validateTiles(value.tiles),
+    carryOffer,
+    status: value.status,
+    winnerId: value.winnerId as string | null,
+    message: value.message,
+    pendingBust: value.pendingBust,
+    lastTurnSummary: validateTurnSummary(value.lastTurnSummary),
+  };
+}

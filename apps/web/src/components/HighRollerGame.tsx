@@ -16,6 +16,7 @@ import {
   revealHighRollerTile,
   scoreHighRollerSelection,
   toggleHighRollerTile,
+  validateHighRollerGameState,
   type HighRollerGameState,
   type HighRollerFace,
   type HighRollerLength,
@@ -23,9 +24,13 @@ import {
 } from "@/lib/highRoller";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
 
-const OFFLINE_GAME_KEY = LOCAL_STORAGE_KEYS.bustedOfflineGame;
 const PLAYER_ANIMAL_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
+
+function bustedSaveStatus(game: HighRollerGameState) {
+  return game.status === "finished" ? "completed" as const : "active" as const;
+}
 
 const PIP_POSITIONS: Record<HighRollerFace, readonly number[]> = {
   1: [4],
@@ -88,6 +93,17 @@ export function HighRollerGame() {
   const [readyTurnNumber, setReadyTurnNumber] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [computerReview, setComputerReview] = useState<ComputerTurnReview | null>(null);
+  const {
+    savedGame,
+    ready: saveReady,
+    error: saveError,
+  } = useLocalGameSession({
+    gameId: "high-roller",
+    rulesVersion: HIGH_ROLLER_RULES.version,
+    game,
+    validate: validateHighRollerGameState,
+    status: bustedSaveStatus,
+  });
 
   useEffect(() => {
     const preferred = window.localStorage.getItem(PLAYER_ANIMAL_KEY);
@@ -97,10 +113,6 @@ export function HighRollerGame() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
-
-  useEffect(() => {
-    if (game?.mode === "offline") window.localStorage.setItem(OFFLINE_GAME_KEY, JSON.stringify(game));
-  }, [game]);
 
   const currentPlayer = game ? currentHighRollerPlayer(game) : null;
   const availableTiles = game?.tiles.filter((tile) => !tile.kept) ?? [];
@@ -189,6 +201,7 @@ export function HighRollerGame() {
       setError("Online invitations and server-authoritative turns are not connected yet. Choose offline to play this foundation build.");
       return;
     }
+    if (saveReady && savedGame?.status === "playing" && !window.confirm("Create a new game and replace the saved Busted session?")) return;
     try {
       const created = createHighRollerGame({ mode, length, playerCount, humanPlayerCount, humanPlayerNames });
       setGame(created);
@@ -201,13 +214,11 @@ export function HighRollerGame() {
 
   function resumeGame() {
     try {
-      const saved = window.localStorage.getItem(OFFLINE_GAME_KEY);
-      if (!saved) throw new Error("No saved Busted game is available yet.");
-      const parsed = JSON.parse(saved) as HighRollerGameState;
-      const savedPlayer = currentHighRollerPlayer(parsed);
-      const resumed = parsed.carryOffer && savedPlayer.score === 0
-        ? chooseHighRollerCarry(parsed, savedPlayer.id, false)
-        : parsed;
+      if (!savedGame) throw new Error("No saved Busted game is available yet.");
+      const savedPlayer = currentHighRollerPlayer(savedGame);
+      const resumed = savedGame.carryOffer && savedPlayer.score === 0
+        ? chooseHighRollerCarry(savedGame, savedPlayer.id, false)
+        : savedGame;
       setGame(resumed);
       setComputerReview(null);
       setReadyTurnNumber(resumed.turnNumber);
@@ -238,7 +249,9 @@ export function HighRollerGame() {
             </>}
             <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Game length</legend><div className="mt-2 grid grid-cols-3 gap-2">{(Object.keys(HIGH_ROLLER_RULES.targets) as HighRollerLength[]).map((choice) => <button key={choice} type="button" onClick={() => setLength(choice)} className={`rounded-xl px-2 py-3 text-xs font-bold capitalize ring-1 ${length === choice ? "bg-amber-400 text-zinc-950 ring-amber-200" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{choice}<span className="mt-0.5 block font-normal">{HIGH_ROLLER_RULES.targets[choice]}</span></button>)}</div></fieldset>
             <button type="button" onClick={createGame} className="mt-5 w-full rounded-xl bg-violet-600 px-4 py-3 font-bold text-white shadow-lg hover:bg-violet-500">{mode === "offline" ? "Create offline game" : "Preview online setup"}</button>
-            {mode === "offline" && <button type="button" onClick={resumeGame} className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-100 ring-1 ring-zinc-600">Resume last offline game</button>}
+            {mode === "offline" && !saveReady && <p className="mt-3 text-center text-xs text-zinc-500">Checking for a saved game…</p>}
+            {mode === "offline" && saveReady && savedGame && !saveError && <button type="button" onClick={resumeGame} className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-100 ring-1 ring-zinc-600">{savedGame.status === "finished" ? "View last result" : `Resume turn ${savedGame.turnNumber}`}</button>}
+            {saveError && <p className="mt-3 text-xs font-semibold text-rose-300">{saveError}</p>}
             {error && <p className="mt-3 text-xs font-semibold text-rose-300">{error}</p>}
             <CollapsiblePanel title="Rules and how to play" className="mt-4 rounded-xl bg-zinc-950/70 ring-1 ring-zinc-700">{rulesReference()}</CollapsiblePanel>
           </div>
@@ -273,7 +286,8 @@ export function HighRollerGame() {
         {game.pendingBust && currentPlayer?.kind === "human" && !computerReview && <p className="rounded-2xl bg-rose-600 px-4 py-5 text-center text-3xl font-black text-white shadow-xl">Busted!</p>}
 
         <CollapsiblePanel title="Rules and scoring">{rulesReference()}</CollapsiblePanel>
-        <button type="button" onClick={() => setGame(null)} className="w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-200 ring-1 ring-zinc-700">Leave game</button>
+        {saveError && <p className="rounded-xl bg-rose-950/60 px-4 py-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
+        <button type="button" onClick={() => { if (window.confirm(saveError ? "Leave? The latest progress could not be saved." : "Leave this game? You can resume it later.")) setGame(null); }} className="w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-200 ring-1 ring-zinc-700">Leave game</button>
       </section>
 
       {computerReview && <div className="fixed inset-0 z-[125] grid place-items-center overflow-y-auto bg-zinc-950/95 p-5"><div className="w-full max-w-lg rounded-3xl border border-fuchsia-600 bg-zinc-900 p-6 text-center shadow-2xl"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Computer turn complete</p><h2 className="mt-2 text-3xl font-black text-white">{computerReview.playerName}</h2><p className="mt-2 text-lg font-bold text-amber-300">{computerReview.result}</p><p className="mt-1 text-sm font-semibold text-zinc-400">Session total: {computerReview.sessionScore}</p><div className="mt-5 space-y-3 text-left">{computerReview.rolls.map((roll, rollIndex) => { const keptIndexes = keptIndexesForRoll(roll, computerReview.keeps[rollIndex] ?? []); return <div key={rollIndex}><p className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-500">Roll {rollIndex + 1}</p><div className="flex flex-wrap gap-2">{roll.map((face, faceIndex) => <span key={faceIndex} className={`relative grid size-12 place-items-center rounded-lg text-white ring-2 ${keptIndexes.has(faceIndex) ? "bg-emerald-700 ring-emerald-300" : "bg-violet-800 ring-violet-500/50"}`}><DiceFace face={face} compact />{keptIndexes.has(faceIndex) && <span className="absolute -right-1 -top-1 rounded-full bg-emerald-300 px-1.5 py-0.5 text-[0.55rem] font-black uppercase leading-none text-emerald-950">Kept</span>}</span>)}</div></div>; })}</div><p className="mt-5 text-sm text-zinc-400">The next turn will appear automatically after 15 seconds.</p><button type="button" onClick={() => setComputerReview(null)} className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">Continue now</button></div></div>}

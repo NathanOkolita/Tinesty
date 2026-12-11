@@ -8,6 +8,7 @@ import {
   createHighRollerGame,
   HIGH_ROLLER_RULES,
   scoreHighRollerSelection,
+  validateHighRollerGameState,
 } from "./highRoller.ts";
 
 test("creates two-to-eight-player games with the selected exact target", () => {
@@ -21,6 +22,15 @@ test("creates two-to-eight-player games with the selected exact target", () => {
   assert.equal(game.players.length, 8);
   assert.equal(game.players.filter((player) => player.kind === "human").length, 3);
   assert.equal(game.targetScore, HIGH_ROLLER_RULES.targets.extended);
+});
+
+test("strictly validates serialized Busted games and rejects duplicate tile positions", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
+  assert.deepEqual(validateHighRollerGameState(JSON.parse(JSON.stringify(game))), game);
+  const duplicate = JSON.parse(JSON.stringify(game));
+  duplicate.tiles[0].id = duplicate.tiles[1].id;
+  assert.throws(() => validateHighRollerGameState(duplicate), /duplicate tile positions/);
+  assert.throws(() => validateHighRollerGameState({ ...game, rulesVersion: "old" }), /incompatible or invalid/);
 });
 
 test("scores singles and ordinary sets with reduced values", () => {
