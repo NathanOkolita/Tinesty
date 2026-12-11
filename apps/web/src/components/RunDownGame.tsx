@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAppState } from "@/components/AppState";
+import { aiPresentationDelay } from "@/lib/aiPresentation";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
@@ -142,11 +143,10 @@ export function RunDownGame() {
 
   useEffect(() => {
     if (!game || game.status !== "playing" || activePlayer?.kind !== "computer") return;
-    const delays = { 1: 900, 2: 500, 4: 250, instant: 0 } as const;
     const timer = window.setTimeout(() => {
       setSelected([]);
       setGame((current) => current ? playRunDownComputerAction(current) : current);
-    }, delays[aiAnimationSpeed]);
+    }, aiPresentationDelay(aiAnimationSpeed));
     return () => window.clearTimeout(timer);
   }, [activePlayer?.id, activePlayer?.kind, aiAnimationSpeed, game]);
 

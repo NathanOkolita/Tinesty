@@ -1,6 +1,8 @@
 "use client";
 
 import { AppShell } from "@/components/AppShell";
+import type { AiAnimationSpeed } from "@/lib/aiPresentation";
+export type { AiAnimationSpeed } from "@/lib/aiPresentation";
 import {
   LOCAL_STORAGE_KEYS,
   SESSION_STORAGE_KEYS,
@@ -45,8 +47,6 @@ export type PlayerStats = {
   boardCompleted: boolean;
   byMode: Record<AccomplishmentMode, ModeStats>;
 };
-export type AiAnimationSpeed = 1 | 2 | 4 | "instant";
-
 type AppStateValue = {
   preferencePersistenceError: string | null;
   soundEnabled: boolean;

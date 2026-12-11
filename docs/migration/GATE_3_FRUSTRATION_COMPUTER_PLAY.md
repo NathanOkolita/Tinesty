@@ -18,6 +18,6 @@ The approved-but-unresolved empty-stock stalemate remains an explicit boundary. 
 
 - Stage search produces a rule-valid solution for stages 1–9.
 - Seeded 2-, 3-, and 4-player computer campaigns preserve all 108 physical tiles and pass strict serialized-state validation until completion, the campaign bound, or the explicit stalemate boundary.
-- 187 TypeScript tests pass.
+- 188 TypeScript tests pass.
 - Repository lint and the 19-route production web build pass.
 - No dependency, native-device, API, AWS, deployment, resource, or cost changed.
