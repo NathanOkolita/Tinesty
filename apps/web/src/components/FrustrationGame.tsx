@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAppState } from "@/components/AppState";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
@@ -81,6 +82,7 @@ function WildControls({
 }
 
 export function FrustrationGame() {
+  const { aiAnimationSpeed } = useAppState();
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(1);
   const [teamMode, setTeamMode] = useState(false);
@@ -135,6 +137,7 @@ export function FrustrationGame() {
     if (!game || game.status !== "playing") return;
     const player = currentFrustrationPlayer(game);
     if (player.kind !== "computer") return;
+    const delays = { 1: 900, 2: 500, 4: 250, instant: 0 } as const;
     const timer = window.setTimeout(() => {
       try {
         const next = playFrustrationComputerTurn(game);
@@ -149,9 +152,9 @@ export function FrustrationGame() {
       } catch (error) {
         setActionError(error instanceof Error ? error.message : "The computer turn could not be completed.");
       }
-    }, 900);
+    }, delays[aiAnimationSpeed]);
     return () => window.clearTimeout(timer);
-  }, [game]);
+  }, [aiAnimationSpeed, game]);
 
   const apply = (action: () => FrustrationGameState) => {
     try {
