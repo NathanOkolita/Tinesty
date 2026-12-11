@@ -1,100 +1,67 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { TinestyGameName } from "@/components/TinestyGameName";
 import {
-  loadTransportEngine,
-  type TransportEngine,
-  type TransportState,
-} from "@/games/transport/engineClient";
+  createTransportMatchConfig,
+  TRANSPORT_DENSITIES,
+  TRANSPORT_DENSITY_CONFIG,
+  TRANSPORT_PRESETS,
+  TRANSPORT_PRESET_FEATURES,
+  TRANSPORT_ROUND_CAPS,
+  TRANSPORT_RULES,
+  TRANSPORT_VICTORIES,
+  type TransportDensity,
+  type TransportPreset,
+  type TransportRoundCap,
+  type TransportVictory,
+} from "@/games/transport/domain";
+
+const PRESET_DESCRIPTIONS: Record<TransportPreset, string> = {
+  pioneer: "Cash-first, non-hostile route building.",
+  merchant: "Adds resources, trading, protection, acquisitions, and cards.",
+  dynasty: "Adds advanced infrastructure and facilities to Merchant play.",
+};
 
 export function TransportFoundation() {
-  const [engine, setEngine] = useState<TransportEngine | null>(null);
-  const [state, setState] = useState<TransportState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [playerCount, setPlayerCount] = useState(2);
+  const [preset, setPreset] = useState<TransportPreset>("pioneer");
+  const [victory, setVictory] = useState<TransportVictory>("network");
+  const [density, setDensity] = useState<TransportDensity>("moderate");
+  const [roundCap, setRoundCap] = useState<TransportRoundCap>(25);
+  const config = useMemo(() => createTransportMatchConfig({ playerCount, preset, victory, density, roundCap }), [density, playerCount, preset, roundCap, victory]);
+  const densityConfig = TRANSPORT_DENSITY_CONFIG[density];
+  const features = TRANSPORT_PRESET_FEATURES[preset];
 
-  useEffect(() => {
-    let active = true;
-    loadTransportEngine()
-      .then((loaded) => {
-        if (!active) return;
-        setEngine(loaded);
-        setState(loaded.create(20_261_208));
-      })
-      .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Unable to start Transport engine");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  return <main className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-16 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]">
+    <header className="rounded-3xl border border-cyan-700/45 bg-gradient-to-br from-cyan-950/55 via-zinc-950 to-violet-950/40 p-6 shadow-xl">
+      <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-300">Phase 1 local setup</p>
+      <h1 className="mt-2 text-3xl font-black tracking-tight text-zinc-100"><TinestyGameName prefix="Transport" /></h1>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-300">Plan a 20 × 20 transportation network between towns. This screen now uses the approved setup rules instead of the retired Go/WebAssembly counter proof.</p>
+    </header>
 
-  function advanceProof() {
-    if (!engine || !state) return;
-    try {
-      setState(engine.advance(state, `poc-${state.revision + 1}`, 1));
-      setError(null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Transport engine rejected the command");
-    }
-  }
+    <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
+      <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5">
+        <fieldset><legend className="text-sm font-bold text-zinc-200">Players</legend><div className="mt-2 grid grid-cols-3 gap-2">{[2, 3, 4].map((count) => <button key={count} type="button" onClick={() => setPlayerCount(count)} aria-pressed={playerCount === count} className={`rounded-xl py-3 font-black ${playerCount === count ? "bg-cyan-600 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
 
-  return (
-    <main className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-12 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]">
-      <header className="rounded-3xl border border-cyan-700/45 bg-gradient-to-br from-cyan-950/55 via-zinc-950 to-violet-950/40 p-6 shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-300">Engine foundation</p>
-        <h1 className="mt-2 text-3xl font-black tracking-tight text-zinc-100">
-          <TinestyGameName prefix="Transport" />
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-300">
-          Build road, rail, and shipping networks between towns. The shared deterministic engine is now being established before gameplay is added.
-        </p>
-      </header>
+        <fieldset><legend className="text-sm font-bold text-zinc-200">Complexity preset</legend><div className="mt-2 grid gap-2">{TRANSPORT_PRESETS.map((choice) => <button key={choice} type="button" onClick={() => setPreset(choice)} aria-pressed={preset === choice} className={`rounded-xl p-3 text-left ring-1 ${preset === choice ? "bg-violet-700 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}><span className="block font-black capitalize">{choice}</span><span className="mt-1 block text-xs opacity-75">{PRESET_DESCRIPTIONS[choice]}</span></button>)}</div></fieldset>
 
-      <section className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="font-bold text-zinc-100">Go + WebAssembly proof</h2>
-            <p className="mt-1 text-sm leading-5 text-zinc-400">
-              This transition runs through the same Go package intended for future server-authoritative matches.
-            </p>
-          </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${error ? "bg-rose-500/15 text-rose-300" : state ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>
-            {error ? "Error" : state ? "Ready" : "Loading"}
-          </span>
-        </div>
+        <fieldset><legend className="text-sm font-bold text-zinc-200">Victory</legend><div className="mt-2 grid grid-cols-2 gap-2">{TRANSPORT_VICTORIES.map((choice) => <button key={choice} type="button" onClick={() => setVictory(choice)} aria-pressed={victory === choice} className={`rounded-xl px-3 py-3 font-black capitalize ${victory === choice ? "bg-emerald-700 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{choice === "network" ? "Connected towns" : "Gross wealth"}</button>)}</div></fieldset>
 
-        {error && <p className="mt-4 rounded-xl bg-rose-950/60 p-3 text-sm text-rose-200 ring-1 ring-rose-700">{error}</p>}
+        <fieldset><legend className="text-sm font-bold text-zinc-200">Map density preview</legend><p className="mt-1 text-xs leading-5 text-zinc-500">Density is pinned by the eventual selected map. These values preview the approved setup while the 12 final map layouts are authored.</p><div className="mt-2 grid grid-cols-3 gap-2">{TRANSPORT_DENSITIES.map((choice) => <button key={choice} type="button" onClick={() => { setDensity(choice); setRoundCap(TRANSPORT_DENSITY_CONFIG[choice].defaultRoundCap); }} aria-pressed={density === choice} className={`rounded-xl px-2 py-3 text-xs font-black capitalize ${density === choice ? "bg-amber-500 text-zinc-950" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{choice}<span className="mt-1 block font-normal">{TRANSPORT_DENSITY_CONFIG[choice].townCount} towns</span></button>)}</div></fieldset>
 
-        {state && (
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-zinc-950 p-4 ring-1 ring-zinc-800">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Rules</p>
-              <p className="mt-1 font-mono text-sm text-cyan-300">{state.rulesVersion}</p>
-            </div>
-            <div className="rounded-xl bg-zinc-950 p-4 ring-1 ring-zinc-800">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Revision</p>
-              <p className="mt-1 text-2xl font-black text-white">{state.revision}</p>
-            </div>
-            <div className="rounded-xl bg-zinc-950 p-4 ring-1 ring-zinc-800">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Deterministic total</p>
-              <p className="mt-1 text-2xl font-black text-white">{state.total}</p>
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          disabled={!engine || !state}
-          onClick={advanceProof}
-          className="mt-5 w-full rounded-xl bg-cyan-600 px-4 py-3 font-black text-white transition hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Run deterministic transition
-        </button>
-        <p className="mt-3 text-xs leading-5 text-zinc-500">
-          This is an architecture milestone, not playable Transport gameplay. Maps, routes, economy, cards, and scoring will be added only through reviewed engine milestones.
-        </p>
+        <fieldset><legend className="text-sm font-bold text-zinc-200">Maximum rounds</legend><div className="mt-2 grid grid-cols-5 gap-2">{TRANSPORT_ROUND_CAPS.map((choice) => <button key={choice} type="button" onClick={() => setRoundCap(choice)} aria-pressed={roundCap === choice} className={`rounded-lg py-2 text-xs font-black ${roundCap === choice ? "bg-cyan-700 text-white" : "bg-zinc-950 text-zinc-500 ring-1 ring-zinc-700"}`}>{choice === "unlimited" ? "∞" : choice}</button>)}</div></fieldset>
       </section>
-    </main>
-  );
+
+      <aside className="h-fit rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">Pinned setup preview</p>
+        <h2 className="mt-2 text-xl font-black capitalize text-white">{config.preset} · {config.victory}</h2>
+        <dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between"><dt className="text-zinc-500">Board</dt><dd className="font-bold text-white">{TRANSPORT_RULES.boardWidth} × {TRANSPORT_RULES.boardHeight}</dd></div><div className="flex justify-between"><dt className="text-zinc-500">Towns</dt><dd className="font-bold text-white">{densityConfig.townCount}</dd></div><div className="flex justify-between"><dt className="text-zinc-500">Tile bank</dt><dd className="font-bold text-white">{densityConfig.tileBankCount}</dd></div><div className="flex justify-between"><dt className="text-zinc-500">Starting cash</dt><dd className="font-bold text-white">$10,000</dd></div><div className="flex justify-between"><dt className="text-zinc-500">Starting tiles</dt><dd className="font-bold text-white">5 each</dd></div><div className="flex justify-between"><dt className="text-zinc-500">Starting order</dt><dd className="font-bold text-white">Reverse selection</dd></div></dl>
+        <div className="mt-5 flex flex-wrap gap-2 text-xs">{Object.entries(features).filter(([, enabled]) => enabled).map(([feature]) => <span key={feature} className="rounded-full bg-violet-500/15 px-2.5 py-1 font-semibold capitalize text-violet-200 ring-1 ring-violet-500/30">{feature.replace(/([A-Z])/g, " $1")}</span>)}</div>
+        <button type="button" disabled className="mt-6 w-full rounded-xl bg-zinc-700 px-4 py-3 font-black text-zinc-400 opacity-70">Final maps required to start</button>
+        <p className="mt-3 text-xs leading-5 text-zinc-500">The config, integer-cent currency rules, map validator, deterministic selection order, and unique-village setup engine are implemented. Starting a match remains disabled until approved map names/layouts exist; no provisional map is presented as final content.</p>
+        <p className="mt-3 font-mono text-[0.65rem] text-zinc-600">{config.rulesVersion}</p>
+      </aside>
+    </div>
+  </main>;
 }

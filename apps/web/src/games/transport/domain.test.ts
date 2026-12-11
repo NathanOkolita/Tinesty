@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  createTransportMatchConfig,
+  createTransportSetup,
+  multiplyTransportCents,
+  selectTransportStartingVillage,
+  TRANSPORT_DENSITY_CONFIG,
+  TRANSPORT_PRESET_FEATURES,
+  TRANSPORT_RULES,
+  validateTransportMap,
+  validateTransportMatchConfig,
+  type TransportMap,
+} from "./domain.ts";
+
+function sparseFixture(): TransportMap {
+  const positions = [[0, 0], [3, 0], [6, 0], [9, 0], [12, 0], [15, 0], [18, 0], [1, 3], [5, 3], [9, 3]];
+  return {
+    id: "fixture-sparse",
+    version: "fixture-1",
+    name: "Test fixture",
+    density: "sparse",
+    width: 20,
+    height: 20,
+    terrain: Array.from({ length: 400 }, () => "land" as const),
+    towns: positions.map(([x, y], index) => ({ id: `town-${index + 1}`, name: `Town ${index + 1}`, x: x!, y: y!, portEligible: false })),
+  };
+}
+
+test("approved Transport presets and density values are explicit", () => {
+  assert.deepEqual(TRANSPORT_DENSITY_CONFIG.sparse, { townCount: 10, tileBankCount: 90, defaultRoundCap: 15 });
+  assert.deepEqual(TRANSPORT_DENSITY_CONFIG.moderate, { townCount: 16, tileBankCount: 120, defaultRoundCap: 25 });
+  assert.deepEqual(TRANSPORT_DENSITY_CONFIG.dense, { townCount: 24, tileBankCount: 150, defaultRoundCap: 40 });
+  assert.equal(TRANSPORT_PRESET_FEATURES.pioneer.actionCards, false);
+  assert.equal(TRANSPORT_PRESET_FEATURES.merchant.resources, true);
+  assert.equal(TRANSPORT_PRESET_FEATURES.merchant.advancedInfrastructure, false);
+  assert.equal(TRANSPORT_PRESET_FEATURES.dynasty.advancedInfrastructure, true);
+});
+
+test("match configuration uses density cap defaults and rejects unsupported setup", () => {
+  const config = createTransportMatchConfig({ playerCount: 3, preset: "merchant", victory: "wealth", density: "moderate" });
+  assert.equal(config.roundCap, 25);
+  assert.deepEqual(validateTransportMatchConfig(JSON.parse(JSON.stringify(config))), config);
+  assert.throws(() => createTransportMatchConfig({ playerCount: 5, preset: "pioneer", victory: "network", density: "sparse" }), /invalid/);
+  assert.throws(() => validateTransportMatchConfig({ ...config, rulesVersion: "old" }), /invalid/);
+});
+
+test("currency multiplication rounds exact half cents away from zero", () => {
+  assert.equal(multiplyTransportCents(5, 1, 2), 3);
+  assert.equal(multiplyTransportCents(-5, 1, 2), -3);
+  assert.equal(multiplyTransportCents(5, 3, 2), 8);
+  assert.equal(multiplyTransportCents(-5, 3, 2), -8);
+  assert.equal(multiplyTransportCents(10_000, 3, 2), 15_000);
+  assert.throws(() => multiplyTransportCents(100, 1, 0), /safe integers/);
+});
+
+test("map validation enforces launch dimensions, density, and separated unique towns", () => {
+  const map = sparseFixture();
+  assert.equal(validateTransportMap(map), map);
+  assert.throws(() => validateTransportMap({ ...map, towns: map.towns.slice(1) }), /metadata/);
+  const adjacent = { ...map, towns: map.towns.map((town, index) => index === 1 ? { ...town, x: 1, y: 0 } : town) };
+  assert.throws(() => validateTransportMap(adjacent), /adjacent/);
+});
+
+test("starting villages are unique and gameplay order reverses selection order", () => {
+  const config = createTransportMatchConfig({ playerCount: 3, preset: "pioneer", victory: "network", density: "sparse" });
+  const players = [
+    { id: "fox", name: "Fox", kind: "human" as const },
+    { id: "owl", name: "Owl", kind: "human" as const },
+    { id: "computer-1", name: "Herbert Pocket", kind: "computer" as const },
+  ];
+  let state = createTransportSetup(config, sparseFixture(), players, 12345);
+  assert.equal(state.tileBankCount, 90);
+  assert.equal(state.players.every((player) => player.cashCents === TRANSPORT_RULES.startingCashCents && player.routeTiles === 5), true);
+  const selectionOrder = [...state.selectionOrder];
+  state = selectTransportStartingVillage(state, selectionOrder[0]!, "town-1");
+  assert.throws(() => selectTransportStartingVillage(state, selectionOrder[1]!, "town-1"), /unique/);
+  state = selectTransportStartingVillage(state, selectionOrder[1]!, "town-2");
+  state = selectTransportStartingVillage(state, selectionOrder[2]!, "town-3");
+  assert.equal(state.status, "playing");
+  assert.deepEqual(state.turnOrder, selectionOrder.reverse());
+  assert.equal(state.roundNumber, 1);
+  assert.equal(state.events.length, 3);
+});
