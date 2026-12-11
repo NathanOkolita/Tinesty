@@ -1,4 +1,5 @@
 import { INVESTMENT_DYNASTY_ANIMAL_NAMES } from "./investmentDynasty.ts";
+import { getAiOpponentForSeat } from "./aiRoster.ts";
 
 export const HIGH_ROLLER_RULES = {
   version: "high-roller-draft-2",
@@ -132,7 +133,7 @@ export function createHighRollerGame(
     return {
       id: index === 0 ? "local-player" : `${kind}-${number}`,
       name: options.mode === "offline"
-        ? kind === "human" ? humanNames[index]! : `Computer ${number}`
+        ? kind === "human" ? humanNames[index]! : getAiOpponentForSeat(index - humanPlayerCount).name
         : index === 0 ? "You" : `Invited player ${number}`,
       kind,
       score: 0,

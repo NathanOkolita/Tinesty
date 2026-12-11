@@ -22,6 +22,7 @@ import {
   type HighRollerMode,
 } from "@/lib/highRoller";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 
 const OFFLINE_GAME_KEY = LOCAL_STORAGE_KEYS.bustedOfflineGame;
 const PLAYER_ANIMAL_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
@@ -239,7 +240,7 @@ export function HighRollerGame() {
             <button type="button" onClick={createGame} className="mt-5 w-full rounded-xl bg-violet-600 px-4 py-3 font-bold text-white shadow-lg hover:bg-violet-500">{mode === "offline" ? "Create offline game" : "Preview online setup"}</button>
             {mode === "offline" && <button type="button" onClick={resumeGame} className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-100 ring-1 ring-zinc-600">Resume last offline game</button>}
             {error && <p className="mt-3 text-xs font-semibold text-rose-300">{error}</p>}
-            <details className="mt-4 rounded-xl bg-zinc-950/70 ring-1 ring-zinc-700"><summary className="cursor-pointer select-none px-4 py-3 font-bold text-zinc-200">Rules and how to play</summary><div className="border-t border-zinc-800 p-4">{rulesReference()}</div></details>
+            <CollapsiblePanel title="Rules and how to play" className="mt-4 rounded-xl bg-zinc-950/70 ring-1 ring-zinc-700">{rulesReference()}</CollapsiblePanel>
           </div>
           <div className="grid min-h-[26rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950/70 p-6"><div className="grid w-full max-w-md grid-cols-2 gap-4 sm:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="grid aspect-square place-items-center rounded-3xl border-2 border-zinc-700 bg-gradient-to-br from-zinc-700 to-zinc-900 text-3xl font-black text-zinc-500 shadow-xl">?</div>)}</div></div>
         </section>
@@ -271,7 +272,7 @@ export function HighRollerGame() {
         {game.status === "playing" && !game.pendingBust && currentPlayer?.kind === "human" && !computerReview && !handoffRequired && !game.carryOffer && <><div className="grid grid-cols-2 gap-3"><button type="button" disabled={!allAvailableRevealed || selectedScore == null} onClick={() => setGame((current) => current ? keepHighRollerTiles(current, currentPlayer.id) : current)} className="rounded-xl bg-amber-400 px-4 py-3 font-black text-zinc-950 disabled:opacity-35">Keep{selectedScore ? ` +${selectedScore}` : " selected"}</button><button type="button" disabled={!canBank} onClick={() => setGame((current) => current ? bankHighRollerTurn(current, currentPlayer.id) : current)} className="rounded-xl bg-emerald-600 px-4 py-3 font-black text-white disabled:opacity-35">Bank {game.turnScore}</button></div>{currentPlayer.score === 0 && game.turnScore < HIGH_ROLLER_RULES.entryScore && <p className="text-center text-xs font-semibold text-zinc-400">Reach {HIGH_ROLLER_RULES.entryScore} points in this session to get on the board.</p>}</>}
         {game.pendingBust && currentPlayer?.kind === "human" && !computerReview && <p className="rounded-2xl bg-rose-600 px-4 py-5 text-center text-3xl font-black text-white shadow-xl">Busted!</p>}
 
-        <details className="rounded-2xl border border-zinc-800 bg-zinc-900/70"><summary className="cursor-pointer select-none px-4 py-3 font-bold text-zinc-200">Rules and scoring</summary><div className="border-t border-zinc-800 p-4">{rulesReference()}</div></details>
+        <CollapsiblePanel title="Rules and scoring">{rulesReference()}</CollapsiblePanel>
         <button type="button" onClick={() => setGame(null)} className="w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-200 ring-1 ring-zinc-700">Leave game</button>
       </section>
 

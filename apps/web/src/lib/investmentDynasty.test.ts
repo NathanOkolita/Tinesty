@@ -115,7 +115,7 @@ test("creates a mixed pass-around offline game with multiple humans", () => {
     "Fox",
     "Otter",
     "Owl",
-    "Computer 4",
+    "Herbert Pocket",
   ]);
 });
 

@@ -33,6 +33,7 @@ import {
   type InvestmentDynastyMode,
 } from "@/lib/investmentDynasty";
 import { TinestyGameName } from "@/components/TinestyGameName";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
 const OFFLINE_GAME_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentOfflineGame;
@@ -939,9 +940,7 @@ export function InvestmentDynastySetupScreen() {
             </p>
           )}
 
-          <details className="rounded-2xl border border-zinc-800 bg-zinc-900/70">
-            <summary className="cursor-pointer select-none px-4 py-3 font-bold text-zinc-200">Game details</summary>
-            <div className="border-t border-zinc-800 p-4">
+          <CollapsiblePanel title="Game details">
               <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                 <div><dt className="text-xs uppercase tracking-wide text-zinc-500">Mode</dt><dd className="mt-1 font-bold capitalize text-zinc-200">{setup.mode}</dd></div>
                 <div><dt className="text-xs uppercase tracking-wide text-zinc-500">Players</dt><dd className="mt-1 font-bold text-zinc-200">{setup.players.length}</dd></div>
@@ -1012,21 +1011,17 @@ export function InvestmentDynastySetupScreen() {
               <button type="button" onClick={startOver} className="mt-5 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-bold text-zinc-100 ring-1 ring-zinc-600">
                 Create a different game
               </button>
-            </div>
-          </details>
+          </CollapsiblePanel>
 
-          <details className="rounded-2xl border border-zinc-800 bg-zinc-900/70">
-            <summary className="cursor-pointer select-none px-4 py-3 font-bold text-zinc-200">Rules and how to play</summary>
-            <div className="border-t border-zinc-800 p-4">
-              <InvestmentDynastyRulesReference />
-            </div>
-          </details>
+          <CollapsiblePanel title="Rules and how to play">
+            <InvestmentDynastyRulesReference />
+          </CollapsiblePanel>
 
-          <details className="rounded-2xl border border-zinc-800 bg-zinc-900/70">
-            <summary className="cursor-pointer select-none px-4 py-3 font-bold text-zinc-200">
+          <CollapsiblePanel title={
+            <>
               Turn history <span className="ml-1 text-xs font-semibold text-zinc-500">({setup.turnHistory.length})</span>
-            </summary>
-            <div className="border-t border-zinc-800 p-4">
+            </>
+          }>
               {setup.turnHistory.length === 0 ? (
                 <p className="text-sm text-zinc-500">No tiles have been played yet.</p>
               ) : (
@@ -1050,8 +1045,7 @@ export function InvestmentDynastySetupScreen() {
                   })}
                 </ol>
               )}
-            </div>
-          </details>
+          </CollapsiblePanel>
 
           {showEndGameConfirmation && canChooseToEndGame && (
             <div className="fixed inset-0 z-[70] grid place-items-center bg-zinc-950/85 p-4 backdrop-blur-sm">

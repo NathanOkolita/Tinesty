@@ -1,4 +1,5 @@
 import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
+import { getAiOpponentForSeat } from "./aiRoster.ts";
 
 export const INVESTMENT_DYNASTY_RULES = {
   version: "investment-dynasty-draft-18",
@@ -1591,7 +1592,7 @@ export function createInvestmentDynastySetup(
     players.push({
       id: index === 0 ? "local-player" : `${kind}-${playerNumber}`,
       name: options.mode === "offline"
-        ? kind === "human" ? humanPlayerNames[index]! : `Computer ${playerNumber}`
+        ? kind === "human" ? humanPlayerNames[index]! : getAiOpponentForSeat(index - humanPlayerCount).name
         : index === 0 ? "You" : `Invited player ${playerNumber}`,
       kind,
       bank: startingCapital,
