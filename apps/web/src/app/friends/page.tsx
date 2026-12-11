@@ -35,13 +35,6 @@ export default function FriendsPage() {
             handling a password. Provider email, name, and profile photos will
             not be stored by Tinesty.
           </p>
-          <button
-            type="button"
-            disabled
-            className="mt-4 rounded-xl bg-zinc-800 px-4 py-3 text-sm font-semibold text-zinc-500"
-          >
-            Sign-in setup is coming next
-          </button>
         </section>
       ) : (
         <section className="mt-6 rounded-2xl border border-violet-700/40 bg-violet-950/20 p-5">
@@ -54,37 +47,41 @@ export default function FriendsPage() {
         </section>
       )}
 
-      <section className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-        <h2 className="font-semibold text-zinc-200">Your friends</h2>
-        <p className="mt-1 text-sm leading-6 text-zinc-500">
-          Connections use private friend codes, QR codes, or invitation links.
-          Tinesty will not provide public player search, contact upload, chat,
-          presence, or location sharing.
-        </p>
-        {friends.length ? (
-          <ul className="mt-4 space-y-2">
-            {friends.map((friend) => (
-              <li key={friend.id} className="rounded-xl bg-zinc-950/70 px-4 py-3 text-sm font-semibold text-zinc-200 ring-1 ring-zinc-800">
-                {friend.displayName}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 text-sm font-medium text-zinc-600">No friends yet</p>
-        )}
-      </section>
+      {connected && (
+        <>
+          <section className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
+            <h2 className="font-semibold text-zinc-200">Your friends</h2>
+            <p className="mt-1 text-sm leading-6 text-zinc-500">
+              Connections use private friend codes, QR codes, or invitation links.
+              Tinesty will not provide public player search, contact upload, chat,
+              presence, or location sharing.
+            </p>
+            {friends.length ? (
+              <ul className="mt-4 space-y-2">
+                {friends.map((friend) => (
+                  <li key={friend.id} className="rounded-xl bg-zinc-950/70 px-4 py-3 text-sm font-semibold text-zinc-200 ring-1 ring-zinc-800">
+                    {friend.displayName}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 text-sm font-medium text-zinc-600">No friends yet</p>
+            )}
+          </section>
 
-      {incoming.length > 0 && (
-        <section className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-          <h2 className="font-semibold text-zinc-200">Friend requests</h2>
-          <ul className="mt-3 space-y-2">
-            {incoming.map((friend) => (
-              <li key={friend.id} className="rounded-xl bg-zinc-950/70 px-4 py-3 text-sm text-zinc-300 ring-1 ring-zinc-800">
-                {friend.displayName}
-              </li>
-            ))}
-          </ul>
-        </section>
+          {incoming.length > 0 && (
+            <section className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
+              <h2 className="font-semibold text-zinc-200">Friend requests</h2>
+              <ul className="mt-3 space-y-2">
+                {incoming.map((friend) => (
+                  <li key={friend.id} className="rounded-xl bg-zinc-950/70 px-4 py-3 text-sm text-zinc-300 ring-1 ring-zinc-800">
+                    {friend.displayName}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </main>
   );

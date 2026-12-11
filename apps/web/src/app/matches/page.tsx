@@ -49,36 +49,38 @@ export default function MatchesPage() {
         </section>
       )}
 
-      <div className="mt-5 grid gap-3">
-        {MATCH_SECTIONS.map((section) => {
-          const matches = platform.matches.filter(({ state }) => state === section.state);
-          return (
-            <section
-              key={section.state}
-              className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5"
-            >
-              <h2 className="font-semibold text-zinc-200">{section.title}</h2>
-              {matches.length ? (
-                <ul className="mt-3 space-y-2">
-                  {matches.map((match) => (
-                    <li key={match.id} className="rounded-xl bg-zinc-950/70 p-4 ring-1 ring-zinc-800">
-                      <span className="font-semibold text-white">{match.gameName}</span>
-                      <span className="mt-1 block text-sm text-zinc-400">
-                        {match.players.join(" · ")}
-                      </span>
-                      <span className="mt-2 block text-xs font-medium uppercase tracking-wide text-violet-300">
-                        {match.updatedLabel}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-4 text-sm font-medium text-zinc-600">{section.empty}</p>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      {connected && (
+        <div className="mt-5 grid gap-3">
+          {MATCH_SECTIONS.map((section) => {
+            const matches = platform.matches.filter(({ state }) => state === section.state);
+            return (
+              <section
+                key={section.state}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5"
+              >
+                <h2 className="font-semibold text-zinc-200">{section.title}</h2>
+                {matches.length ? (
+                  <ul className="mt-3 space-y-2">
+                    {matches.map((match) => (
+                      <li key={match.id} className="rounded-xl bg-zinc-950/70 p-4 ring-1 ring-zinc-800">
+                        <span className="font-semibold text-white">{match.gameName}</span>
+                        <span className="mt-1 block text-sm text-zinc-400">
+                          {match.players.join(" · ")}
+                        </span>
+                        <span className="mt-2 block text-xs font-medium uppercase tracking-wide text-violet-300">
+                          {match.updatedLabel}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 text-sm font-medium text-zinc-600">{section.empty}</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       <Link
         href="/"
