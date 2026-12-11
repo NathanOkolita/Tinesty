@@ -35,6 +35,14 @@ test("each approved launch game now has an honest local route", () => {
   assert.equal(GAME_REGISTRY.every(({ route }) => Boolean(route.href)), true);
 });
 
+test("registry distinguishes playable previews from non-playable foundations", () => {
+  assert.equal(getGame("transport-tinesty")?.availability, "foundation");
+  assert.deepEqual(
+    GAME_REGISTRY.filter(({ availability }) => availability === "playable-preview").map(({ id }) => id),
+    ["investment-dynasty", "high-roller", "run-down", "frustration"],
+  );
+});
+
 test("path lookup recognizes existing game subroutes", () => {
   assert.equal(getGameForPath("/game/lightning")?.id, "word-slide");
   assert.equal(

@@ -16,6 +16,8 @@ export type LocalGameSave<T> = Readonly<{
   updatedAt: string;
 }>;
 
+export type LocalGameSaveSummary = Omit<LocalGameSave<never>, "state">;
+
 type LocalGameRow = {
   id?: unknown;
   game_id?: unknown;
@@ -88,6 +90,13 @@ export function readBrowserGameSave<T>(
   return save ? { ...save, state: validateState(save.state) } : null;
 }
 
+export function summarizeBrowserGameSaves(storage: StorageLike, profileId: string | null): LocalGameSaveSummary[] {
+  return parseBrowserGameSaves(storage.getItem(BROWSER_GAME_SAVE_MOCK_KEY))
+    .filter((save) => save.profileId === profileId)
+    .map(({ state: _state, ...summary }) => summary)
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+}
+
 function saveFromRow<T>(row: LocalGameRow, validateState: (value: unknown) => T): LocalGameSave<T> {
   let state: unknown;
   if (typeof row.state_json !== "string") throw new Error("Native game state is invalid");
@@ -158,5 +167,32 @@ export async function loadLocalGame<T>(
     );
     const row = rowsFrom(result)[0] as LocalGameRow | undefined;
     return row ? saveFromRow(row, validateState) : null;
+  });
+}
+
+export async function listLocalGameSaves(profileId: string | null): Promise<LocalGameSaveSummary[]> {
+  if (!Capacitor.isNativePlatform()) return summarizeBrowserGameSaves(browserStorage(), profileId);
+  return withTinestyDatabase(async (connection) => {
+    const result = await connection.query(
+      `SELECT id, game_id, profile_id, rules_version, status, state_json, created_at, updated_at
+       FROM game_saves
+       WHERE ${profileId === null ? "profile_id IS NULL" : "profile_id = ?"}
+       ORDER BY updated_at DESC`,
+      profileId === null ? [] : [profileId],
+    );
+    return rowsFrom(result).map((candidate) => {
+      const parsed = parseMetadata({
+        id: (candidate as LocalGameRow).id,
+        gameId: (candidate as LocalGameRow).game_id,
+        profileId: (candidate as LocalGameRow).profile_id,
+        rulesVersion: (candidate as LocalGameRow).rules_version,
+        status: (candidate as LocalGameRow).status,
+        state: null,
+        createdAt: (candidate as LocalGameRow).created_at,
+        updatedAt: (candidate as LocalGameRow).updated_at,
+      });
+      const { state: _state, ...summary } = parsed;
+      return summary;
+    });
   });
 }

@@ -1,4 +1,4 @@
-export type GameAvailability = "available" | "development" | "planned";
+export type GameAvailability = "available" | "playable-preview" | "foundation" | "planned";
 
 export type GameRoute = {
   /** Player-facing entry point. Omitted until a game has a usable local screen. */
@@ -34,7 +34,7 @@ export const GAME_REGISTRY = [
     name: "Investment Tinesty",
     description: "Found dynasties, invest strategically, and build the most valuable empire.",
     symbol: "ID",
-    availability: "development",
+    availability: "playable-preview",
     route: {
       href: "/games/investment-dynasty",
       compatibilityPrefix: "/games/investment-dynasty",
@@ -45,7 +45,7 @@ export const GAME_REGISTRY = [
     name: "Busted",
     description: "Reveal number tiles, build scoring combinations, and bank before you bust.",
     symbol: "B",
-    availability: "development",
+    availability: "playable-preview",
     route: {
       href: "/games/high-roller",
       compatibilityPrefix: "/games/high-roller",
@@ -56,7 +56,7 @@ export const GAME_REGISTRY = [
     name: "Transport Tinesty",
     description: "Build transportation routes, connect towns, and grow a thriving network.",
     symbol: "TT",
-    availability: "development",
+    availability: "foundation",
     route: {
       href: "/games/transport-tinesty",
       compatibilityPrefix: "/games/transport-tinesty",
@@ -67,7 +67,7 @@ export const GAME_REGISTRY = [
     name: "Run Down",
     description: "Outplay your opponents in a tactical shedding-card game.",
     symbol: "RD",
-    availability: "development",
+    availability: "playable-preview",
     route: { href: "/games/run-down", compatibilityPrefix: "/games/run-down" },
   },
   {
@@ -75,7 +75,7 @@ export const GAME_REGISTRY = [
     name: "Frustration",
     description: "Complete escalating sets and runs while keeping the lowest score.",
     symbol: "F",
-    availability: "development",
+    availability: "playable-preview",
     route: { href: "/games/frustration", compatibilityPrefix: "/games/frustration" },
   },
 ] as const satisfies readonly GameRegistryEntry[];

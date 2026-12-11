@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   parseBrowserGameSaves,
   readBrowserGameSave,
+  summarizeBrowserGameSaves,
   writeBrowserGameSave,
   type LocalGameSave,
 } from "./localGameRepository.ts";
@@ -58,4 +59,14 @@ test("state validation failures propagate without rewriting the stored bytes", (
   const before = storage.value();
   assert.throws(() => readBrowserGameSave(storage, save.id, () => { throw new Error("bad game state"); }), /bad game state/);
   assert.equal(storage.value(), before);
+});
+
+test("save summaries are profile-scoped, newest-first, and do not expose state", () => {
+  const guest = { ...save, id: "frustration:guest", gameId: "frustration", profileId: null, updatedAt: "2026-12-11T10:08:00.000Z" };
+  const other = { ...save, id: "busted:player-2", gameId: "high-roller", profileId: "player-2", updatedAt: "2026-12-11T10:09:00.000Z" };
+  const storage = memoryStorage(JSON.stringify([save, guest, other]));
+  const player = summarizeBrowserGameSaves(storage, "player-1");
+  assert.deepEqual(player.map(({ gameId }) => gameId), ["run-down"]);
+  assert.equal("state" in player[0]!, false);
+  assert.deepEqual(summarizeBrowserGameSaves(storage, null).map(({ gameId }) => gameId), ["frustration"]);
 });
