@@ -8,10 +8,12 @@ import {
   chooseHighRollerCarry,
   createHighRollerGame,
   currentHighRollerPlayer,
+  finishHighRollerBust,
   HIGH_ROLLER_ANIMAL_NAMES,
   HIGH_ROLLER_RULES,
   keepHighRollerTiles,
   revealAllHighRollerTiles,
+  revealHighRollerTile,
   scoreHighRollerSelection,
   toggleHighRollerTile,
   validateHighRollerGameState,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/highRoller";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 
 const PLAYER_ANIMAL_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
@@ -194,11 +197,11 @@ export function HighRollerGame() {
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
             <h2 className="text-lg font-bold text-zinc-100">Create a game</h2>
             <fieldset className="mt-4"><legend className="text-sm font-semibold text-zinc-300">Play mode</legend><div className="mt-2 grid grid-cols-2 gap-2">{(["offline", "online"] as const).map((choice) => <button key={choice} type="button" onClick={() => setMode(choice)} className={`rounded-xl px-3 py-3 text-sm font-bold capitalize ring-1 ${mode === choice ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{choice}</button>)}</div></fieldset>
-            <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: 7 }, (_, index) => index + 2).map((count) => <button key={count} type="button" onClick={() => { setPlayerCount(count); setHumanPlayerCount((current) => Math.min(current, count)); }} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${playerCount === count ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
             {mode === "offline" && <>
-              <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Human players</legend><p className="mt-1 text-xs leading-5 text-zinc-500">Remaining seats are computer players.</p><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: playerCount }, (_, index) => index + 1).map((count) => <button key={count} type="button" onClick={() => setHumanPlayerCount(count)} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${humanPlayerCount === count ? "bg-fuchsia-500 text-white ring-fuchsia-300" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
+              <div className="mt-5"><LocalSeatSetup totalOptions={[2, 3, 4, 5, 6, 7, 8]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanPlayerCount} /></div>
               <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Player animal names</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{Array.from({ length: humanPlayerCount }, (_, index) => <label key={index} className="text-xs font-semibold text-zinc-400">Player {index + 1}<select value={humanPlayerNames[index]} onChange={(event) => { const name = event.target.value; setHumanPlayerNames((current) => current.map((value, nameIndex) => nameIndex === index ? name : value)); if (index === 0) window.localStorage.setItem(PLAYER_ANIMAL_KEY, name); }} className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm font-bold text-zinc-100">{HIGH_ROLLER_ANIMAL_NAMES.map((animal) => <option key={animal} value={animal} disabled={humanPlayerNames.some((name, nameIndex) => nameIndex !== index && nameIndex < humanPlayerCount && name === animal)}>{animal}</option>)}</select></label>)}</div></fieldset>
             </>}
+            {mode === "online" && <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: 7 }, (_, index) => index + 2).map((count) => <button key={count} type="button" onClick={() => setPlayerCount(count)} aria-pressed={playerCount === count} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${playerCount === count ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>}
             <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Game length</legend><div className="mt-2 grid grid-cols-3 gap-2">{(Object.keys(HIGH_ROLLER_RULES.targets) as HighRollerLength[]).map((choice) => <button key={choice} type="button" onClick={() => setLength(choice)} className={`rounded-xl px-2 py-3 text-xs font-bold capitalize ring-1 ${length === choice ? "bg-amber-400 text-zinc-950 ring-amber-200" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{choice}<span className="mt-0.5 block font-normal">{HIGH_ROLLER_RULES.targets[choice]}</span></button>)}</div></fieldset>
             <button type="button" onClick={createGame} className="mt-5 w-full rounded-xl bg-violet-600 px-4 py-3 font-bold text-white shadow-lg hover:bg-violet-500">{mode === "offline" ? "Create offline game" : "Preview online setup"}</button>
             {mode === "offline" && !saveReady && <p className="mt-3 text-center text-xs text-zinc-500">Checking for a saved game…</p>}

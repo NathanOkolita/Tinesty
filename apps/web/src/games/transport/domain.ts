@@ -153,28 +153,32 @@ export function multiplyTransportCents(cents: number, numerator: number, denomin
   return result;
 }
 
-export function validateTransportMap(value: TransportMap): TransportMap {
-  const density = TRANSPORT_DENSITY_CONFIG[value.density];
-  if (!value.id || !value.version || !value.name
-    || value.width !== TRANSPORT_RULES.boardWidth || value.height !== TRANSPORT_RULES.boardHeight
-    || !density || value.terrain.length !== value.width * value.height
-    || value.terrain.some((terrain) => terrain !== "land" && terrain !== "water")
-    || value.towns.length !== density.townCount) {
+export function validateTransportMap(value: unknown): TransportMap {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Transport map metadata is invalid");
+  const candidate = value as Partial<TransportMap>;
+  const density = TRANSPORT_DENSITY_CONFIG[candidate.density as TransportDensity];
+  if (!candidate.id || !candidate.version || !candidate.name
+    || !Array.isArray(candidate.terrain) || !Array.isArray(candidate.towns)
+    || candidate.width !== TRANSPORT_RULES.boardWidth || candidate.height !== TRANSPORT_RULES.boardHeight
+    || !density || candidate.terrain.length !== candidate.width * candidate.height
+    || candidate.terrain.some((terrain) => terrain !== "land" && terrain !== "water")
+    || candidate.towns.length !== density.townCount) {
     throw new Error("Transport map metadata is invalid");
   }
+  const map = candidate as TransportMap;
   const ids = new Set<string>();
   const names = new Set<string>();
   const positions = new Set<string>();
-  for (const town of value.towns) {
+  for (const town of map.towns) {
     const position = `${town.x},${town.y}`;
     if (!town.id || ids.has(town.id) || !town.name || names.has(town.name) || positions.has(position)
-      || !Number.isInteger(town.x) || town.x < 0 || town.x >= value.width
-      || !Number.isInteger(town.y) || town.y < 0 || town.y >= value.height
+      || !Number.isInteger(town.x) || town.x < 0 || town.x >= map.width
+      || !Number.isInteger(town.y) || town.y < 0 || town.y >= map.height
       || typeof town.portEligible !== "boolean"
-      || value.terrain[town.y * value.width + town.x] !== "land") {
+      || map.terrain[town.y * map.width + town.x] !== "land") {
       throw new Error("Transport map contains an invalid town");
     }
-    if (value.towns.some((other) => other.id !== town.id
+    if (map.towns.some((other) => other.id !== town.id
       && Math.abs(other.x - town.x) + Math.abs(other.y - town.y) === 1)) {
       throw new Error("Transport map towns cannot be orthogonally adjacent");
     }
@@ -182,7 +186,7 @@ export function validateTransportMap(value: TransportMap): TransportMap {
     names.add(town.name);
     positions.add(position);
   }
-  return value;
+  return map;
 }
 
 function nextRandom(state: number): number {
@@ -266,4 +270,84 @@ export function selectTransportStartingVillage(
     currentTurnIndex: 0,
     events: [...state.events, { type: "starting-village-selected", playerId, townId }],
   };
+}
+
+/** Strict boundary for future shared-session persistence and cross-engine fixtures. */
+export function validateTransportSetupState(value: unknown): TransportSetupState {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Transport setup state is invalid");
+  const state = value as Partial<TransportSetupState>;
+  const config = validateTransportMatchConfig(state.config);
+  const map = validateTransportMap(state.map);
+  if (state.rulesVersion !== TRANSPORT_RULES.version
+    || (state.status !== "selecting-villages" && state.status !== "playing")
+    || map.density !== config.density
+    || !Number.isInteger(state.randomState) || Number(state.randomState) < 0 || Number(state.randomState) > 0xffff_ffff
+    || !Number.isInteger(state.tileBankCount) || Number(state.tileBankCount) < 0
+    || !Array.isArray(state.players) || state.players.length !== config.playerCount
+    || !Array.isArray(state.selectionOrder) || !Array.isArray(state.turnOrder)
+    || !Number.isInteger(state.selectionIndex) || !Number.isInteger(state.roundNumber)
+    || !Number.isInteger(state.currentTurnIndex) || !Array.isArray(state.events)) {
+    throw new Error("Transport setup state is invalid");
+  }
+  const townIds = new Set(map.towns.map(({ id }) => id));
+  const players = state.players.map((player) => {
+    if (!player || typeof player !== "object" || Array.isArray(player)) throw new Error("Transport setup contains an invalid player");
+    const candidate = player as TransportSetupPlayer;
+    const materialTotal = candidate.materials && Number.isInteger(candidate.materials.wood)
+      && Number.isInteger(candidate.materials.stone) && Number.isInteger(candidate.materials.iron)
+      ? candidate.materials.wood + candidate.materials.stone + candidate.materials.iron
+      : -1;
+    if (!candidate.id || !candidate.name || (candidate.kind !== "human" && candidate.kind !== "computer")
+      || !(candidate.startingVillageId === null || townIds.has(candidate.startingVillageId))
+      || !Number.isSafeInteger(candidate.cashCents)
+      || !Number.isInteger(candidate.routeTiles) || candidate.routeTiles < 0
+      || materialTotal < 0 || !Number.isInteger(candidate.materialStorage) || candidate.materialStorage < materialTotal
+      || !Number.isInteger(candidate.distributionCentersRemaining)
+      || candidate.distributionCentersRemaining < 0
+      || candidate.distributionCentersRemaining > TRANSPORT_RULES.distributionCenterAllowances) {
+      throw new Error("Transport setup contains an invalid player");
+    }
+    return candidate;
+  });
+  const playerIds = players.map(({ id }) => id);
+  if (new Set(playerIds).size !== players.length
+    || state.selectionOrder.length !== players.length
+    || new Set(state.selectionOrder).size !== players.length
+    || !state.selectionOrder.every((id) => playerIds.includes(id))) {
+    throw new Error("Transport setup contains an invalid player order");
+  }
+  const selectedVillageIds = players.flatMap(({ startingVillageId }) => startingVillageId ? [startingVillageId] : []);
+  if (new Set(selectedVillageIds).size !== selectedVillageIds.length
+    || state.selectionIndex !== selectedVillageIds.length
+    || state.selectionIndex < 0 || state.selectionIndex > players.length) {
+    throw new Error("Transport setup contains invalid starting villages");
+  }
+  const events = state.events.map((event, index) => {
+    if (!event || event.type !== "starting-village-selected"
+      || event.playerId !== state.selectionOrder![index]
+      || !townIds.has(event.townId)
+      || players.find(({ id }) => id === event.playerId)?.startingVillageId !== event.townId) {
+      throw new Error("Transport setup contains invalid events");
+    }
+    return event;
+  });
+  if (events.length !== state.selectionIndex) throw new Error("Transport setup contains invalid events");
+  if (state.status === "selecting-villages") {
+    if (state.selectionIndex >= players.length || state.turnOrder.length !== 0
+      || state.roundNumber !== 0 || state.currentTurnIndex !== 0) {
+      throw new Error("Transport setup selection phase is inconsistent");
+    }
+  } else if (state.selectionIndex !== players.length
+    || state.roundNumber! < 1
+    || state.currentTurnIndex! < 0 || state.currentTurnIndex! >= players.length
+    || JSON.stringify(state.turnOrder) !== JSON.stringify([...state.selectionOrder].reverse())) {
+    throw new Error("Transport setup playing phase is inconsistent");
+  }
+  return {
+    ...state,
+    config,
+    map,
+    players,
+    events,
+  } as TransportSetupState;
 }

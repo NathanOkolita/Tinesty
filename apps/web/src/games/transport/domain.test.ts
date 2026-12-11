@@ -11,6 +11,7 @@ import {
   TRANSPORT_RULES,
   validateTransportMap,
   validateTransportMatchConfig,
+  validateTransportSetupState,
   type TransportMap,
 } from "./domain.ts";
 
@@ -93,4 +94,22 @@ test("starting villages are unique and gameplay order reverses selection order",
   assert.deepEqual(state.turnOrder, selectionOrder.reverse());
   assert.equal(state.roundNumber, 1);
   assert.equal(state.events.length, 3);
+  assert.deepEqual(validateTransportSetupState(JSON.parse(JSON.stringify(state))), state);
+});
+
+test("strict setup validation rejects corrupt identity, inventory, phase, and event state", () => {
+  const config = createTransportMatchConfig({ playerCount: 2, preset: "merchant", victory: "wealth", density: "sparse" });
+  let state = createTransportSetup(config, sparseFixture(), [
+    { id: "fox", name: "Fox", kind: "human" },
+    { id: "owl", name: "Owl", kind: "human" },
+  ], 77);
+  state = selectTransportStartingVillage(state, state.selectionOrder[0]!, "town-1");
+  assert.deepEqual(validateTransportSetupState(JSON.parse(JSON.stringify(state))), state);
+  assert.throws(() => validateTransportSetupState({ ...state, selectionOrder: ["fox", "fox"] }), /player order/);
+  assert.throws(() => validateTransportSetupState({
+    ...state,
+    players: state.players.map((player, index) => index === 0 ? { ...player, routeTiles: -1 } : player),
+  }), /invalid player/);
+  assert.throws(() => validateTransportSetupState({ ...state, turnOrder: ["fox", "owl"] }), /selection phase/);
+  assert.throws(() => validateTransportSetupState({ ...state, events: [] }), /invalid events/);
 });

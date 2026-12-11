@@ -34,6 +34,7 @@ import {
 import { TinestyGameName } from "@/components/TinestyGameName";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
+import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
 const GUIDED_PROMPTS_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedPrompts;
@@ -754,33 +755,9 @@ export function InvestmentDynastySetupScreen() {
                 </div>
               </fieldset>
 
-              <fieldset className="mt-5">
-                <legend className="text-sm font-semibold text-zinc-300">Players</legend>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {[2, 3, 4].map((count) => (
-                    <button key={count} type="button" onClick={() => {
-                      setPlayerCount(count);
-                      setHumanPlayerCount((current) => Math.min(current, count));
-                    }} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${playerCount === count ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>
-                      {count}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
               {mode === "offline" && (
                 <>
-                  <fieldset className="mt-5">
-                    <legend className="text-sm font-semibold text-zinc-300">Human players</legend>
-                    <p className="mt-1 text-xs leading-5 text-zinc-500">Choose how many people will pass this device around. Remaining seats are computers.</p>
-                    <div className="mt-2 grid grid-cols-4 gap-2">
-                      {Array.from({ length: playerCount }, (_, index) => index + 1).map((count) => (
-                        <button key={count} type="button" onClick={() => setHumanPlayerCount(count)} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${humanPlayerCount === count ? "bg-amber-500 text-zinc-950 ring-amber-300" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>
-                          {count}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
+                  <div className="mt-5"><LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanPlayerCount} computerDescription="Choose how many people will pass this device around. Remaining seats are computers." /></div>
 
                   <fieldset className="mt-5">
                     <legend className="text-sm font-semibold text-zinc-300">Player animal names</legend>
@@ -817,6 +794,8 @@ export function InvestmentDynastySetupScreen() {
                   </fieldset>
                 </>
               )}
+
+              {mode === "online" && <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-3 gap-2">{[2, 3, 4].map((count) => <button key={count} type="button" onClick={() => setPlayerCount(count)} aria-pressed={playerCount === count} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${playerCount === count ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>}
 
               <label className="mt-5 block text-sm font-semibold text-zinc-300">
                 Starting capital

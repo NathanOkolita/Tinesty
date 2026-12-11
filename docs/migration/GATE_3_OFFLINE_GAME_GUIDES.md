@@ -48,3 +48,10 @@ resource, or deployment changed.
 Add each remaining game's guide only with its locally integrated gameplay
 checkpoint. A later acceptance pass should compare every player-facing guide
 against its final versioned rules before release.
+
+## Subsequent integration
+
+Run Down and Frustration were added to the searchable guide inventory after
+their deterministic local engines and playable routes passed their respective
+Gate 3 checkpoints. Transport Tinesty remains deferred because its setup-only
+foundation is not yet a playable match.
