@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import {
@@ -17,6 +17,7 @@ import {
   FRUSTRATION_STAGES,
   isFrustrationWild,
   placeFrustrationExtraMeld,
+  playFrustrationComputerTurn,
   skipFrustrationInitialPlacement,
   startNextFrustrationRound,
   validateFrustrationGameState,
@@ -79,6 +80,7 @@ function WildControls({
 
 export function FrustrationGame() {
   const [playerCount, setPlayerCount] = useState(2);
+  const [humanPlayerCount, setHumanPlayerCount] = useState(1);
   const [teamMode, setTeamMode] = useState(false);
   const [names, setNames] = useState<string[]>([...PLAYER_NAMES]);
   const [game, setGame] = useState<FrustrationGameState | null>(null);
@@ -103,7 +105,7 @@ export function FrustrationGame() {
   });
 
   const activePlayer = game?.status === "playing" ? currentFrustrationPlayer(game) : null;
-  const handoffRequired = Boolean(game && activePlayer && readyTurn !== game.turnNumber);
+  const handoffRequired = Boolean(game && activePlayer?.kind === "human" && readyTurn !== game.turnNumber);
   const selectedTiles = useMemo(() => activePlayer?.hand.filter(({ id }) => selected.includes(id)) ?? [], [activePlayer, selected]);
 
   const resetDraft = () => {
@@ -121,11 +123,33 @@ export function FrustrationGame() {
     setReadyTurn(0);
     setGame(createFrustrationGame({
       playerCount,
-      humanPlayerCount: playerCount,
-      humanPlayerNames: [localPlayer.displayName, ...names.slice(1, playerCount)],
+      humanPlayerCount,
+      humanPlayerNames: [localPlayer.displayName, ...names.slice(1, humanPlayerCount)],
       teamMode,
     }));
   };
+
+  useEffect(() => {
+    if (!game || game.status !== "playing") return;
+    const player = currentFrustrationPlayer(game);
+    if (player.kind !== "computer") return;
+    const timer = window.setTimeout(() => {
+      try {
+        const next = playFrustrationComputerTurn(game);
+        setGame(next);
+        setGroups([]);
+        setSelected([]);
+        setWilds({});
+        setActiveGroup(0);
+        setTarget("new-set");
+        setActionError(null);
+        setReadyTurn(0);
+      } catch (error) {
+        setActionError(error instanceof Error ? error.message : "The computer turn could not be completed.");
+      }
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [game]);
 
   const apply = (action: () => FrustrationGameState) => {
     try {
@@ -148,15 +172,18 @@ export function FrustrationGame() {
       {!saveReady && <p className="mb-4 rounded-xl bg-zinc-950 p-3 text-sm text-zinc-400">Checking for a saved game…</p>}
       {saveReady && saveError && <p role="alert" className="mb-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
       {saveReady && savedGame && !saveError && <button type="button" onClick={() => { resetDraft(); setReadyTurn(0); setGame(savedGame); }} className="mb-5 w-full rounded-xl bg-cyan-700 px-4 py-3 font-black text-white">{savedGame.status === "game-finished" ? "View last result" : `Resume round ${savedGame.roundNumber}, turn ${savedGame.turnNumber}`}</button>}
-      <fieldset><legend className="text-sm font-bold text-zinc-300">Pass-around players</legend><div className="mt-2 grid grid-cols-3 gap-2">{[2, 3, 4].map((count) => <button key={count} type="button" onClick={() => { setPlayerCount(count); if (count !== 4) setTeamMode(false); }} aria-pressed={playerCount === count} className={`rounded-xl px-3 py-3 font-black ${playerCount === count ? "bg-violet-600 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
+      <fieldset><legend className="text-sm font-bold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-3 gap-2">{[2, 3, 4].map((count) => <button key={count} type="button" onClick={() => { setPlayerCount(count); setHumanPlayerCount((current) => Math.min(current, count)); if (count !== 4) setTeamMode(false); }} aria-pressed={playerCount === count} className={`rounded-xl px-3 py-3 font-black ${playerCount === count ? "bg-violet-600 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
+      <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Human players</legend><p className="mt-1 text-xs text-zinc-500">Remaining seats use deterministic computer opponents.</p><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: playerCount }, (_, index) => index + 1).map((count) => <button key={count} type="button" onClick={() => setHumanPlayerCount(count)} aria-pressed={humanPlayerCount === count} className={`rounded-xl px-3 py-3 font-black ${humanPlayerCount === count ? "bg-cyan-700 text-white" : "bg-zinc-950 text-zinc-400 ring-1 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>
       {playerCount === 4 && <label className="mt-4 flex items-center justify-between rounded-xl bg-zinc-950 p-3 text-sm font-bold text-zinc-300"><span>Opposite-seat teams</span><input type="checkbox" checked={teamMode} onChange={(event) => setTeamMode(event.target.checked)} className="size-5 accent-violet-500" /></label>}
-      <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Player names</legend><div className="mt-2 grid grid-cols-2 gap-2">{Array.from({ length: playerCount }, (_, index) => <label key={index} className="text-xs text-zinc-400">Seat {index + 1}<select value={index === 0 ? PLAYER_NAMES[0] : names[index]} disabled={index === 0} onChange={(event) => setNames((current) => current.map((name, item) => item === index ? event.target.value : name))} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{index === 0 && <option>{localPlayer.displayName}</option>}{PLAYER_NAMES.map((name) => <option key={name}>{name}</option>)}</select></label>)}</div></fieldset>
+      <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Human player names</legend><div className="mt-2 grid grid-cols-2 gap-2">{Array.from({ length: humanPlayerCount }, (_, index) => <label key={index} className="text-xs text-zinc-400">Seat {index + 1}<select value={index === 0 ? localPlayer.displayName : names[index]} disabled={index === 0} onChange={(event) => setNames((current) => current.map((name, item) => item === index ? event.target.value : name))} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{index === 0 ? <option>{localPlayer.displayName}</option> : PLAYER_NAMES.map((name) => <option key={name}>{name}</option>)}</select></label>)}</div></fieldset>
       <button type="button" onClick={start} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Start local game</button>
     </section>
     <CollapsiblePanel title="Rules and how to play" className="mt-4"><RulesReference /></CollapsiblePanel>
   </main>;
 
   if (game.status !== "playing") return <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="rounded-3xl bg-gradient-to-br from-fuchsia-900/70 to-violet-950 p-6 text-center ring-1 ring-fuchsia-500"><p className="text-xs font-bold uppercase tracking-[0.2em] text-fuchsia-200">{game.status === "game-finished" ? "Game over" : `Round ${game.roundNumber} complete`}</p><h1 className="mt-2 text-3xl font-black text-white">{game.message}</h1><div className="mt-5 space-y-2">{[...game.players].sort((a, b) => a.score - b.score).map((player) => <div key={player.id} className="flex justify-between rounded-xl bg-zinc-950/55 px-4 py-3 text-sm"><span className="font-bold text-white">{player.name} · Stage {player.stage}</span><span className="text-zinc-300">{player.score} points</span></div>)}</div>{game.status === "round-finished" && <button type="button" onClick={() => { resetDraft(); setReadyTurn(0); setGame(startNextFrustrationRound(game)); }} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Deal next round</button>}<button type="button" onClick={() => setGame(null)} className="mt-3 w-full rounded-xl bg-zinc-900 px-4 py-3 font-bold text-zinc-300">Game setup</button></section></main>;
+
+  if (activePlayer?.kind === "computer") return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="w-full rounded-3xl bg-zinc-900 p-7 text-center ring-1 ring-fuchsia-700"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Round {game.roundNumber} · Turn {game.turnNumber}</p><h1 className="mt-2 text-3xl font-black text-white">{activePlayer.name} is playing</h1><p className="mt-2 text-sm text-zinc-400">The private hand stays hidden while the computer completes a legal turn.</p>{actionError && <p role="alert" className="mt-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200">{actionError}</p>}</section></main>;
 
   if (handoffRequired && activePlayer) return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="w-full rounded-3xl bg-zinc-900 p-7 text-center ring-1 ring-zinc-700"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Round {game.roundNumber} · Turn {game.turnNumber}</p><h1 className="mt-2 text-3xl font-black text-white">Pass to {activePlayer.name}</h1><p className="mt-2 text-sm text-zinc-400">Only this player should see the private hand.</p><button type="button" onClick={() => { resetDraft(); setReadyTurn(game.turnNumber); }} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">I&apos;m {activePlayer.name}</button></section></main>;
 

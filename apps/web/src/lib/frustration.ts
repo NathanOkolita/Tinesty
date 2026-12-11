@@ -243,6 +243,138 @@ export function validateFrustrationInitialStage(
   return normalized;
 }
 
+type FrustrationCandidateMeld = FrustrationMeldInput & { wildCount: number };
+
+function combinations<T>(values: readonly T[], size: number): T[][] {
+  if (size === 0) return [[]];
+  if (values.length < size) return [];
+  const results: T[][] = [];
+  for (let index = 0; index <= values.length - size; index += 1) {
+    for (const suffix of combinations(values.slice(index + 1), size - 1)) {
+      results.push([values[index]!, ...suffix]);
+    }
+  }
+  return results;
+}
+
+function candidateSetMelds(
+  hand: readonly FrustrationTile[],
+  stage: number,
+  minimum: number,
+): FrustrationCandidateMeld[] {
+  const wilds = hand.filter((tile) => isFrustrationWild(tile, stage));
+  const naturals = hand.filter((tile) => !isFrustrationWild(tile, stage));
+  const ranks = [...new Set(naturals.map(({ rank }) => rank))];
+  return ranks.flatMap((rank) => {
+    const matching = naturals.filter((tile) => tile.rank === rank);
+    return combinations([...matching, ...wilds], minimum)
+      .filter((tiles) => tiles.some((tile) => !isFrustrationWild(tile, stage)))
+      .map((tiles): FrustrationCandidateMeld => {
+        const anchor = tiles.find((tile) => !isFrustrationWild(tile, stage))!;
+        const wildAssignments = Object.fromEntries(tiles
+          .filter((tile) => isFrustrationWild(tile, stage))
+          .map((tile) => [tile.id, {
+            rank: anchor.rank as FrustrationNaturalRank,
+            color: anchor.color ?? "violet",
+          }]));
+        return {
+          kind: "set",
+          tileIds: tiles.map(({ id }) => id),
+          wildAssignments,
+          wildCount: Object.keys(wildAssignments).length,
+        };
+      }).slice(0, 512);
+  });
+}
+
+function candidateRunMelds(
+  hand: readonly FrustrationTile[],
+  stage: number,
+  minimum: number,
+): FrustrationCandidateMeld[] {
+  if (stage === 1) return [];
+  const rankEntries = Object.entries(RUN_STRENGTH) as [FrustrationNaturalRank, number][];
+  const wilds = hand.filter((tile) => isFrustrationWild(tile, stage));
+  const results: FrustrationCandidateMeld[] = [];
+  for (const color of FRUSTRATION_COLORS) {
+    for (let start = 2; start <= 14 - minimum; start += 1) {
+      const sequence = rankEntries.filter(([, strength]) => strength >= start && strength < start + minimum);
+      const choose = (
+        index: number,
+        used: Set<string>,
+        tiles: FrustrationTile[],
+        assignments: Record<string, FrustrationWildAssignment>,
+      ) => {
+        if (results.length >= 512) return;
+        if (index === sequence.length) {
+          results.push({
+            kind: "run",
+            tileIds: tiles.map(({ id }) => id),
+            wildAssignments: assignments,
+            wildCount: Object.keys(assignments).length,
+          });
+          return;
+        }
+        const [rank] = sequence[index]!;
+        const options = [
+          ...hand.filter((tile) => tile.color === color && tile.rank === rank),
+          ...wilds,
+        ].filter(({ id }) => !used.has(id));
+        for (const tile of options) {
+          if (results.length >= 512) break;
+          const nextAssignments = isFrustrationWild(tile, stage)
+            ? { ...assignments, [tile.id]: { rank, color } }
+            : assignments;
+          choose(index + 1, new Set([...used, tile.id]), [...tiles, tile], nextAssignments);
+        }
+      };
+      choose(0, new Set(), [], {});
+    }
+  }
+  return results;
+}
+
+function candidateRequirementMelds(
+  hand: readonly FrustrationTile[],
+  stage: number,
+  requirement: FrustrationStageRequirement,
+): FrustrationCandidateMeld[] {
+  const candidates = requirement.kind === "set"
+    ? candidateSetMelds(hand, stage, requirement.minimum)
+    : candidateRunMelds(hand, stage, requirement.minimum);
+  return candidates.sort((left, right) => left.wildCount - right.wildCount
+    || left.tileIds.join("|").localeCompare(right.tileIds.join("|")));
+}
+
+/** Deterministic stage search shared by computer policy and future hint presentation. */
+export function findFrustrationInitialStage(
+  hand: readonly FrustrationTile[],
+  stage: number,
+): FrustrationMeldInput[] | null {
+  const requirements = FRUSTRATION_STAGES[stage];
+  if (!requirements) return null;
+  const search = (remaining: readonly FrustrationTile[], index: number): FrustrationMeldInput[] | null => {
+    if (index === requirements.length) return [];
+    for (const candidate of candidateRequirementMelds(remaining, stage, requirements[index]!)) {
+      const used = new Set(candidate.tileIds);
+      const suffix = search(remaining.filter(({ id }) => !used.has(id)), index + 1);
+      if (suffix) {
+        const input: FrustrationMeldInput = {
+          kind: candidate.kind,
+          tileIds: candidate.tileIds,
+          wildAssignments: candidate.wildAssignments,
+        };
+        return [input, ...suffix];
+      }
+    }
+    return null;
+  };
+  const result = search(hand, 0);
+  if (!result) return null;
+  validateFrustrationInitialStage(hand, stage, result);
+  return result;
+}
+
 function currentPlayer(state: FrustrationGameState): FrustrationPlayer {
   return state.players.find(({ id }) => id === state.turnOrder[state.currentTurnIndex])!;
 }
@@ -605,6 +737,113 @@ export function startNextFrustrationRound(
     message,
     events: [{ turn: 1, message }],
   };
+}
+
+function computerExtensionAssignments(
+  player: FrustrationPlayer,
+  meld: FrustrationMeld,
+  tile: FrustrationTile,
+): Readonly<Record<string, FrustrationWildAssignment>>[] {
+  if (!isFrustrationWild(tile, player.stage)) return [{}];
+  if (meld.kind === "set") {
+    const rank = meld.tiles[0]!.representedRank;
+    if (!(rank in RUN_STRENGTH)) return [];
+    return [{ [tile.id]: { rank: rank as FrustrationNaturalRank, color: tile.color ?? "violet" } }];
+  }
+  const color = meld.tiles[0]!.representedColor;
+  if (!color) return [];
+  const strengths = meld.tiles.map(({ representedRank }) => RUN_STRENGTH[representedRank as FrustrationNaturalRank]);
+  const candidates = [Math.min(...strengths) - 1, Math.max(...strengths) + 1]
+    .filter((strength) => strength >= 2 && strength <= 13);
+  return candidates.map((strength) => {
+    const rank = (Object.entries(RUN_STRENGTH) as [FrustrationNaturalRank, number][])
+      .find(([, value]) => value === strength)![0];
+    return { [tile.id]: { rank, color } };
+  });
+}
+
+function tryComputerTablePlay(state: FrustrationGameState, playerId: string): FrustrationGameState | null {
+  const player = currentPlayer(state);
+  const orderedTiles = [...player.hand].sort((left, right) => tilePoints(right) - tilePoints(left) || left.id.localeCompare(right.id));
+  for (const meld of state.melds) {
+    for (const tile of orderedTiles) {
+      for (const assignments of computerExtensionAssignments(player, meld, tile)) {
+        try {
+          return extendFrustrationMeld(state, playerId, meld.id, [tile.id], assignments);
+        } catch {
+          // Try the next permanent wild assignment or table destination.
+        }
+      }
+    }
+  }
+  for (const kind of ["set", "run"] as const) {
+    const candidate = candidateRequirementMelds(player.hand, player.stage, { kind, minimum: 3 })[0];
+    if (!candidate) continue;
+    try {
+      return placeFrustrationExtraMeld(state, playerId, {
+        kind,
+        tileIds: candidate.tileIds,
+        wildAssignments: candidate.wildAssignments,
+      });
+    } catch {
+      // A candidate can be structurally possible but unavailable under the current table state.
+    }
+  }
+  return null;
+}
+
+function computerPrefersDiscard(state: FrustrationGameState, player: FrustrationPlayer): boolean {
+  const top = state.discardPile.at(-1);
+  if (!top) return false;
+  if (!player.qualifiedThisRound) {
+    return findFrustrationInitialStage([...player.hand, top], player.stage) !== null;
+  }
+  const preview = {
+    ...state,
+    players: state.players.map((candidate) => candidate.id === player.id
+      ? { ...candidate, hand: [...candidate.hand, top] }
+      : candidate),
+    phase: "play" as const,
+  };
+  return tryComputerTablePlay(preview, player.id) !== null;
+}
+
+/** Plays one complete deterministic computer turn; unresolved empty-stock stalemates remain explicit. */
+export function playFrustrationComputerTurn(
+  state: FrustrationGameState,
+  random: () => number = Math.random,
+): FrustrationGameState {
+  if (state.status !== "playing") return state;
+  const player = currentPlayer(state);
+  if (player.kind !== "computer") throw new Error("The current Frustration player is not a computer");
+  let next = state;
+  if (next.phase === "initial") {
+    const stage = findFrustrationInitialStage(player.hand, player.stage);
+    next = stage
+      ? commitFrustrationInitialStage(next, player.id, stage)
+      : skipFrustrationInitialPlacement(next, player.id);
+  }
+  if (next.phase === "draw") {
+    const source = computerPrefersDiscard(next, currentPlayer(next)) ? "discard" : "stock";
+    if (source === "stock" && next.stock.length === 0 && next.discardPile.length <= 1) {
+      throw new Error("Frustration cannot continue until the empty-stock stalemate rule is approved");
+    }
+    next = drawFrustrationTile(next, player.id, source, random);
+  }
+  for (let actions = 0; actions < 20 && next.status === "playing" && next.phase === "play"; actions += 1) {
+    const active = currentPlayer(next);
+    if (!active.qualifiedThisRound) break;
+    const played = tryComputerTablePlay(next, active.id);
+    if (!played) break;
+    next = played;
+  }
+  if (next.status !== "playing" || next.phase !== "play") return next;
+  const active = currentPlayer(next);
+  if (active.hand.length === 1) return endFrustrationTurnWithLastTile(next, active.id);
+  const discard = [...active.hand]
+    .sort((left, right) => tilePoints(right) - tilePoints(left) || right.id.localeCompare(left.id))[0];
+  if (!discard) throw new Error("Frustration computer has no tile to discard");
+  return discardFrustrationTile(next, active.id, discard.id);
 }
 
 export function frustrationTileConservation(state: FrustrationGameState): number {

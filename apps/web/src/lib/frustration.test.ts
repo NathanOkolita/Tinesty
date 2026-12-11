@@ -9,8 +9,11 @@ import {
   drawFrustrationTile,
   endFrustrationTurnWithLastTile,
   extendFrustrationMeld,
+  findFrustrationInitialStage,
+  FRUSTRATION_STAGES,
   frustrationTileConservation,
   placeFrustrationExtraMeld,
+  playFrustrationComputerTurn,
   recycleFrustrationStock,
   skipFrustrationInitialPlacement,
   startNextFrustrationRound,
@@ -119,6 +122,82 @@ test("the complete stage is matched simultaneously regardless of group order", (
   assert.throws(() => validateFrustrationInitialStage(hand, 2, [
     { kind: "set", tileIds: ["k1", "k2", "k3"] },
   ]), /complete stage/);
+});
+
+test("deterministic stage search finds a valid layout for every approved stage", () => {
+  const setRanks = ["3", "8", "Q"] as const;
+  const runColors = ["violet", "cyan", "amber"] as const;
+  for (let stage = 1; stage <= 9; stage += 1) {
+    const available = createFrustrationTiles();
+    const hand: FrustrationTile[] = [];
+    FRUSTRATION_STAGES[stage]!.forEach((requirement, index) => {
+      if (requirement.kind === "set") {
+        const rank = setRanks[index]!;
+        const matches = available.filter((candidate) => candidate.rank === rank).slice(0, requirement.minimum);
+        hand.push(...matches);
+        for (const match of matches) available.splice(available.findIndex(({ id }) => id === match.id), 1);
+      } else {
+        const color = runColors[index]!;
+        const start = index === 0 ? 2 : index === 1 ? 6 : 9;
+        const strengths = Array.from({ length: requirement.minimum }, (_, offset) => start + offset);
+        for (const strength of strengths) {
+          const rank = strength <= 9 ? String(strength) : strength === 10 ? "10" : strength === 11 ? "J" : strength === 12 ? "Q" : "K";
+          const matchIndex = available.findIndex((candidate) => candidate.color === color && candidate.rank === rank);
+          assert.notEqual(matchIndex, -1);
+          hand.push(available.splice(matchIndex, 1)[0]!);
+        }
+      }
+    });
+    const found = findFrustrationInitialStage(hand, stage);
+    assert.ok(found, `stage ${stage} should be discoverable`);
+    assert.equal(validateFrustrationInitialStage(hand, stage, found).length, FRUSTRATION_STAGES[stage]!.length);
+  }
+});
+
+test("computer policy completes a legal turn without losing physical tiles", () => {
+  const random = deterministicRandom();
+  const created = createFrustrationGame({ playerCount: 2, humanPlayerCount: 1 }, random);
+  const game = {
+    ...created,
+    players: created.players.map((player, index) => index === created.currentTurnIndex
+      ? { ...player, kind: "computer" as const }
+      : player),
+  };
+  const next = playFrustrationComputerTurn(game, random);
+  assert.equal(frustrationTileConservation(next), 108);
+  assert.equal(next.status === "round-finished" || next.turnNumber === game.turnNumber + 1, true);
+  assert.match(next.message, /discarded|retained|round/i);
+});
+
+test("seeded computer campaigns preserve valid state until completion or the explicit stalemate boundary", () => {
+  for (const playerCount of [2, 3, 4]) {
+    for (const initialSeed of [17, 91]) {
+      let seed = initialSeed;
+      const random = () => {
+        seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+        return seed / 2 ** 32;
+      };
+      let game = createFrustrationGame({ playerCount, humanPlayerCount: 1 }, random);
+      game = { ...game, players: game.players.map((player) => ({ ...player, kind: "computer" as const })) };
+      let actions = 0;
+      while (actions < 80 && game.status !== "game-finished") {
+        if (game.status === "round-finished") {
+          game = startNextFrustrationRound(game, random);
+          game = { ...game, players: game.players.map((player) => ({ ...player, kind: "computer" as const })) };
+        }
+        try {
+          game = playFrustrationComputerTurn(game, random);
+        } catch (error) {
+          assert.match(error instanceof Error ? error.message : "", /stalemate rule/);
+          break;
+        }
+        assert.equal(frustrationTileConservation(game), 108);
+        validateFrustrationGameState(JSON.parse(JSON.stringify(game)));
+        actions += 1;
+      }
+      assert.ok(actions > 0);
+    }
+  }
 });
 
 test("a turn permits optional pre-draw placement but always requires exactly one draw", () => {
