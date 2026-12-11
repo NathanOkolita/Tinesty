@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  ACTIVE_LOCAL_PROFILE_PREFERENCE,
+  applyCompatibilityImport,
+  COMPATIBILITY_IMPORT_SOURCE,
+  createCompatibilityImportPlan,
+} from "./compatibilityImport.ts";
+import { LOCAL_STORAGE_KEYS } from "./storageCompatibility.ts";
+
+function storageWith(values: Record<string, string>) {
+  return { getItem: (key: string) => values[key] ?? null };
+}
+
+const profileState = JSON.stringify({
+  version: 1,
+  activeProfileId: "player-1",
+  profiles: [{
+    id: "player-1",
+    displayName: "Player One",
+    createdAt: "2026-12-10T01:00:00.000Z",
+    updatedAt: "2026-12-10T01:00:00.000Z",
+  }],
+});
+
+test("compatibility import plans include only validated preferences and profiles", () => {
+  const plan = createCompatibilityImportPlan(storageWith({
+    [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+    [LOCAL_STORAGE_KEYS.soundEnabled]: "on",
+    [LOCAL_STORAGE_KEYS.soundVolume]: "0.25",
+    [LOCAL_STORAGE_KEYS.boardColor]: "#AABBCC",
+    [LOCAL_STORAGE_KEYS.investmentOfflineGame]: "legacy game must not move",
+    [LOCAL_STORAGE_KEYS.wordSlideStats]: "legacy stats must not move",
+  }));
+
+  assert.equal(plan.profiles.length, 1);
+  assert.equal(plan.activeProfileId, "player-1");
+  assert.deepEqual(plan.preferences, [
+    { key: LOCAL_STORAGE_KEYS.soundEnabled, value: true },
+    { key: LOCAL_STORAGE_KEYS.soundVolume, value: 0.25 },
+    { key: LOCAL_STORAGE_KEYS.boardColor, value: "#aabbcc" },
+  ]);
+  assert.equal(JSON.stringify(plan).includes("legacy game"), false);
+  assert.equal(JSON.stringify(plan).includes("legacy stats"), false);
+});
+
+test("invalid preferences and corrupt profiles block import without normalization", () => {
+  assert.throws(
+    () => createCompatibilityImportPlan(storageWith({
+      [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+      [LOCAL_STORAGE_KEYS.preferredPlayerAnimal]: "Not an approved animal",
+    })),
+    /invalid preference/,
+  );
+  assert.throws(
+    () => createCompatibilityImportPlan(storageWith({
+      [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+      [LOCAL_STORAGE_KEYS.soundVolume]: "loud",
+    })),
+    /invalid preference/,
+  );
+  assert.throws(
+    () => createCompatibilityImportPlan(storageWith({
+      [LOCAL_STORAGE_KEYS.localProfiles]: "{broken",
+    })),
+    /require recovery/,
+  );
+});
+
+test("compatibility import writes profiles, preferences, active profile, and marker atomically", async () => {
+  const plan = createCompatibilityImportPlan(storageWith({
+    [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+    [LOCAL_STORAGE_KEYS.musicEnabled]: "off",
+  }));
+  let tasks: Array<{ statement: string; values?: unknown[] }> = [];
+  const result = await applyCompatibilityImport({
+    query: async () => ({ values: [] }),
+    executeTransaction: async (next) => { tasks = next; },
+  }, plan, "2026-12-10T02:00:00.000Z");
+
+  assert.equal(result.status, "imported");
+  assert.equal(tasks.length, 4);
+  assert.equal(tasks.some(({ values }) => values?.includes(ACTIVE_LOCAL_PROFILE_PREFERENCE)), true);
+  assert.equal(tasks.some(({ values }) => values?.includes(COMPATIBILITY_IMPORT_SOURCE)), true);
+  assert.equal(tasks.some(({ values }) => values?.includes(LOCAL_STORAGE_KEYS.investmentOfflineGame)), false);
+});
+
+test("a completed marker with the same source signature skips all writes", async () => {
+  const plan = createCompatibilityImportPlan(storageWith({
+    [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+  }));
+  let executed = false;
+  const result = await applyCompatibilityImport({
+    query: async () => ({
+      values: [{ status: "completed", details_json: JSON.stringify({ signature: plan.signature }) }],
+    }),
+    executeTransaction: async () => { executed = true; },
+  }, plan, "2026-12-10T02:00:00.000Z");
+
+  assert.equal(result.status, "unchanged");
+  assert.equal(executed, false);
+});

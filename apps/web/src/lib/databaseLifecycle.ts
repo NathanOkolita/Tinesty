@@ -4,6 +4,10 @@ export type ManagedDatabaseConnection = {
   execute: (statements: string, transaction?: boolean) => Promise<unknown>;
   query: (statement: string, values?: unknown[]) => Promise<unknown>;
   run: (statement: string, values?: unknown[], transaction?: boolean) => Promise<unknown>;
+  executeTransaction: (
+    tasks: Array<{ statement: string; values?: unknown[] }>,
+    isSql92?: boolean,
+  ) => Promise<unknown>;
 };
 
 export type ManagedDatabaseFactory = {

@@ -57,6 +57,10 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   serialized and opened/closed around each operation rather than held open.
   Browser development does not open SQLite. The bundled SQLCipher dependency
   requires app-store encryption-declaration review before release.
+- Compatibility import is native-only and includes validated preferences and
+  local profiles in one transaction with a source-signature completion marker.
+  It never imports current-version games/statistics or deletes source values.
+  Browser storage remains authoritative until a separately verified cutover.
 - Native TypeScript and Go engines are independently implemented and compared
   with golden fixtures. The recovered Transport Go/WebAssembly proof is
   historical implementation evidence, not the approved target architecture.

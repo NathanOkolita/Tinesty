@@ -9,6 +9,7 @@ function fakeConnection(events: string[]): ManagedDatabaseConnection {
     execute: async () => ({}),
     query: async () => ({}),
     run: async () => ({}),
+    executeTransaction: async () => ({}),
   };
 }
 

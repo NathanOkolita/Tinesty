@@ -1,5 +1,6 @@
 import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
 import { getAiOpponentForSeat } from "./aiRoster.ts";
+import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
 
 export const INVESTMENT_DYNASTY_RULES = {
   version: "investment-dynasty-draft-18",
@@ -30,30 +31,7 @@ export type InvestmentDynastyPlayer = {
   shares: Record<string, number>;
 };
 
-export const INVESTMENT_DYNASTY_ANIMAL_NAMES = [
-  "Badger",
-  "Bear",
-  "Bison",
-  "Bobcat",
-  "Coyote",
-  "Deer",
-  "Eagle",
-  "Falcon",
-  "Fox",
-  "Hawk",
-  "Lynx",
-  "Moose",
-  "Otter",
-  "Owl",
-  "Panther",
-  "Rabbit",
-  "Raccoon",
-  "Raven",
-  "Seal",
-  "Tiger",
-  "Turtle",
-  "Wolf",
-] as const;
+export const INVESTMENT_DYNASTY_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
 
 export const INVESTMENT_DYNASTY_COLORS = [
   "violet",

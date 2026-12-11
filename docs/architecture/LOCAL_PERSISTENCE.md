@@ -51,10 +51,14 @@ eligible for compatibility import.
 ## Migration rules
 
 - Schema changes increment `user_version` and must be transactional and tested.
-- Compatibility import must validate preferences/profiles before marking its
-  source complete.
+- Compatibility import validates preferences/profiles before committing them
+  with its completion marker in one transaction. An unchanged source signature
+  is a no-op; eligible source changes are upserted on the next native launch.
 - Source browser-storage values remain untouched until a separately verified
   cutover and rollback procedure.
 - A failed import must remain retryable and must not write a completed marker.
 - Gameplay rule/version migration is separate from storage-schema migration.
 
+The compatibility importer is now implemented, but browser storage remains the
+application's active read/write source until typed SQLite repositories and the
+authoritative cutover are separately verified.

@@ -27,8 +27,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased min-h-dvh min-h-screen">
-        <DatabaseBootstrap />
         <LocalProfiles>
+          <DatabaseBootstrap />
           <AppState>{children}</AppState>
         </LocalProfiles>
       </body>

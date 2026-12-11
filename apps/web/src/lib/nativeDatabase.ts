@@ -2,6 +2,8 @@ import { Capacitor } from "@capacitor/core";
 import type { SQLiteConnection } from "@capacitor-community/sqlite";
 import { OnDemandDatabase, type ManagedDatabaseConnection } from "./databaseLifecycle";
 import { TINESTY_CONNECTION_PRAGMAS, TINESTY_DATABASE_NAME, TINESTY_DATABASE_VERSION, TINESTY_SCHEMA_V1 } from "./databaseSchema";
+import { applyCompatibilityImport, createCompatibilityImportPlan } from "./compatibilityImport";
+import type { StorageReader } from "./storageCompatibility";
 
 let managerPromise: Promise<SQLiteConnection> | null = null;
 
@@ -57,4 +59,15 @@ export function withTinestyDatabase<T>(
 export async function prepareTinestyDatabase() {
   if (!Capacitor.isNativePlatform()) return;
   await withTinestyDatabase(async () => undefined);
+}
+
+export async function importCompatibilityStorage(storage: StorageReader) {
+  if (!Capacitor.isNativePlatform()) return null;
+  return withTinestyDatabase((connection) =>
+    applyCompatibilityImport(
+      connection,
+      createCompatibilityImportPlan(storage),
+      new Date().toISOString(),
+    ),
+  );
 }

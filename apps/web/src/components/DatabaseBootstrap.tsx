@@ -1,13 +1,17 @@
 "use client";
 
-import { prepareTinestyDatabase } from "@/lib/nativeDatabase";
+import { useLocalProfiles } from "@/components/LocalProfiles";
+import { importCompatibilityStorage } from "@/lib/nativeDatabase";
 import { useEffect } from "react";
 
 export function DatabaseBootstrap() {
+  const { ready } = useLocalProfiles();
+
   useEffect(() => {
-    void prepareTinestyDatabase().catch((error: unknown) => {
-      console.error("Unable to prepare the Tinesty local database", error);
+    if (!ready) return;
+    void importCompatibilityStorage(window.localStorage).catch((error: unknown) => {
+      console.error("Unable to import Tinesty preferences and local profiles", error);
     });
-  }, []);
+  }, [ready]);
   return null;
 }
