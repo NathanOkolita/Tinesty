@@ -7,7 +7,8 @@ COPY apps/api/go.mod apps/api/go.sum* ./
 RUN go mod download
 COPY apps/api ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/word-shuffle-api ./cmd/api \
-    && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/tinesty-migrate ./cmd/migrate
+    && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/tinesty-migrate ./cmd/migrate \
+    && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/tinesty-worker ./cmd/worker
 
 FROM alpine:3.22.1 AS runner
 RUN apk add --no-cache ca-certificates \
@@ -15,6 +16,7 @@ RUN apk add --no-cache ca-certificates \
     && adduser -S -D -H -u 10001 -G wordshuffle wordshuffle
 COPY --from=build /out/word-shuffle-api /usr/local/bin/word-shuffle-api
 COPY --from=build /out/tinesty-migrate /usr/local/bin/tinesty-migrate
+COPY --from=build /out/tinesty-worker /usr/local/bin/tinesty-worker
 COPY apps/web/public/dictionary/licenses /usr/share/licenses/word-slide-dictionary
 USER wordshuffle
 EXPOSE 3001 9464

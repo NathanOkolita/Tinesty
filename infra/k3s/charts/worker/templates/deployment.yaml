@@ -1,0 +1,38 @@
+{{- $repository := required "image.repository is required" .Values.image.repository -}}
+{{- $digest := required "image.digest is required" .Values.image.digest -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tinesty-worker
+  namespace: tinesty-app
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tinesty-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tinesty-worker
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: worker
+          image: "{{ $repository }}@{{ $digest }}"
+          imagePullPolicy: IfNotPresent
+          command: [/usr/local/bin/tinesty-worker]
+          envFrom:
+            - secretRef: {name: {{ .Values.existingSecret }}}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

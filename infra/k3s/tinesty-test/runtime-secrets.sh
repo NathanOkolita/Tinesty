@@ -23,9 +23,11 @@ admin_password="$(read_parameter postgres/admin-password)"
 database="$(read_parameter postgres/database)"
 api_user="$(read_parameter postgres/api-username)"
 api_password="$(read_parameter postgres/api-password)"
+worker_user="$(read_parameter postgres/worker-username)"
+worker_password="$(read_parameter postgres/worker-password)"
 identity_secret="$(read_parameter api/identity-secret)"
 
-for value in "$admin_user" "$admin_password" "$database" "$api_user" "$api_password" "$identity_secret"; do
+for value in "$admin_user" "$admin_password" "$database" "$api_user" "$api_password" "$worker_user" "$worker_password" "$identity_secret"; do
   if [[ ! "$value" =~ ^[A-Za-z0-9_-]+$ ]]; then
     echo "Refusing runtime parameter with unsupported characters" >&2
     exit 1
@@ -35,6 +37,7 @@ done
 postgres_host="tinesty-postgres.tinesty-data.svc.cluster.local"
 admin_url="postgresql://${admin_user}:${admin_password}@${postgres_host}:5432/${database}?sslmode=disable"
 api_url="postgresql://${api_user}:${api_password}@${postgres_host}:5432/${database}?sslmode=disable"
+worker_url="postgresql://${worker_user}:${worker_password}@${postgres_host}:5432/${database}?sslmode=disable"
 
 write_env() {
   local file="$1"
@@ -70,12 +73,17 @@ write_env "$temporary_directory/roles.env" \
   "ADMIN_USER=$admin_user" \
   "ADMIN_PASSWORD=$admin_password" \
   "API_USER=$api_user" \
-  "API_PASSWORD=$api_password"
+  "API_PASSWORD=$api_password" \
+  "WORKER_USER=$worker_user" \
+  "WORKER_PASSWORD=$worker_password"
 apply_secret tinesty-ops tinesty-database-roles "$temporary_directory/roles.env"
 
 write_env "$temporary_directory/api.env" \
   "DATABASE_URL=$api_url" \
   "DEV_IDENTITY_SECRET=$identity_secret"
 apply_secret tinesty-app tinesty-api-runtime "$temporary_directory/api.env"
+
+write_env "$temporary_directory/worker.env" "DATABASE_URL=$worker_url"
+apply_secret tinesty-app tinesty-worker-runtime "$temporary_directory/worker.env"
 
 echo "Tinesty runtime Secrets synchronized without returning secret values"

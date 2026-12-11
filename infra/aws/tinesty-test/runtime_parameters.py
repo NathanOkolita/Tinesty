@@ -28,6 +28,8 @@ PARAMETERS: dict[str, tuple[str, Callable[[], str]]] = {
     f"{PARAMETER_PREFIX}/postgres/database": ("PostgreSQL database", lambda: "tinesty"),
     f"{PARAMETER_PREFIX}/postgres/api-username": ("PostgreSQL API role", lambda: "tinesty_api"),
     f"{PARAMETER_PREFIX}/postgres/api-password": ("PostgreSQL API password", lambda: secrets.token_urlsafe(48)),
+    f"{PARAMETER_PREFIX}/postgres/worker-username": ("PostgreSQL worker role", lambda: "tinesty_worker"),
+    f"{PARAMETER_PREFIX}/postgres/worker-password": ("PostgreSQL worker password", lambda: secrets.token_urlsafe(48)),
     f"{PARAMETER_PREFIX}/api/identity-secret": ("API identity hashing secret", lambda: secrets.token_urlsafe(48)),
 }
 

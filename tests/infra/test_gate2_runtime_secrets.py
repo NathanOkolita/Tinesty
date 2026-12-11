@@ -76,7 +76,7 @@ class Gate2RuntimeSecretTests(unittest.TestCase):
         output = json.loads(stdout.getvalue())
         self.assertEqual(output["parameter_type"], "SecureString")
         self.assertFalse(output["values_printed"])
-        self.assertEqual(len(output["parameter_names"]), 6)
+        self.assertEqual(len(output["parameter_names"]), 8)
 
     def test_parameter_apply_requires_exact_authorization(self) -> None:
         stderr = StringIO()
@@ -110,6 +110,7 @@ class Gate2RuntimeSecretTests(unittest.TestCase):
         self.assertIn("set +x", rendered)
         self.assertIn("unsupported characters", rendered)
         self.assertIn("tinesty-api-runtime", rendered)
+        self.assertIn("tinesty-worker-runtime", rendered)
         self.assertNotIn("__", rendered)
         self.assertNotIn("token_urlsafe", rendered)
 

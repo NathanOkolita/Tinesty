@@ -110,6 +110,7 @@ class SecretSynchronizer:
                 "tinesty-ops/tinesty-migration-runtime",
                 "tinesty-ops/tinesty-database-roles",
                 "tinesty-app/tinesty-api-runtime",
+                "tinesty-app/tinesty-worker-runtime",
             ],
         }
 

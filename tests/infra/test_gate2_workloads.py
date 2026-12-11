@@ -23,7 +23,7 @@ class Gate2WorkloadTests(unittest.TestCase):
         self.assertIn("drop: [ALL]", statefulset)
 
     def test_api_and_migration_images_require_digests(self) -> None:
-        for chart in ("api", "migrations"):
+        for chart in ("api", "migrations", "worker"):
             templates = "\n".join(
                 path.read_text(encoding="utf-8")
                 for path in (CHARTS / chart / "templates").glob("*.yaml")
@@ -55,6 +55,8 @@ class Gate2WorkloadTests(unittest.TestCase):
         self.assertIn("./cmd/api", dockerfile)
         self.assertIn("./cmd/migrate", dockerfile)
         self.assertIn("/usr/local/bin/tinesty-migrate", dockerfile)
+        self.assertIn("./cmd/worker", dockerfile)
+        self.assertIn("/usr/local/bin/tinesty-worker", dockerfile)
         self.assertIn("apps/web/public/dictionary/licenses", dockerfile)
 
     def test_database_role_bootstrap_is_idempotent_and_non_owner(self) -> None:
@@ -63,6 +65,8 @@ class Gate2WorkloadTests(unittest.TestCase):
         self.assertIn("WHERE NOT EXISTS", job)
         self.assertIn("NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION", job)
         self.assertIn("ALTER DEFAULT PRIVILEGES", job)
+        self.assertIn('GRANT SELECT, UPDATE ON TABLE "OutboxEvent"', job)
+        self.assertIn("WORKER_USER", job)
         self.assertIn("existingSecret", values)
         self.assertNotIn("kind: Secret", job)
 
@@ -72,6 +76,21 @@ class Gate2WorkloadTests(unittest.TestCase):
         self.assertIn("capacitor://localhost", values)
         self.assertIn("http://localhost", values)
         self.assertIn("WEB_ORIGIN", deployment)
+
+    def test_outbox_is_durable_and_worker_has_bounded_delivery(self) -> None:
+        migration = (
+            ROOT
+            / "apps/api/internal/migrate/migrations/20261211000000_outbox.sql"
+        ).read_text(encoding="utf-8")
+        worker = (ROOT / "apps/api/cmd/worker/main.go").read_text(encoding="utf-8")
+        repository = (ROOT / "apps/api/internal/outbox/outbox.go").read_text(encoding="utf-8")
+        self.assertIn("FOR UPDATE SKIP LOCKED", repository)
+        self.assertIn("MaxAttempts = 8", repository)
+        self.assertIn("LISTEN tinesty_outbox", worker)
+        self.assertIn("5 * time.Minute", worker)
+        self.assertIn("poolConfig.MaxConns = 4", worker)
+        self.assertIn("pg_notify('tinesty_outbox'", migration)
+        self.assertIn('"failedAt"', migration)
 
 
 

@@ -8,18 +8,18 @@ Status: **Locally verified; no parameter, Secret, workload, or AWS resource crea
 
 - The node role can decrypt only standard SSM parameters below
   `/tinesty/test/*`; it receives no write permission and no broad SSM access.
-- A guarded initializer defines six SecureString parameters for the PostgreSQL
-  owner, API role, database, and API identity secret. Existing values are
+- A guarded initializer defines eight SecureString parameters for the PostgreSQL
+  owner, API and worker roles, database, and API identity secret. Existing values are
   preserved, values are generated locally with a cryptographic generator, and
   neither plans nor results print them.
 - A separately guarded SSM synchronization command contains parameter names
   only. The managed node retrieves values using its instance role, validates a
-  deliberately restricted character set, and applies four K3s Secrets from
+  deliberately restricted character set, and applies five K3s Secrets from
   mode-0600 temporary files. K3s secret encryption remains mandatory.
 - PostgreSQL startup retains the owner credential. Migrations run as that
-  owner, while the API receives a separate non-superuser role with no database
-  or role creation capability. An idempotent Job grants existing and future
-  table/sequence access without granting schema ownership.
+  owner, while the API and worker receive separate non-superuser roles with no
+  database or role creation capability. An idempotent Job grants the API
+  existing/future access and the worker only outbox read/update access.
 - Native Capacitor origins are explicit in the API release rather than relying
   on the local-browser default.
 - The bootstrap installs Amazon Linux's AWS CLI v2 package for node-side SSM
@@ -36,8 +36,8 @@ Status: **Locally verified; no parameter, Secret, workload, or AWS resource crea
 3. Initialize the guarded SecureString parameters.
 4. Synchronize parameters into encrypted K3s Secrets.
 5. Install PostgreSQL and wait for readiness.
-6. Run the database-role bootstrap Job.
-7. Verify a current backup, run the migration Job, then deploy the API.
+6. Verify a current backup and run the migration Job as the owner.
+7. Run the database-role bootstrap Job, then deploy the API and worker.
 
 Steps 1–7 remain remote actions and were not performed by this checkpoint.
 
