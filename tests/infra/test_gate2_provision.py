@@ -83,8 +83,13 @@ class Gate2ProvisionTests(unittest.TestCase):
         self.assertIn("tinesty/worker", rendered)
         self.assertIn(self.config.backup_bucket_name + "/postgres/*", rendered)
         self.assertIn("_acme-challenge." + self.config.hostname, rendered)
+        self.assertIn(
+            "arn:aws:ssm:us-east-2:123456789012:parameter/tinesty/test/*",
+            rendered,
+        )
         self.assertNotIn("s3:*", rendered)
         self.assertNotIn("route53:*", rendered)
+        self.assertNotIn('"Resource": "*", "Sid": "ReadTinestyTestRuntimeParameters"', rendered)
         self.assertNotIn("Condition", statements["ReadBackupBucketLocation"])
         self.assertIn("Condition", statements["ListBackupPrefix"])
         self.assertEqual(

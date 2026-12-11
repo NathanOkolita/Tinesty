@@ -1,0 +1,83 @@
+{{- $bootstrapID := required "bootstrapId is required" .Values.bootstrapId -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tinesty-database-roles-{{ $bootstrapID | lower | replace "_" "-" }}
+  namespace: tinesty-ops
+  labels:
+    app.kubernetes.io/name: tinesty-database-roles
+    tinesty.io/bootstrap-id: {{ $bootstrapID | quote }}
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tinesty-database-roles
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: database-roles
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}@{{ .Values.image.digest }}"
+          imagePullPolicy: IfNotPresent
+          command: [sh, -ec]
+          args:
+            - |
+              export PGPASSWORD="$ADMIN_PASSWORD"
+              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$ADMIN_USER" -d "$PGDATABASE"; do
+                sleep 2
+              done
+              psql --set=ON_ERROR_STOP=1 \
+                --username "$ADMIN_USER" \
+                --dbname "$PGDATABASE" \
+                --set=admin_user="$ADMIN_USER" \
+                --set=api_user="$API_USER" \
+                --set=api_password="$API_PASSWORD" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'api_user', :'api_password')
+              WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'api_user')
+              \gexec
+              SELECT format(
+                'ALTER ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+                :'api_user', :'api_password'
+              )
+              \gexec
+              SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), :'api_user')
+              \gexec
+              SELECT format('GRANT USAGE ON SCHEMA public TO %I', :'api_user')
+              \gexec
+              SELECT format(
+                'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I',
+                :'api_user'
+              )
+              \gexec
+              SELECT format(
+                'GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I',
+                :'api_user'
+              )
+              \gexec
+              SELECT format(
+                'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I',
+                :'admin_user', :'api_user'
+              )
+              \gexec
+              SELECT format(
+                'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO %I',
+                :'admin_user', :'api_user'
+              )
+              \gexec
+              SQL
+          envFrom:
+            - secretRef: {name: {{ .Values.existingSecret }}}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

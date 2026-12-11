@@ -1,0 +1,13 @@
+image:
+  repository: docker.io/library/postgres
+  tag: 16.16-bookworm
+  digest: sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+existingSecret: tinesty-database-roles
+bootstrapId: ""
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi

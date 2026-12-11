@@ -5,6 +5,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock
 
 
 MODULE_PATH = Path(__file__).parents[2] / "infra" / "aws" / "tinesty-test" / "foundation.py"
@@ -85,6 +86,43 @@ class Gate2InspectorTests(unittest.TestCase):
             MODULE.networks_overlap("10.10.0.0/16", ["10.9.0.0/16", "10.10.32.0/20"]),
             ["10.10.32.0/20"],
         )
+
+    def test_live_validation_ignores_only_the_expected_managed_vpc(self) -> None:
+        inspector = object.__new__(MODULE.ReadOnlyInspector)
+        inspector.config = load_config(self.tmp_path)
+        inspector.sts = MagicMock()
+        inspector.route53 = MagicMock()
+        inspector.ec2 = MagicMock()
+        inspector.ssm = MagicMock()
+        inspector.sts.get_caller_identity.return_value = {"Account": "123456789012"}
+        inspector.route53.get_hosted_zone.return_value = {
+            "HostedZone": {"Name": "littleoakmountain.com.", "Config": {"PrivateZone": False}}
+        }
+        inspector.ec2.describe_availability_zones.return_value = {
+            "AvailabilityZones": [{"ZoneName": "us-east-2a"}, {"ZoneName": "us-east-2b"}]
+        }
+        inspector.ec2.describe_instance_type_offerings.return_value = {
+            "InstanceTypeOfferings": [{"InstanceType": "m6g.large"}]
+        }
+        inspector.ec2.describe_vpcs.return_value = {
+            "Vpcs": [
+                {
+                    "CidrBlock": "10.10.0.0/16",
+                    "Tags": [
+                        {"Key": "ManagedBy", "Value": "tinesty-boto3"},
+                        {"Key": "Name", "Value": "tinesty-test"},
+                    ],
+                },
+                {"CidrBlock": "10.20.0.0/16"},
+            ]
+        }
+        inspector.ssm.get_parameter.return_value = {"Parameter": {"Value": "ami-test"}}
+        self.assertTrue(inspector.validate()["safe_to_plan"])
+
+        inspector.ec2.describe_vpcs.return_value["Vpcs"].append(
+            {"CidrBlock": "10.10.1.0/24"}
+        )
+        self.assertFalse(inspector.validate()["safe_to_plan"])
 
     def test_preview_has_no_mutation_command(self) -> None:
         source = MODULE_PATH.read_text(encoding="utf-8")

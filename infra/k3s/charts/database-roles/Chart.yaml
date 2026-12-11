@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tinesty-database-roles
+description: Idempotent PostgreSQL runtime-role bootstrap for Tinesty
+type: application
+version: 0.1.0
+appVersion: "16.16"

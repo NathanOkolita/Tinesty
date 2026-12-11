@@ -57,6 +57,22 @@ class Gate2WorkloadTests(unittest.TestCase):
         self.assertIn("/usr/local/bin/tinesty-migrate", dockerfile)
         self.assertIn("apps/web/public/dictionary/licenses", dockerfile)
 
+    def test_database_role_bootstrap_is_idempotent_and_non_owner(self) -> None:
+        job = (CHARTS / "database-roles/templates/job.yaml").read_text(encoding="utf-8")
+        values = (CHARTS / "database-roles/values.yaml").read_text(encoding="utf-8")
+        self.assertIn("WHERE NOT EXISTS", job)
+        self.assertIn("NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION", job)
+        self.assertIn("ALTER DEFAULT PRIVILEGES", job)
+        self.assertIn("existingSecret", values)
+        self.assertNotIn("kind: Secret", job)
+
+    def test_api_declares_native_capacitor_origins(self) -> None:
+        values = (CHARTS / "api/values.yaml").read_text(encoding="utf-8")
+        deployment = (CHARTS / "api/templates/deployment.yaml").read_text(encoding="utf-8")
+        self.assertIn("capacitor://localhost", values)
+        self.assertIn("http://localhost", values)
+        self.assertIn("WEB_ORIGIN", deployment)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -74,6 +74,18 @@ def node_policy(config: Config) -> dict[str, Any]:
                 "Resource": f"{bucket_arn}/postgres/*",
             },
             {
+                "Sid": "ReadTinestyTestRuntimeParameters",
+                "Effect": "Allow",
+                "Action": [
+                    "ssm:GetParameter",
+                    "ssm:GetParameters",
+                    "ssm:GetParametersByPath",
+                ],
+                "Resource": (
+                    f"arn:aws:ssm:{region}:{account}:parameter/tinesty/test/*"
+                ),
+            },
+            {
                 "Sid": "ReadAcmeDnsRecords",
                 "Effect": "Allow",
                 "Action": "route53:ListResourceRecordSets",

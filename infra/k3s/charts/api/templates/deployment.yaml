@@ -34,6 +34,7 @@ spec:
             - {name: DB_AUTO_MIGRATE, value: "false"}
             - {name: DB_MAX_CONNS, value: "20"}
             - {name: DB_MIN_IDLE_CONNS, value: "0"}
+            - {name: WEB_ORIGIN, value: {{ .Values.webOrigin | quote }}}
           ports:
             - {name: http, containerPort: 3001, protocol: TCP}
           readinessProbe:

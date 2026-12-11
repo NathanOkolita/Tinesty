@@ -74,6 +74,7 @@ class K3sBootstrapTests(unittest.TestCase):
         self.assertIn("secrets-encryption: true", rendered)
         self.assertIn("disable-cloud-controller: true", rendered)
         self.assertIn("  - local-storage", rendered)
+        self.assertIn("dnf install -y awscli2 curl xfsprogs", rendered)
         self.assertNotIn("__", rendered)
 
     def test_plan_is_local_and_does_not_construct_aws_clients(self) -> None:

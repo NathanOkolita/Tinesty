@@ -11,7 +11,7 @@ if [[ "$(uname -m)" != "aarch64" ]]; then
   exit 1
 fi
 
-dnf install -y curl xfsprogs
+dnf install -y awscli2 curl xfsprogs
 
 volume_serial="${DATA_VOLUME_ID//-/}"
 volume_device=""

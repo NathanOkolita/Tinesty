@@ -3,6 +3,7 @@ image:
   digest: ""
 existingSecret: tinesty-api-runtime
 hostname: test.app.littleoakmountain.com
+webOrigin: "capacitor://localhost,http://localhost,https://localhost"
 replicas: 1
 resources:
   requests:

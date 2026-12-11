@@ -232,9 +232,24 @@ class ReadOnlyInspector:
             raise ValueError("approved instance type is unavailable in the active availability zone")
 
         all_vpcs = self.ec2.describe_vpcs()["Vpcs"]
+        managed_vpcs = []
+        external_vpcs = []
+        for vpc in all_vpcs:
+            vpc_tags = {item["Key"]: item["Value"] for item in vpc.get("Tags", [])}
+            if (
+                vpc_tags.get("ManagedBy") == MANAGED_BY
+                and vpc_tags.get("Name") == self.config.name
+            ):
+                managed_vpcs.append(vpc)
+            else:
+                external_vpcs.append(vpc)
+        if len(managed_vpcs) > 1:
+            raise ValueError("more than one managed Tinesty test VPC exists")
+        if managed_vpcs and managed_vpcs[0]["CidrBlock"] != self.config.vpc_cidr:
+            raise ValueError("managed Tinesty test VPC has an unexpected CIDR")
         overlaps = networks_overlap(
             self.config.vpc_cidr,
-            [item["CidrBlock"] for item in all_vpcs],
+            [item["CidrBlock"] for item in external_vpcs],
         )
         ami = self.ssm.get_parameter(
             Name="/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
