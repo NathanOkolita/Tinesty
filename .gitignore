@@ -50,3 +50,6 @@ apps/web/ios/capacitor-cordova-ios-plugins/
 
 # Local infrastructure configuration
 infra/**/config.json
+# Python build/test caches
+__pycache__/
+*.py[cod]
