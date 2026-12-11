@@ -2,6 +2,10 @@
 
 import { AppShell } from "@/components/AppShell";
 import {
+  LOCAL_STORAGE_KEYS,
+  SESSION_STORAGE_KEYS,
+} from "@/lib/storageCompatibility";
+import {
   createContext,
   useCallback,
   useContext,
@@ -445,16 +449,16 @@ export function AppState({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let splashTimer: number | undefined;
     const timer = window.setTimeout(() => {
-      setSoundEnabledState(localStorage.getItem("word-shuffle:sound") === "on");
-      setMusicEnabledState(localStorage.getItem("word-shuffle:music") === "on");
-      setBoardColorState(validColor(localStorage.getItem("word-slide:board-color"), DEFAULT_BOARD_COLOR));
-      setTileColorState(validColor(localStorage.getItem("word-slide:tile-color"), DEFAULT_TILE_COLOR));
-      setButtonColorState(validColor(localStorage.getItem("word-slide:button-color"), DEFAULT_BUTTON_COLOR));
+      setSoundEnabledState(localStorage.getItem(LOCAL_STORAGE_KEYS.soundEnabled) === "on");
+      setMusicEnabledState(localStorage.getItem(LOCAL_STORAGE_KEYS.musicEnabled) === "on");
+      setBoardColorState(validColor(localStorage.getItem(LOCAL_STORAGE_KEYS.boardColor), DEFAULT_BOARD_COLOR));
+      setTileColorState(validColor(localStorage.getItem(LOCAL_STORAGE_KEYS.tileColor), DEFAULT_TILE_COLOR));
+      setButtonColorState(validColor(localStorage.getItem(LOCAL_STORAGE_KEYS.buttonColor), DEFAULT_BUTTON_COLOR));
       const savedSoundVolume = localStorage.getItem(
-        "word-shuffle:sound-volume",
+        LOCAL_STORAGE_KEYS.soundVolume,
       );
       const savedMusicVolume = localStorage.getItem(
-        "word-shuffle:music-volume",
+        LOCAL_STORAGE_KEYS.musicVolume,
       );
       const parsedSoundVolume = Number(savedSoundVolume);
       const parsedMusicVolume = Number(savedMusicVolume);
@@ -472,7 +476,7 @@ export function AppState({ children }: { children: React.ReactNode }) {
         parsedMusicVolume <= 1
       )
         setMusicVolumeState(parsedMusicVolume);
-      const savedCategory = localStorage.getItem("word-shuffle:music-category");
+      const savedCategory = localStorage.getItem(LOCAL_STORAGE_KEYS.musicCategory);
       const category = MUSIC_CATEGORIES.includes(savedCategory as MusicCategory)
         ? (savedCategory as MusicCategory)
         : "Classical Piano";
@@ -485,18 +489,18 @@ export function AppState({ children }: { children: React.ReactNode }) {
         matchingTracks[Math.floor(Math.random() * matchingTracks.length)]!
           .index,
       );
-      const savedStats = localStorage.getItem("word-shuffle:stats");
+      const savedStats = localStorage.getItem(LOCAL_STORAGE_KEYS.wordSlideStats);
       if (savedStats) {
         try {
           setStats(normalizeStats(JSON.parse(savedStats)));
         } catch {
-          localStorage.removeItem("word-shuffle:stats");
+          localStorage.removeItem(LOCAL_STORAGE_KEYS.wordSlideStats);
         }
       }
       try {
-        const splashSeen = sessionStorage.getItem("tinesty:splash-seen") === "true";
+        const splashSeen = sessionStorage.getItem(SESSION_STORAGE_KEYS.splashSeen) === "true";
         if (!splashSeen) {
-          sessionStorage.setItem("tinesty:splash-seen", "true");
+          sessionStorage.setItem(SESSION_STORAGE_KEYS.splashSeen, "true");
           setShowSplash(true);
           splashTimer = window.setTimeout(() => setShowSplash(false), 10_000);
         }
@@ -588,29 +592,29 @@ export function AppState({ children }: { children: React.ReactNode }) {
 
   const setSoundEnabled = (enabled: boolean) => {
     setSoundEnabledState(enabled);
-    localStorage.setItem("word-shuffle:sound", enabled ? "on" : "off");
+    localStorage.setItem(LOCAL_STORAGE_KEYS.soundEnabled, enabled ? "on" : "off");
   };
 
   const setMusicEnabled = (enabled: boolean) => {
     setMusicEnabledState(enabled);
-    localStorage.setItem("word-shuffle:music", enabled ? "on" : "off");
+    localStorage.setItem(LOCAL_STORAGE_KEYS.musicEnabled, enabled ? "on" : "off");
   };
 
   const setSoundVolume = (volume: number) => {
     const next = Math.min(1, Math.max(0, volume));
     setSoundVolumeState(next);
-    localStorage.setItem("word-shuffle:sound-volume", String(next));
+    localStorage.setItem(LOCAL_STORAGE_KEYS.soundVolume, String(next));
   };
 
   const setMusicVolume = (volume: number) => {
     const next = Math.min(1, Math.max(0, volume));
     setMusicVolumeState(next);
-    localStorage.setItem("word-shuffle:music-volume", String(next));
+    localStorage.setItem(LOCAL_STORAGE_KEYS.musicVolume, String(next));
   };
 
   const setMusicCategory = (category: MusicCategory) => {
     setMusicCategoryState(category);
-    localStorage.setItem("word-shuffle:music-category", category);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.musicCategory, category);
     const matching = MUSIC_TRACKS.map((track, index) => ({
       track,
       index,
@@ -622,16 +626,16 @@ export function AppState({ children }: { children: React.ReactNode }) {
     setter(next);
     localStorage.setItem(key, next);
   };
-  const setBoardColor = saveThemeColor("word-slide:board-color", setBoardColorState);
-  const setTileColor = saveThemeColor("word-slide:tile-color", setTileColorState);
-  const setButtonColor = saveThemeColor("word-slide:button-color", setButtonColorState);
+  const setBoardColor = saveThemeColor(LOCAL_STORAGE_KEYS.boardColor, setBoardColorState);
+  const setTileColor = saveThemeColor(LOCAL_STORAGE_KEYS.tileColor, setTileColorState);
+  const setButtonColor = saveThemeColor(LOCAL_STORAGE_KEYS.buttonColor, setButtonColorState);
   const resetThemeColors = () => {
     setBoardColorState(DEFAULT_BOARD_COLOR);
     setTileColorState(DEFAULT_TILE_COLOR);
     setButtonColorState(DEFAULT_BUTTON_COLOR);
-    localStorage.setItem("word-slide:board-color", DEFAULT_BOARD_COLOR);
-    localStorage.setItem("word-slide:tile-color", DEFAULT_TILE_COLOR);
-    localStorage.setItem("word-slide:button-color", DEFAULT_BUTTON_COLOR);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.boardColor, DEFAULT_BOARD_COLOR);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.tileColor, DEFAULT_TILE_COLOR);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.buttonColor, DEFAULT_BUTTON_COLOR);
   };
 
   const setMusicTimeRemaining = useCallback(
@@ -678,14 +682,14 @@ export function AppState({ children }: { children: React.ReactNode }) {
           },
         },
       };
-      localStorage.setItem("word-shuffle:stats", JSON.stringify(next));
+      localStorage.setItem(LOCAL_STORAGE_KEYS.wordSlideStats, JSON.stringify(next));
       return next;
     });
   };
 
   const resetStats = () => {
     setStats(initialStats);
-    localStorage.setItem("word-shuffle:stats", JSON.stringify(initialStats));
+    localStorage.setItem(LOCAL_STORAGE_KEYS.wordSlideStats, JSON.stringify(initialStats));
   };
 
   return (

@@ -21,9 +21,10 @@ import {
   type HighRollerLength,
   type HighRollerMode,
 } from "@/lib/highRoller";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
-const OFFLINE_GAME_KEY = "tinesty:high-roller:offline-game:v1";
-const PLAYER_ANIMAL_KEY = "tinesty:preferred-player-animal:v1";
+const OFFLINE_GAME_KEY = LOCAL_STORAGE_KEYS.bustedOfflineGame;
+const PLAYER_ANIMAL_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
 
 const PIP_POSITIONS: Record<HighRollerFace, readonly number[]> = {
   1: [4],

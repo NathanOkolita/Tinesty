@@ -3,8 +3,8 @@ export type AttemptStage = { word: string; initialBoard: AttemptBoard };
 export type AttemptWaterfallBatch = { letters: string; columns: number[] };
 
 function developmentPlayerKey(): string {
-  let key = localStorage.getItem("word-shuffle:development-player-key");
-  if (!key) { key = crypto.randomUUID(); localStorage.setItem("word-shuffle:development-player-key", key); }
+  let key = localStorage.getItem(LOCAL_STORAGE_KEYS.developmentPlayerKey);
+  if (!key) { key = crypto.randomUUID(); localStorage.setItem(LOCAL_STORAGE_KEYS.developmentPlayerKey, key); }
   return key;
 }
 
@@ -42,3 +42,4 @@ export async function invalidateGameAttempt(apiBase: string | undefined, attempt
     // The client still revokes local eligibility immediately when offline.
   }
 }
+import { LOCAL_STORAGE_KEYS } from "./storageCompatibility";

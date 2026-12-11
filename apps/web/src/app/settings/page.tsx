@@ -2,6 +2,7 @@
 
 import { applyMusicPlaybackRate, MUSIC_CATEGORIES, MUSIC_STYLE_PROFILES, MUSIC_TRACKS, type MusicCategory, useAppState } from "@/components/AppState";
 import { ApiStatus } from "@/components/ApiStatus";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const PREVIEW_DURATION_MS = 10_000;
@@ -10,7 +11,7 @@ const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 type UsernameChoices = { colors: string[]; animals: string[]; plants: string[]; suffix: string };
 
 function developmentHeaders(json = false): HeadersInit {
-  const storageKey = "word-shuffle:development-player-key";
+  const storageKey = LOCAL_STORAGE_KEYS.developmentPlayerKey;
   let key = localStorage.getItem(storageKey);
   if (!key) {
     key = crypto.randomUUID();

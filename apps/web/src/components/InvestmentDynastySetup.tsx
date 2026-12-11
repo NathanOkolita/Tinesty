@@ -33,11 +33,12 @@ import {
   type InvestmentDynastyMode,
 } from "@/lib/investmentDynasty";
 import { TinestyGameName } from "@/components/TinestyGameName";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
-const OFFLINE_GAME_STORAGE_KEY = "tinesty:investment-dynasty:offline-game:v1";
-const GUIDED_PROMPTS_STORAGE_KEY = "tinesty:investment-dynasty:guided-prompts:v1";
-const GUIDED_INTRO_SEEN_STORAGE_KEY = "tinesty:investment-dynasty:guided-intro-seen:v1";
-const PLAYER_ONE_ANIMAL_STORAGE_KEY = "tinesty:preferred-player-animal:v1";
+const OFFLINE_GAME_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentOfflineGame;
+const GUIDED_PROMPTS_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedPrompts;
+const GUIDED_INTRO_SEEN_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen;
+const PLAYER_ONE_ANIMAL_STORAGE_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
 
 const DYNASTY_TILE_STYLES: Record<InvestmentDynastyColor, string> = {
   violet: "border-violet-300 bg-violet-700 text-white",

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { type AccomplishmentMode, useAppState } from "@/components/AppState";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const shareBase = process.env.NEXT_PUBLIC_SHARE_BASE_URL?.replace(/\/$/, "");
@@ -51,7 +52,7 @@ const playHref = (id: string, difficulty: string) =>
   `${difficulty === "lightning" ? "/game/lightning" : difficulty === "waterfall" ? "/game/waterfall" : "/game"}?board=${encodeURIComponent(id)}`;
 
 function developmentHeaders(json = false): HeadersInit {
-  const storageKey = "word-shuffle:development-player-key";
+  const storageKey = LOCAL_STORAGE_KEYS.developmentPlayerKey;
   let key = localStorage.getItem(storageKey);
   if (!key) {
     key = crypto.randomUUID();

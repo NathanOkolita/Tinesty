@@ -10,6 +10,7 @@ import { InterstitialAdPlaceholder } from "@/components/InterstitialAdPlaceholde
 import { GamePaceToggle } from "@/components/GamePaceToggle";
 import { findValidWordRuns, scoreWordLength } from "@/lib/wordHighlight";
 import { triggerWordHaptic } from "@/lib/haptics";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
 const ROWS = 11,
   COLS = 7,
@@ -94,10 +95,10 @@ function canReach(board: Cell[][], from: Position, to: Position): boolean {
   return false;
 }
 function playerKey(): string {
-  let key = localStorage.getItem("word-shuffle:development-player-key");
+  let key = localStorage.getItem(LOCAL_STORAGE_KEYS.developmentPlayerKey);
   if (!key) {
     key = crypto.randomUUID();
-    localStorage.setItem("word-shuffle:development-player-key", key);
+    localStorage.setItem(LOCAL_STORAGE_KEYS.developmentPlayerKey, key);
   }
   return key;
 }

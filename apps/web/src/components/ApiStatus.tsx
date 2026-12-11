@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
 type Health = { ok: boolean; status?: string };
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
 function visitorHeader(): HeadersInit {
-  const key = "word-slide:visitor-id";
+  const key = LOCAL_STORAGE_KEYS.visitorId;
   let visitor = localStorage.getItem(key);
   if (!visitor) {
     visitor = crypto.randomUUID();

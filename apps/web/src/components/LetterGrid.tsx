@@ -13,6 +13,7 @@ import { invalidateGameAttempt, reserveGameAttempt } from "@/lib/gameAttempts";
 import { recordCompletedGameForInterstitial } from "@/lib/interstitialAds";
 import { InterstitialAdPlaceholder } from "@/components/InterstitialAdPlaceholder";
 import { triggerWordHaptic } from "@/lib/haptics";
+import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { GamePaceToggle, type GamePace } from "@/components/GamePaceToggle";
 import {
   advanceWordMilestones,
@@ -261,7 +262,7 @@ type PostedBoardSummary = {
 };
 
 function developmentPlayerKey(): string {
-  const storageKey = "word-shuffle:development-player-key";
+  const storageKey = LOCAL_STORAGE_KEYS.developmentPlayerKey;
   const current = localStorage.getItem(storageKey);
   if (current) return current;
   const next = crypto.randomUUID();

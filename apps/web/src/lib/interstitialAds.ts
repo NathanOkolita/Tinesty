@@ -1,4 +1,6 @@
-const STORAGE_KEY = "word-slide:interstitial-ad-state";
+import { LOCAL_STORAGE_KEYS } from "./storageCompatibility.ts";
+
+const STORAGE_KEY = LOCAL_STORAGE_KEYS.interstitialAdState;
 const MAX_ADS_PER_DAY = 4;
 const MIN_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -45,4 +47,3 @@ export function recordCompletedGameForInterstitial(): boolean {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(result.state));
   return result.show;
 }
-
