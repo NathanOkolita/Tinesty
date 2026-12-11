@@ -14,6 +14,7 @@ import {
   frustrationTileConservation,
   placeFrustrationExtraMeld,
   playFrustrationComputerTurn,
+  simulateFrustrationCampaign,
   recycleFrustrationStock,
   skipFrustrationInitialPlacement,
   startNextFrustrationRound,
@@ -197,6 +198,16 @@ test("seeded computer campaigns preserve valid state until completion or the exp
       }
       assert.ok(actions > 0);
     }
+  }
+});
+
+test("reusable seeded campaigns preserve invariants through a bounded stress run", () => {
+  for (const playerCount of [2, 3, 4] as const) {
+    const result = simulateFrustrationCampaign({ seed: 500 + playerCount, playerCount, actionLimit: 250 });
+    assert.ok(["finished", "stalemate", "limit"].includes(result.stopped));
+    assert.ok(result.actions > 0);
+    assert.equal(frustrationTileConservation(result.state), 108);
+    validateFrustrationGameState(JSON.parse(JSON.stringify(result.state)));
   }
 });
 

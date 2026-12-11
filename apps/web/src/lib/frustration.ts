@@ -5,6 +5,7 @@ export const FRUSTRATION_RULES = {
   minimumPlayers: 2,
   maximumPlayers: 4,
   handSize: 13,
+  tileCount: 108,
   maximumStage: 9,
 } as const;
 
@@ -796,7 +797,13 @@ function computerPrefersDiscard(state: FrustrationGameState, player: Frustration
   const top = state.discardPile.at(-1);
   if (!top) return false;
   if (!player.qualifiedThisRound) {
-    return findFrustrationInitialStage([...player.hand, top], player.stage) !== null;
+    if (findFrustrationInitialStage([...player.hand, top], player.stage) !== null) return true;
+    const weakest = [...player.hand]
+      .sort((left, right) => computerTileRetention(left, player.hand, player.stage)
+        - computerTileRetention(right, player.hand, player.stage))[0];
+    return Boolean(weakest)
+      && computerTileRetention(top, [...player.hand, top], player.stage)
+        > computerTileRetention(weakest!, [...player.hand, top], player.stage);
   }
   const preview = {
     ...state,
@@ -806,6 +813,29 @@ function computerPrefersDiscard(state: FrustrationGameState, player: Frustration
     phase: "play" as const,
   };
   return tryComputerTablePlay(preview, player.id) !== null;
+}
+
+function computerTileRetention(
+  tile: FrustrationTile,
+  hand: readonly FrustrationTile[],
+  stage: number,
+): number {
+  if (isFrustrationWild(tile, stage)) return 1_000;
+  const requirements = FRUSTRATION_STAGES[stage] ?? [];
+  const setWeight = requirements.filter(({ kind }) => kind === "set").length;
+  const runWeight = requirements.filter(({ kind }) => kind === "run").length;
+  const sameRank = hand.filter((candidate) => candidate.id !== tile.id && candidate.rank === tile.rank).length;
+  let utility = setWeight * sameRank * 30;
+  if (runWeight > 0 && tile.color && tile.rank in RUN_STRENGTH) {
+    const strength = RUN_STRENGTH[tile.rank as FrustrationNaturalRank];
+    for (const candidate of hand) {
+      if (candidate.id === tile.id || candidate.color !== tile.color || !(candidate.rank in RUN_STRENGTH)) continue;
+      const distance = Math.abs(RUN_STRENGTH[candidate.rank as FrustrationNaturalRank] - strength);
+      if (distance === 1) utility += runWeight * 20;
+      else if (distance === 2) utility += runWeight * 8;
+    }
+  }
+  return utility;
 }
 
 /** Plays one complete deterministic computer turn; unresolved empty-stock stalemates remain explicit. */
@@ -841,7 +871,10 @@ export function playFrustrationComputerTurn(
   const active = currentPlayer(next);
   if (active.hand.length === 1) return endFrustrationTurnWithLastTile(next, active.id);
   const discard = [...active.hand]
-    .sort((left, right) => tilePoints(right) - tilePoints(left) || right.id.localeCompare(left.id))[0];
+    .sort((left, right) => computerTileRetention(left, active.hand, active.stage)
+      - computerTileRetention(right, active.hand, active.stage)
+      || tilePoints(right) - tilePoints(left)
+      || right.id.localeCompare(left.id))[0];
   if (!discard) throw new Error("Frustration computer has no tile to discard");
   return discardFrustrationTile(next, active.id, discard.id);
 }
@@ -851,6 +884,56 @@ export function frustrationTileConservation(state: FrustrationGameState): number
     + state.discardPile.length
     + state.melds.reduce((total, meld) => total + meld.tiles.length, 0)
     + state.players.reduce((total, player) => total + player.hand.length, 0);
+}
+
+export type FrustrationSimulationResult = {
+  state: FrustrationGameState;
+  actions: number;
+  rounds: number;
+  stopped: "finished" | "stalemate" | "limit";
+};
+
+export function simulateFrustrationCampaign(options: {
+  seed: number;
+  playerCount: 2 | 3 | 4;
+  actionLimit?: number;
+}): FrustrationSimulationResult {
+  let randomState = options.seed >>> 0;
+  const random = () => {
+    randomState = (Math.imul(randomState, 1_664_525) + 1_013_904_223) >>> 0;
+    return randomState / 2 ** 32;
+  };
+  let state = createFrustrationGame({ playerCount: options.playerCount, humanPlayerCount: 1 }, random);
+  state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
+  const actionLimit = options.actionLimit ?? 10_000;
+  let actions = 0;
+  while (actions < actionLimit && state.status !== "game-finished") {
+    if (state.status === "round-finished") {
+      state = startNextFrustrationRound(state, random);
+      state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
+    }
+    try {
+      state = playFrustrationComputerTurn(state, random);
+    } catch (error) {
+      if (!(error instanceof Error) || !/stalemate rule/u.test(error.message)) throw error;
+      return { state, actions, rounds: state.roundNumber, stopped: "stalemate" };
+    }
+    const conservedTiles = frustrationTileConservation(state);
+    if (conservedTiles !== FRUSTRATION_RULES.tileCount) {
+      throw new Error(
+        `Frustration simulation conserved ${conservedTiles}/${FRUSTRATION_RULES.tileCount} physical tiles `
+        + `(seed ${options.seed}, players ${options.playerCount}, action ${actions}, status ${state.status})`,
+      );
+    }
+    validateFrustrationGameState(JSON.parse(JSON.stringify(state)));
+    actions += 1;
+  }
+  return {
+    state,
+    actions,
+    rounds: state.roundNumber,
+    stopped: state.status === "game-finished" ? "finished" : "limit",
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
