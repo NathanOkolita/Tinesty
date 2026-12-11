@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GameDisplayName } from "@/components/TinestyGameName";
-import { GAME_CATALOG } from "@/lib/gameCatalog";
+import { GAME_REGISTRY } from "@/lib/gameRegistry";
 
 export default function Home() {
   return (
@@ -19,7 +19,7 @@ export default function Home() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {GAME_CATALOG.map((game) => {
+          {GAME_REGISTRY.map((game) => {
             const available = game.availability === "available";
             const inDevelopment = game.availability === "development";
             const content = (
@@ -38,16 +38,16 @@ export default function Home() {
                     {game.description}
                   </span>
                 </span>
-                {game.href && (
+                {game.route.href && (
                   <span className={`text-2xl ${inDevelopment ? "text-amber-300" : "text-emerald-400"}`} aria-hidden="true">→</span>
                 )}
               </>
             );
 
-            return game.href ? (
+            return game.route.href ? (
               <Link
                 key={game.id}
-                href={game.href}
+                href={game.route.href}
                 className={`flex items-center gap-4 rounded-2xl border p-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 ${inDevelopment ? "border-amber-700/40 bg-amber-950/20 hover:border-amber-400 focus-visible:outline-amber-400" : "border-emerald-700/50 bg-emerald-950/25 hover:border-emerald-400 hover:bg-emerald-950/45 focus-visible:outline-emerald-400"}`}
               >
                 {content}
