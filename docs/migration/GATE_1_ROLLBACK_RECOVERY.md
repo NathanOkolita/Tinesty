@@ -27,7 +27,10 @@ import, database reset, or schema downgrade.
 - A new transaction test proves that forced recovery does not query/obey an
   unchanged marker, removes the complete tracked preference set, and commits
   the expected mirrored values atomically.
-- All 87 TypeScript tests pass.
+- A deterministic failure-path test proves the restore transaction error is
+  propagated, exactly one transaction is attempted, and the rollback source
+  remains byte-for-byte unchanged.
+- All 88 TypeScript tests pass.
 - Full lint and the optimized 14-route production build pass.
 - Android and iOS Capacitor copies pass.
 - Physical Android acceptance injected an invalid preference that was absent

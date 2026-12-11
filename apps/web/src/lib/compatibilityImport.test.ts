@@ -125,3 +125,28 @@ test("forced recovery reapplies a matching rollback source atomically", async ()
   assert.equal(tasks.some(({ values }) => values?.includes(LOCAL_STORAGE_KEYS.musicEnabled)), true);
   assert.equal(tasks.some(({ values }) => values?.includes(COMPATIBILITY_IMPORT_SOURCE)), true);
 });
+
+test("forced recovery propagates transaction failure and preserves its source", async () => {
+  const source = {
+    [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+    [LOCAL_STORAGE_KEYS.musicEnabled]: "off",
+  };
+  const unchangedSource = structuredClone(source);
+  const plan = createCompatibilityImportPlan(storageWith(source));
+  let attempts = 0;
+
+  await assert.rejects(
+    applyCompatibilityImport({
+      query: async () => ({ values: [] }),
+      executeTransaction: async (tasks) => {
+        attempts += 1;
+        assert.match(tasks[0]?.statement ?? "", /DELETE FROM preferences/);
+        throw new Error("simulated transaction failure");
+      },
+    }, plan, "2026-12-10T04:00:00.000Z", { force: true }),
+    /simulated transaction failure/,
+  );
+
+  assert.equal(attempts, 1);
+  assert.deepEqual(source, unchangedSource);
+});
