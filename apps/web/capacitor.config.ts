@@ -9,6 +9,12 @@ const config: CapacitorConfig = {
     // Keeping the Android app shell on HTTP avoids WebView mixed-content blocking.
     androidScheme: "http",
   },
+  plugins: {
+    CapacitorSQLite: {
+      androidIsEncryption: false,
+      iosIsEncryption: false,
+    },
+  },
 };
 
 export default config;

@@ -1,22 +1,43 @@
 PODS:
   - Capacitor (7.6.11):
     - CapacitorCordova
+  - CapacitorCommunitySqlite (7.0.3):
+    - Capacitor
+    - SQLCipher
+    - ZIPFoundation
   - CapacitorCordova (7.6.11)
+  - SQLCipher (4.10.0):
+    - SQLCipher/standard (= 4.10.0)
+  - SQLCipher/common (4.10.0)
+  - SQLCipher/standard (4.10.0):
+    - SQLCipher/common
+  - ZIPFoundation (0.9.20)
 
 DEPENDENCIES:
   - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
+  - "CapacitorCommunitySqlite (from `../../../../node_modules/@capacitor-community/sqlite`)"
   - "CapacitorCordova (from `../../../../node_modules/@capacitor/ios`)"
+
+SPEC REPOS:
+  trunk:
+    - SQLCipher
+    - ZIPFoundation
 
 EXTERNAL SOURCES:
   Capacitor:
     :path: "../../../../node_modules/@capacitor/ios"
+  CapacitorCommunitySqlite:
+    :path: "../../../../node_modules/@capacitor-community/sqlite"
   CapacitorCordova:
     :path: "../../../../node_modules/@capacitor/ios"
 
 SPEC CHECKSUMS:
   Capacitor: 250655b65c8096215ac00b830c54cfb191c6d863
+  CapacitorCommunitySqlite: 4813d82ad33001e612a39d313cb5d28066cbafda
   CapacitorCordova: 80bf3c6082e7a03b1dbbef63ffe2b33534a07581
+  SQLCipher: eb79c64049cb002b4e9fcb30edb7979bf4706dfc
+  ZIPFoundation: dfd3d681c4053ff7e2f7350bc4e53b5dba3f5351
 
-PODFILE CHECKSUM: de7a352a1de5b6a3b34e47184d3dced542fe70fb
+PODFILE CHECKSUM: d401834c5e74130cce6764bbb018051dc4870ee2
 
 COCOAPODS: 1.17.0

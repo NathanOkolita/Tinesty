@@ -5,7 +5,8 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/../.." && pwd)"
 compose_file="${repo_root}/.devcontainer/docker-compose.yml"
 target_parent="${repo_root}/node_modules"
-target="${target_parent}/@capacitor"
+capacitor_target="${target_parent}/@capacitor"
+community_target="${target_parent}/@capacitor-community"
 stage="$(mktemp -d)"
 
 cleanup() {
@@ -17,9 +18,13 @@ mkdir -p "${target_parent}"
 docker compose -f "${compose_file}" cp \
   workspace:/workspaces/word-shuffle/node_modules/@capacitor \
   "${stage}/"
+docker compose -f "${compose_file}" cp \
+  workspace:/workspaces/word-shuffle/node_modules/@capacitor-community \
+  "${stage}/"
 
 if [[ ! -f "${stage}/@capacitor/android/package.json" \
-  || ! -f "${stage}/@capacitor/ios/package.json" ]]; then
+  || ! -f "${stage}/@capacitor/ios/package.json" \
+  || ! -f "${stage}/@capacitor-community/sqlite/package.json" ]]; then
   echo "The devcontainer did not provide complete Capacitor native packages." >&2
   exit 1
 fi
@@ -27,7 +32,8 @@ fi
 # node_modules is ignored generated state. Replace only the scoped Capacitor
 # packages required by Gradle and CocoaPods; the full dependency tree remains
 # in fast Docker volumes.
-rm -rf "${target}"
-mv "${stage}/@capacitor" "${target}"
+rm -rf "${capacitor_target}" "${community_target}"
+mv "${stage}/@capacitor" "${capacitor_target}"
+mv "${stage}/@capacitor-community" "${community_target}"
 
-echo "Materialized Capacitor native packages in ${target}."
+echo "Materialized Capacitor native packages in ${target_parent}."

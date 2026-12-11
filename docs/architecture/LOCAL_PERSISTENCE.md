@@ -1,0 +1,60 @@
+# Local persistence architecture
+
+Date: 2026-12-10
+
+## Decision
+
+Tinesty's Android and iOS clients use `@capacitor-community/sqlite` 7.0.3 as
+the native transactional store. Browser execution remains a development and
+test surface and does not open SQLite.
+
+The plugin bundles SQLCipher on both mobile platforms even though Tinesty
+currently creates an unencrypted database (`no-encryption`). Store-release
+work must review the resulting Apple/Google encryption declarations before a
+submission. Application secrets and credentials must never be stored here.
+
+## On-demand lifecycle
+
+The database is not held open for the lifetime of the application. Every
+operation is serialized and follows this lifecycle:
+
+1. create or retrieve the native `tinesty` connection;
+2. open it;
+3. enable foreign-key enforcement and apply the idempotent schema;
+4. perform one caller operation;
+5. close the database and release the plugin connection in `finally`.
+
+This keeps idle resource use low and makes "turn the database on and off as
+needed" an explicit application invariant. Concurrent callers are queued so
+they cannot race the shared native connection. If both caller work and cleanup
+fail, the caller's original error is preserved.
+
+The application bootstrap opens, upgrades, and immediately closes the store on
+native startup. Later repositories use the same `withTinestyDatabase` boundary
+for their short transactions.
+
+## Schema version 1
+
+SQLite `user_version` is 1. The initial schema contains:
+
+- `local_profiles` for named local players;
+- `preferences` for device/profile settings;
+- `game_saves` for new-foundation resumable games and immutable rule versions;
+- `statistics` for new-foundation per-profile game metrics; and
+- `migration_markers` for idempotent compatibility imports.
+
+The presence of future save/statistic tables does not authorize importing old
+game data. By owner decision, current-version saves, scores, accomplishments,
+and statistics are retired at cutover. Only preferences and local profiles are
+eligible for compatibility import.
+
+## Migration rules
+
+- Schema changes increment `user_version` and must be transactional and tested.
+- Compatibility import must validate preferences/profiles before marking its
+  source complete.
+- Source browser-storage values remain untouched until a separately verified
+  cutover and rollback procedure.
+- A failed import must remain retryable and must not write a completed marker.
+- Gameplay rule/version migration is separate from storage-schema migration.
+

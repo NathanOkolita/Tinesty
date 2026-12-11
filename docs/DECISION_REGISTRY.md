@@ -52,6 +52,11 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   Tinesty/Busted offline saves may retire at cutover. Preferences and local
   player settings remain eligible for import. Legacy values must not be deleted
   before cutover merely because they are classified for retirement.
+- The approved native implementation is `@capacitor-community/sqlite` 7.0.3
+  with an unencrypted, schema-versioned `tinesty` database. Connections are
+  serialized and opened/closed around each operation rather than held open.
+  Browser development does not open SQLite. The bundled SQLCipher dependency
+  requires app-store encryption-declaration review before release.
 - Native TypeScript and Go engines are independently implemented and compared
   with golden fixtures. The recovered Transport Go/WebAssembly proof is
   historical implementation evidence, not the approved target architecture.

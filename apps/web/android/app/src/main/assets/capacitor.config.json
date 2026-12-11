@@ -4,5 +4,11 @@
 	"webDir": "out",
 	"server": {
 		"androidScheme": "http"
+	},
+	"plugins": {
+		"CapacitorSQLite": {
+			"androidIsEncryption": false,
+			"iosIsEncryption": false
+		}
 	}
 }

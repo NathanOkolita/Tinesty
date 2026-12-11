@@ -5,5 +5,13 @@
 	"server": {
 		"androidScheme": "http"
 	},
-	"packageClassList": []
+	"plugins": {
+		"CapacitorSQLite": {
+			"androidIsEncryption": false,
+			"iosIsEncryption": false
+		}
+	},
+	"packageClassList": [
+		"CapacitorSQLitePlugin"
+	]
 }

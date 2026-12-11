@@ -25,7 +25,8 @@ resources, or deployed/mobile-device state.
 - `post-create.sh` hashes `package-lock.json` and skips `npm ci` only when the
   persistent marker and installed dependency sentinels all match.
 - `scripts/local/materialize-native-dependencies.sh` copies only ignored
-  `@capacitor` native packages from the Docker cache to host `node_modules`.
+  approved native-package scopes (`@capacitor` and, after the SQLite approval,
+  `@capacitor-community`) from the Docker cache to host `node_modules`.
   This permits Gradle and CocoaPods/Xcode builds without a second host npm
   install or exposing the complete Docker dependency tree.
 
