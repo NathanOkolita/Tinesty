@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  advanceHighRollerComputer,
   bankHighRollerTurn,
   canBankHighRollerTurn,
   bestHighRollerSelection,
   createHighRollerGame,
   HIGH_ROLLER_RULES,
   scoreHighRollerSelection,
+  simulateHighRollerGame,
   validateHighRollerGameState,
 } from "./highRoller.ts";
 
@@ -109,4 +111,38 @@ test("offers carry-over when the next player has already banked their entry scor
   };
   const banked = bankHighRollerTurn(state, playerId);
   assert.equal(banked.carryOffer?.score, 60);
+});
+
+test("computer players deliberately bust when every scoring choice exceeds the exact target", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "fast", playerCount: 2 }, () => 0);
+  const computerId = game.turnOrder[0]!;
+  const state = {
+    ...game,
+    players: game.players.map((player) => ({
+      ...player,
+      kind: "computer" as const,
+      score: player.id === computerId ? 495 : player.score,
+    })),
+    turnScore: 0,
+    tiles: game.tiles.map((tile, index) => ({
+      ...tile,
+      value: index === 0 ? 1 as const : 2 as const,
+    })),
+  };
+  const kept = advanceHighRollerComputer(state);
+  assert.equal(kept.action, "keep");
+  assert.equal(kept.state.turnNumber, 2);
+  assert.match(kept.state.message ?? "", /busted/);
+});
+
+test("seeded all-computer games reach an exact winner across lengths and player counts", () => {
+  for (const length of ["fast", "normal", "extended"] as const) {
+    for (const playerCount of [2, 4, 8]) {
+      const result = simulateHighRollerGame({ seed: 700 + playerCount, length, playerCount });
+      assert.equal(result.state.status, "finished");
+      assert.equal(result.state.players.find(({ id }) => id === result.state.winnerId)?.score, result.state.targetScore);
+      assert.ok(result.decisions > 0);
+      assert.ok(result.banks > 0);
+    }
+  }
 });

@@ -49,6 +49,20 @@ export type HighRollerTurnSummary = {
   keeps: HighRollerFace[][];
 };
 
+export type HighRollerComputerReview = {
+  playerName: string;
+  result: string;
+  sessionScore: number;
+  rolls: HighRollerFace[][];
+  keeps: HighRollerFace[][];
+};
+
+export type HighRollerComputerStep = {
+  state: HighRollerGameState;
+  review: HighRollerComputerReview | null;
+  action: "ignored" | "carry" | "reveal" | "keep" | "bank" | "bust";
+};
+
 export type HighRollerGameState = {
   rulesVersion: string;
   mode: HighRollerMode;
@@ -383,6 +397,132 @@ export function canBankHighRollerTurn(state: HighRollerGameState, playerId: stri
 export function finishHighRollerBust(state: HighRollerGameState, playerId: string): HighRollerGameState {
   if (!state.pendingBust || currentHighRollerPlayer(state).id !== playerId) return state;
   return advanceTurn(state, "Busted!");
+}
+
+/**
+ * Advances one deterministic computer decision without any UI timing. Keeping
+ * this policy in the engine lets native/web clients render the same decisions
+ * and gives simulations a stable way to exercise complete games.
+ */
+export function advanceHighRollerComputer(
+  state: HighRollerGameState,
+  random: () => number = Math.random,
+): HighRollerComputerStep {
+  if (state.status !== "playing") return { state, review: null, action: "ignored" };
+  const computer = currentHighRollerPlayer(state);
+  if (computer.kind !== "computer") return { state, review: null, action: "ignored" };
+  if (state.pendingBust) {
+    return {
+      state: finishHighRollerBust(state, computer.id),
+      review: {
+        playerName: computer.name,
+        result: "Busted!",
+        sessionScore: state.turnScore,
+        rolls: state.turnRolls,
+        keeps: state.turnKeeps,
+      },
+      action: "bust",
+    };
+  }
+  if (state.carryOffer) {
+    const canFinish = computer.score + state.carryOffer.score <= state.targetScore;
+    return {
+      state: chooseHighRollerCarry(state, computer.id, computer.score > 0 && canFinish),
+      review: null,
+      action: "carry",
+    };
+  }
+  const remainingToTarget = state.targetScore - computer.score - state.turnScore;
+  const blank = state.tiles.find((tile) => !tile.kept && tile.value == null);
+  if (blank) {
+    const remainingDice = state.tiles.filter((tile) => !tile.kept).length;
+    if ((state.turnScore >= 50 || remainingDice <= 2 || remainingToTarget === 0)
+      && canBankHighRollerTurn(state, computer.id)) {
+      return {
+        state: bankHighRollerTurn(state, computer.id),
+        review: {
+          playerName: computer.name,
+          result: `Banked ${state.turnScore} points.`,
+          sessionScore: state.turnScore,
+          rolls: state.turnRolls,
+          keeps: state.turnKeeps,
+        },
+        action: "bank",
+      };
+    }
+    return {
+      state: revealHighRollerTile(state, computer.id, blank.id, random),
+      review: null,
+      action: "reveal",
+    };
+  }
+  // If every scoring choice would exceed the exact target, keep the best one
+  // anyway so the normal over-target rule records a bust instead of stalling.
+  const best = bestHighRollerSelection(state.tiles, remainingToTarget)
+    ?? bestHighRollerSelection(state.tiles);
+  if (!best) return { state, review: null, action: "ignored" };
+  let next = state;
+  for (const tileId of best.tileIds) next = toggleHighRollerTile(next, computer.id, tileId);
+  return {
+    state: keepHighRollerTiles(next, computer.id),
+    review: null,
+    action: "keep",
+  };
+}
+
+function seededHighRollerRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+export type HighRollerSimulationResult = {
+  state: HighRollerGameState;
+  decisions: number;
+  turns: number;
+  banks: number;
+  busts: number;
+};
+
+/** Runs a reproducible all-computer Busted game for balance and regression checks. */
+export function simulateHighRollerGame(options: {
+  seed: number;
+  length: HighRollerLength;
+  playerCount: number;
+  decisionLimit?: number;
+}): HighRollerSimulationResult {
+  const random = seededHighRollerRandom(options.seed);
+  let state = createHighRollerGame({
+    mode: "offline",
+    length: options.length,
+    playerCount: options.playerCount,
+    humanPlayerCount: 1,
+  }, random);
+  state = {
+    ...state,
+    players: state.players.map((player) => ({ ...player, kind: "computer" as const })),
+  };
+  const decisionLimit = options.decisionLimit ?? 100_000;
+  let decisions = 0;
+  let banks = 0;
+  let busts = 0;
+  while (state.status === "playing" && decisions < decisionLimit) {
+    const step = advanceHighRollerComputer(state, random);
+    if (step.action === "ignored") throw new Error("Busted simulation reached a non-progressing computer decision");
+    if (step.action === "bank") banks += 1;
+    if (step.action === "bust") busts += 1;
+    state = step.state;
+    decisions += 1;
+  }
+  if (state.status !== "finished") {
+    throw new Error(`Busted simulation exceeded ${decisionLimit} decisions`);
+  }
+  return { state, decisions, turns: state.turnNumber, banks, busts };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

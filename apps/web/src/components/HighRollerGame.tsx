@@ -2,22 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  advanceHighRollerComputer,
   bankHighRollerTurn,
-  bestHighRollerSelection,
   canBankHighRollerTurn,
   chooseHighRollerCarry,
   createHighRollerGame,
   currentHighRollerPlayer,
-  finishHighRollerBust,
   HIGH_ROLLER_ANIMAL_NAMES,
   HIGH_ROLLER_RULES,
   keepHighRollerTiles,
   revealAllHighRollerTiles,
-  revealHighRollerTile,
   scoreHighRollerSelection,
   toggleHighRollerTile,
   validateHighRollerGameState,
   type HighRollerGameState,
+  type HighRollerComputerReview,
   type HighRollerFace,
   type HighRollerLength,
   type HighRollerMode,
@@ -49,14 +48,6 @@ function DiceFace({ face, compact = false }: { face: HighRollerFace; compact?: b
     </span>
   );
 }
-
-type ComputerTurnReview = {
-  playerName: string;
-  result: string;
-  sessionScore: number;
-  rolls: HighRollerFace[][];
-  keeps: HighRollerFace[][];
-};
 
 function keptIndexesForRoll(roll: readonly HighRollerFace[], kept: readonly HighRollerFace[]): Set<number> {
   const remaining = [...kept];
@@ -92,7 +83,7 @@ export function HighRollerGame() {
   const [game, setGame] = useState<HighRollerGameState | null>(null);
   const [readyTurnNumber, setReadyTurnNumber] = useState(1);
   const [error, setError] = useState<string | null>(null);
-  const [computerReview, setComputerReview] = useState<ComputerTurnReview | null>(null);
+  const [computerReview, setComputerReview] = useState<HighRollerComputerReview | null>(null);
   const {
     savedGame,
     ready: saveReady,
@@ -149,48 +140,9 @@ export function HighRollerGame() {
   useEffect(() => {
     if (!game || game.status !== "playing" || currentPlayer?.kind !== "computer" || computerReview) return;
     const timer = window.setTimeout(() => {
-      const computer = currentHighRollerPlayer(game);
-      if (computer.kind !== "computer") return;
-      if (game.pendingBust) {
-        setComputerReview({
-          playerName: computer.name,
-          result: "Busted!",
-          sessionScore: game.turnScore,
-          rolls: game.turnRolls ?? [],
-          keeps: game.turnKeeps ?? [],
-        });
-        setGame(finishHighRollerBust(game, computer.id));
-        return;
-      }
-      if (game.carryOffer) {
-        const canFinish = computer.score + game.carryOffer.score <= game.targetScore;
-        setGame(chooseHighRollerCarry(game, computer.id, computer.score > 0 && canFinish));
-        return;
-      }
-      const remainingToTarget = game.targetScore - computer.score - game.turnScore;
-      const blank = game.tiles.find((tile) => !tile.kept && tile.value == null);
-      if (blank) {
-        const remainingDice = game.tiles.filter((tile) => !tile.kept).length;
-        if ((game.turnScore >= 50 || remainingDice <= 2 || remainingToTarget === 0)
-          && canBankHighRollerTurn(game, computer.id)) {
-          setComputerReview({
-            playerName: computer.name,
-            result: `Banked ${game.turnScore} points.`,
-            sessionScore: game.turnScore,
-            rolls: game.turnRolls ?? [],
-            keeps: game.turnKeeps ?? [],
-          });
-          setGame(bankHighRollerTurn(game, computer.id));
-          return;
-        }
-        setGame(revealHighRollerTile(game, computer.id, blank.id));
-        return;
-      }
-      const best = bestHighRollerSelection(game.tiles, remainingToTarget);
-      if (!best) return;
-      let next = game;
-      for (const tileId of best.tileIds) next = toggleHighRollerTile(next, computer.id, tileId);
-      setGame(keepHighRollerTiles(next, computer.id));
+      const step = advanceHighRollerComputer(game);
+      setComputerReview(step.review);
+      setGame(step.state);
     }, game.pendingBust || allAvailableRevealed ? 1_500 : 650);
     return () => window.clearTimeout(timer);
   }, [allAvailableRevealed, computerReview, currentPlayer?.id, currentPlayer?.kind, game]);

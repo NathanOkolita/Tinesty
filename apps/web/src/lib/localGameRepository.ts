@@ -174,7 +174,7 @@ export async function listLocalGameSaves(profileId: string | null): Promise<Loca
   if (!Capacitor.isNativePlatform()) return summarizeBrowserGameSaves(browserStorage(), profileId);
   return withTinestyDatabase(async (connection) => {
     const result = await connection.query(
-      `SELECT id, game_id, profile_id, rules_version, status, state_json, created_at, updated_at
+      `SELECT id, game_id, profile_id, rules_version, status, created_at, updated_at
        FROM game_saves
        WHERE ${profileId === null ? "profile_id IS NULL" : "profile_id = ?"}
        ORDER BY updated_at DESC`,
