@@ -1,0 +1,23 @@
+{
+  "config": {
+    "rulesVersion": "transport-local-1",
+    "playerCount": 3,
+    "preset": "merchant",
+    "victory": "wealth",
+    "density": "moderate",
+    "roundCap": 25
+  },
+  "density": {
+    "townCount": 16,
+    "tileBankCount": 120,
+    "defaultRoundCap": 25
+  },
+  "features": {
+    "resources": true,
+    "trading": true,
+    "protection": true,
+    "hostileActions": true,
+    "actionCards": true,
+    "advancedInfrastructure": false
+  }
+}

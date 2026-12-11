@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createTransportMatchConfig,
@@ -35,6 +36,17 @@ test("approved Transport presets and density values are explicit", () => {
   assert.equal(TRANSPORT_PRESET_FEATURES.merchant.resources, true);
   assert.equal(TRANSPORT_PRESET_FEATURES.merchant.advancedInfrastructure, false);
   assert.equal(TRANSPORT_PRESET_FEATURES.dynasty.advancedInfrastructure, true);
+});
+
+test("TypeScript derives the same setup values as the shared Go golden fixture", () => {
+  const golden = JSON.parse(readFileSync(new URL("../../../../api/internal/games/transport/testdata/setup_config.json", import.meta.url), "utf8")) as {
+    config: Parameters<typeof validateTransportMatchConfig>[0];
+    density: typeof TRANSPORT_DENSITY_CONFIG.moderate;
+    features: typeof TRANSPORT_PRESET_FEATURES.merchant;
+  };
+  const config = validateTransportMatchConfig(golden.config);
+  assert.deepEqual(TRANSPORT_DENSITY_CONFIG[config.density], golden.density);
+  assert.deepEqual(TRANSPORT_PRESET_FEATURES[config.preset], golden.features);
 });
 
 test("match configuration uses density cap defaults and rejects unsupported setup", () => {
