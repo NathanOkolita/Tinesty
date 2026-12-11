@@ -21,6 +21,6 @@ This queue records the next game-first work after the autonomous unification blo
 ## Verification baseline
 
 - `npm run test:words`: 188 passing tests.
-- `npm run verify:local-games -- 5 150`: 45 Run Down, 45 Busted, 15 Investment Tinesty, and 15 bounded Frustration runs with zero engine failures.
+- `npm run verify:local-games -- 10 250`: 90 Run Down, 90 Busted, 30 Investment Tinesty, and 30 bounded Frustration runs with zero engine failures.
 - Repository lint and the 19-route production web build pass.
 - No AWS, deployment, publication, or device action is part of this queue.

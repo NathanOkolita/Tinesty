@@ -129,3 +129,5 @@ Next: Codex read-only audit of existing local project, recover/import source doc
 2026-12-11 Frustration balance probe: a 1,500-turn seeded probe remained valid and reached round 2 with stage-2-qualified players rather than deadlocking. Simulation output now reports average rounds to one decimal and maximum round reached, avoiding misleading integer rounding in short bounded runs.
 
 2026-12-11 local-game acceptance matrix: standardized shared start/pass-around/privacy/AI/leave/save/Matches/profile/resume/result/recovery/portrait/Back checks plus critical paths for Investment Tinesty, Busted, Run Down, and Frustration. Word Slide modes join only after their strict session cutover checks pass. Device acceptance remains non-blocking for engine work. See `docs/migration/LOCAL_GAME_ACCEPTANCE_MATRIX.md`.
+
+2026-12-11 final unified engine probe: `npm run verify:local-games -- 10 250` completed 240 simulations—90 Run Down, 90 Busted, 30 Investment Tinesty, and 30 bounded Frustration—with zero engine failures. This supersedes the smaller baseline as the current quick cross-game evidence.
