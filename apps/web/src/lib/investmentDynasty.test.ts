@@ -32,9 +32,27 @@ import {
   restartInvestmentDynasty,
   selectComputerSharePurchase,
   startInvestmentDynastyGame,
+  validateInvestmentDynastyGameState,
   type Coordinate,
   type DynastySnapshot,
 } from "./investmentDynasty.ts";
+
+test("strictly validates Investment Tinesty state at the shared persistence boundary", () => {
+  const game = startInvestmentDynastyGame(createInvestmentDynastySetup(
+    { mode: "offline", playerCount: 3, humanPlayerCount: 2, humanPlayerNames: ["Bear", "Fox"] },
+    () => 0.42,
+  ));
+  const serialized = JSON.parse(JSON.stringify(game));
+  assert.deepEqual(validateInvestmentDynastyGameState(serialized), game);
+
+  const duplicateHand = JSON.parse(JSON.stringify(game));
+  duplicateHand.players[1].hand[0] = duplicateHand.players[0].hand[0];
+  assert.throws(() => validateInvestmentDynastyGameState(duplicateHand), /incompatible or invalid/);
+
+  const unknownBoardDynasty = JSON.parse(JSON.stringify(game));
+  unknownBoardDynasty.board.A1 = "missing-dynasty";
+  assert.throws(() => validateInvestmentDynastyGameState(unknownBoardDynasty), /incompatible or invalid/);
+});
 
 test("uses an eight-column by twelve-row board", () => {
   assert.equal(ALL_INVESTMENT_DYNASTY_COORDINATES.length, 96);

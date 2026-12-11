@@ -178,6 +178,128 @@ export type RemovalAnalysis = {
   reason?: string;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isWholeNumber(value: unknown, minimum = 0): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= minimum;
+}
+
+function isCoordinate(value: unknown): value is Coordinate {
+  return typeof value === "string" && coordinatePattern.test(value);
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+}
+
+function isCoordinateArray(value: unknown): value is Coordinate[] {
+  return Array.isArray(value) && value.every(isCoordinate);
+}
+
+function isCoordinateGroups(value: unknown): value is Coordinate[][] {
+  return Array.isArray(value) && value.every(isCoordinateArray);
+}
+
+function hasUniqueValues(values: readonly string[]): boolean {
+  return new Set(values).size === values.length;
+}
+
+function validPendingFounding(value: unknown, playerIds: Set<string>): boolean {
+  if (value === null) return true;
+  return isRecord(value)
+    && typeof value.founderId === "string" && playerIds.has(value.founderId)
+    && isCoordinateArray(value.coordinates) && value.coordinates.length >= 2
+    && hasUniqueValues(value.coordinates)
+    && typeof value.suggestedName === "string" && value.suggestedName.length > 0;
+}
+
+function validPendingMerger(value: unknown, playerIds: Set<string>, dynastyIds: Set<string>): boolean {
+  if (value === null) return true;
+  if (!isRecord(value)
+    || typeof value.initiatorId !== "string" || !playerIds.has(value.initiatorId)
+    || !isCoordinate(value.coordinate)
+    || !isStringArray(value.dynastyIds) || !value.dynastyIds.every((id) => dynastyIds.has(id))
+    || !isStringArray(value.survivorCandidates) || !value.survivorCandidates.every((id) => dynastyIds.has(id))
+    || !(value.survivorId === null || (typeof value.survivorId === "string" && dynastyIds.has(value.survivorId)))
+    || !isStringArray(value.remainingAbsorbedIds) || !value.remainingAbsorbedIds.every((id) => dynastyIds.has(id))
+    || !(value.currentAbsorbedId === null || (typeof value.currentAbsorbedId === "string" && dynastyIds.has(value.currentAbsorbedId)))
+    || !isStringArray(value.shareholderIds) || !value.shareholderIds.every((id) => playerIds.has(id))
+    || !isWholeNumber(value.currentShareholderIndex)
+    || !isWholeNumber(value.handIndex)) return false;
+  return value.connectingCoordinates === undefined || isCoordinateArray(value.connectingCoordinates);
+}
+
+function validPendingSplit(value: unknown, playerIds: Set<string>, dynastyIds: Set<string>): boolean {
+  if (value === null) return true;
+  return isRecord(value)
+    && typeof value.initiatorId === "string" && playerIds.has(value.initiatorId)
+    && isCoordinate(value.coordinate)
+    && typeof value.originalDynastyId === "string" && dynastyIds.has(value.originalDynastyId)
+    && isWholeNumber(value.handIndex)
+    && isCoordinateGroups(value.originalCandidates)
+    && (value.retainedCoordinates === null || isCoordinateArray(value.retainedCoordinates))
+    && isCoordinateGroups(value.remainingComponents)
+    && isStringArray(value.suggestedNames);
+}
+
+function validPendingPlayerPhase(
+  value: unknown,
+  playerIds: Set<string>,
+  includeShares: boolean,
+): boolean {
+  if (value === null) return true;
+  return isRecord(value)
+    && typeof value.playerId === "string" && playerIds.has(value.playerId)
+    && (value.handIndex === null || isWholeNumber(value.handIndex))
+    && (!includeShares || isWholeNumber(value.remainingShares));
+}
+
+function validMergerResult(value: unknown, playerIds: Set<string>, dynastyIds: Set<string>): boolean {
+  if (value === null) return true;
+  if (!isRecord(value)
+    || typeof value.survivorId !== "string" || !dynastyIds.has(value.survivorId)
+    || !Array.isArray(value.absorbed)) return false;
+  return value.absorbed.every((entry) => {
+    if (!isRecord(entry)
+      || typeof entry.dynastyId !== "string" || !dynastyIds.has(entry.dynastyId)
+      || !isWholeNumber(entry.sharePrice)
+      || !Array.isArray(entry.awards)
+      || !Array.isArray(entry.allocations)) return false;
+    return entry.awards.every((award) => isRecord(award)
+      && typeof award.playerId === "string" && playerIds.has(award.playerId)
+      && ["majority", "tied-majority", "minority", "tied-minority"].includes(String(award.role))
+      && isWholeNumber(award.shareCount)
+      && isWholeNumber(award.amount))
+      && entry.allocations.every((allocation) => isRecord(allocation)
+        && typeof allocation.playerId === "string" && playerIds.has(allocation.playerId)
+        && ["keptShares", "soldShares", "saleProceeds", "exchangedShares", "receivedSurvivorShares"]
+          .every((field) => isWholeNumber(allocation[field])));
+  });
+}
+
+function validGameResult(value: unknown, playerIds: Set<string>, dynastyIds: Set<string>): boolean {
+  if (value === null) return true;
+  if (!isRecord(value)
+    || typeof value.endedByPlayerId !== "string" || !playerIds.has(value.endedByPlayerId)
+    || !Array.isArray(value.settlements)
+    || !Array.isArray(value.players)
+    || !isStringArray(value.winnerIds) || !value.winnerIds.every((id) => playerIds.has(id))
+    || typeof value.isDraw !== "boolean") return false;
+  const settlementsValid = value.settlements.every((settlement) => isRecord(settlement)
+    && typeof settlement.dynastyId === "string" && dynastyIds.has(settlement.dynastyId)
+    && isWholeNumber(settlement.sharePrice)
+    && Array.isArray(settlement.awards));
+  const playersValid = value.players.length === playerIds.size && value.players.every((player) => isRecord(player)
+    && typeof player.playerId === "string" && playerIds.has(player.playerId)
+    && isWholeNumber(player.bonusPayout)
+    && isWholeNumber(player.sharePayout)
+    && typeof player.finalBank === "number" && Number.isInteger(player.finalBank)
+    && typeof player.eligibleToWin === "boolean");
+  return settlementsValid && playersValid && value.isDraw === (value.winnerIds.length !== 1);
+}
+
 const coordinatePattern = /^([A-H])(1[0-2]|[1-9])$/;
 
 export const ALL_INVESTMENT_DYNASTY_COORDINATES: readonly Coordinate[] =
@@ -187,6 +309,107 @@ export const ALL_INVESTMENT_DYNASTY_COORDINATES: readonly Coordinate[] =
       (_, index) => `${column}${index + 1}` as Coordinate,
     ),
   );
+
+export function validateInvestmentDynastyGameState(value: unknown): InvestmentDynastyGameState {
+  const invalid = () => { throw new Error("Investment Tinesty saved game is incompatible or invalid"); };
+  if (!isRecord(value)
+    || value.rulesVersion !== INVESTMENT_DYNASTY_RULES.version
+    || value.mode !== "offline"
+    || !isWholeNumber(value.startingCapital, INVESTMENT_DYNASTY_RULES.defaultStartingCapital)
+    || !Array.isArray(value.players) || value.players.length < 2 || value.players.length > 4
+    || !isStringArray(value.turnOrder)
+    || !isRecord(value.board)
+    || !Array.isArray(value.dynasties) || value.dynasties.length > INVESTMENT_DYNASTY_RULES.maximumDynasties
+    || !isWholeNumber(value.currentTurnIndex)
+    || !isWholeNumber(value.turnNumber, 1)
+    || !Array.isArray(value.turnHistory)
+    || typeof value.exchangedThisTurn !== "boolean") return invalid();
+
+  const players = value.players;
+  const playerIds = new Set<string>();
+  const handCoordinates: string[] = [];
+  for (const player of players) {
+    if (!isRecord(player)
+      || typeof player.id !== "string" || !player.id || playerIds.has(player.id)
+      || typeof player.name !== "string" || !player.name
+      || !["human", "computer", "invited"].includes(String(player.kind))
+      || typeof player.bank !== "number" || !Number.isInteger(player.bank)
+      || !isCoordinateArray(player.hand) || player.hand.length > INVESTMENT_DYNASTY_RULES.startingHandSize
+      || !hasUniqueValues(player.hand)
+      || !isRecord(player.shares)
+      || !Object.values(player.shares).every((count) => isWholeNumber(count))) return invalid();
+    playerIds.add(player.id);
+    handCoordinates.push(...player.hand);
+  }
+  if (!hasUniqueValues(handCoordinates)
+    || value.turnOrder.length !== players.length
+    || !hasUniqueValues(value.turnOrder)
+    || !value.turnOrder.every((id) => playerIds.has(id))
+    || value.currentTurnIndex >= value.turnOrder.length) return invalid();
+
+  const dynasties = value.dynasties;
+  const dynastyIds = new Set<string>();
+  const dynastyNames = new Set<string>();
+  const dynastyColors = new Set<string>();
+  const dynastyCoordinates: string[] = [];
+  for (const dynasty of dynasties) {
+    if (!isRecord(dynasty)
+      || typeof dynasty.id !== "string" || !dynasty.id || dynastyIds.has(dynasty.id)
+      || typeof dynasty.name !== "string" || !dynasty.name || dynastyNames.has(dynasty.name)
+      || !INVESTMENT_DYNASTY_COLORS.includes(dynasty.color as InvestmentDynastyColor) || dynastyColors.has(String(dynasty.color))
+      || ![200, 300, 400].includes(Number(dynasty.baseSharePrice))
+      || !isCoordinateArray(dynasty.tiles) || !hasUniqueValues(dynasty.tiles)
+      || !isWholeNumber(dynasty.availableShares) || dynasty.availableShares > INVESTMENT_DYNASTY_RULES.sharesPerDynasty
+      || typeof dynasty.active !== "boolean"
+      || (dynasty.active && dynasty.tiles.length < 2)
+      || (!dynasty.active && dynasty.tiles.length !== 0)) return invalid();
+    dynastyIds.add(dynasty.id);
+    dynastyNames.add(dynasty.name);
+    dynastyColors.add(String(dynasty.color));
+    dynastyCoordinates.push(...dynasty.tiles);
+  }
+  if (!hasUniqueValues(dynastyCoordinates)) return invalid();
+
+  for (const player of players) {
+    for (const dynastyId of Object.keys(player.shares)) {
+      if (!dynastyIds.has(dynastyId)) return invalid();
+    }
+  }
+  for (const dynasty of dynasties) {
+    const heldShares = players.reduce((sum, player) => sum + Number(player.shares[dynasty.id] ?? 0), 0);
+    if (heldShares + Number(dynasty.availableShares) !== INVESTMENT_DYNASTY_RULES.sharesPerDynasty) return invalid();
+  }
+
+  const board = value.board as Record<string, unknown>;
+  for (const [coordinate, occupant] of Object.entries(board)) {
+    if (!isCoordinate(coordinate)
+      || !(occupant === null || occupant === "unaffiliated" || (typeof occupant === "string" && dynastyIds.has(occupant)))) return invalid();
+  }
+  for (const dynasty of dynasties) {
+    const tiles = dynasty.tiles as Coordinate[];
+    if (tiles.some((coordinate) => board[coordinate] !== dynasty.id)) return invalid();
+  }
+
+  for (const turn of value.turnHistory) {
+    if (!isRecord(turn)
+      || !isWholeNumber(turn.turnNumber, 1) || turn.turnNumber > value.turnNumber
+      || typeof turn.playerId !== "string" || !playerIds.has(turn.playerId)
+      || !isCoordinate(turn.coordinate)
+      || !["added", "removed"].includes(String(turn.action))
+      || !(turn.purchases === undefined || (isRecord(turn.purchases)
+        && Object.entries(turn.purchases).every(([id, count]) => dynastyIds.has(id) && isWholeNumber(count))))) return invalid();
+  }
+
+  if (!validPendingFounding(value.pendingFounding, playerIds)
+    || !validPendingMerger(value.pendingMerger, playerIds, dynastyIds)
+    || !validMergerResult(value.mergerResult, playerIds, dynastyIds)
+    || !validPendingSplit(value.pendingSplit, playerIds, dynastyIds)
+    || !validPendingPlayerPhase(value.pendingPurchase, playerIds, true)
+    || !validPendingPlayerPhase(value.pendingEndGame, playerIds, false)
+    || !validGameResult(value.gameResult, playerIds, dynastyIds)) return invalid();
+
+  return value as InvestmentDynastyGameState;
+}
 
 export function isInvestmentDynastyCoordinate(value: string): value is Coordinate {
   return coordinatePattern.test(value);

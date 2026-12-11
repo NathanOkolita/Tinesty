@@ -11,7 +11,6 @@ import {
   createInvestmentDynastySetup,
   dynastySharePrice,
   endInvestmentDynastyGame,
-  ensureUniqueInvestmentDynastyHands,
   exchangeUnplayableInvestmentDynastyTile,
   finishInvestmentDynastyPurchases,
   foundInvestmentDynasty,
@@ -20,13 +19,13 @@ import {
   INVESTMENT_DYNASTY_RULES,
   isInvestmentDynastyTilePlayable,
   playInvestmentDynastyTile,
-  reconcileInvestmentDynastyBoard,
   resolveInvestmentDynastyMerger,
   resolveInvestmentDynastyMergerShares,
   restartInvestmentDynasty,
   restartInvestmentDynastyFromSplit,
   selectComputerSharePurchase,
   startInvestmentDynastyGame,
+  validateInvestmentDynastyGameState,
   type Coordinate,
   type InvestmentDynastyGameState,
   type InvestmentDynastyColor,
@@ -34,12 +33,16 @@ import {
 } from "@/lib/investmentDynasty";
 import { TinestyGameName } from "@/components/TinestyGameName";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 
-const OFFLINE_GAME_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentOfflineGame;
 const GUIDED_PROMPTS_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedPrompts;
 const GUIDED_INTRO_SEEN_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen;
 const PLAYER_ONE_ANIMAL_STORAGE_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
+
+function investmentSaveStatus(game: InvestmentDynastyGameState) {
+  return game.gameResult ? "completed" as const : "active" as const;
+}
 
 const DYNASTY_TILE_STYLES: Record<InvestmentDynastyColor, string> = {
   violet: "border-violet-300 bg-violet-700 text-white",
@@ -230,6 +233,17 @@ export function InvestmentDynastySetupScreen() {
     key: string;
     shares: Record<string, number>;
   } | null>(null);
+  const {
+    savedGame,
+    ready: saveReady,
+    error: saveError,
+  } = useLocalGameSession({
+    gameId: "investment-dynasty",
+    rulesVersion: INVESTMENT_DYNASTY_RULES.version,
+    game: setup?.mode === "offline" ? setup : null,
+    validate: validateInvestmentDynastyGameState,
+    status: investmentSaveStatus,
+  });
 
   const currentPlayer = setup
     ? setup.players.find((player) => player.id === setup.turnOrder[setup.currentTurnIndex]) ?? null
@@ -319,6 +333,8 @@ export function InvestmentDynastySetupScreen() {
     : 0;
 
   const createSetup = () => {
+    if (mode === "offline" && saveReady && savedGame && !savedGame.gameResult
+      && !window.confirm("Create a new Investment Tinesty game and replace the saved session?")) return;
     const playerOneAnimal = humanPlayerNames[0];
     if (playerOneAnimal) {
       window.localStorage.setItem(PLAYER_ONE_ANIMAL_STORAGE_KEY, playerOneAnimal);
@@ -356,6 +372,7 @@ export function InvestmentDynastySetupScreen() {
   };
 
   const startOver = () => {
+    if (setup && !setup.gameResult && !window.confirm("Leave this game? You can resume it later.")) return;
     setSetup(null);
     setGameError(null);
     setInspectedPlayerId(null);
@@ -368,30 +385,11 @@ export function InvestmentDynastySetupScreen() {
 
   const resumeOfflineGame = () => {
     try {
-      const savedGame = window.localStorage.getItem(OFFLINE_GAME_STORAGE_KEY);
       if (!savedGame) {
         setGameError("No saved offline game was found on this device.");
         return;
       }
-      const parsed = JSON.parse(savedGame) as Partial<InvestmentDynastyGameState>;
-      if (
-        parsed.mode !== "offline"
-        || ![INVESTMENT_DYNASTY_RULES.version, "investment-dynasty-draft-17", "investment-dynasty-draft-16", "investment-dynasty-draft-15", "investment-dynasty-draft-14", "investment-dynasty-draft-13", "investment-dynasty-draft-12", "investment-dynasty-draft-11", "investment-dynasty-draft-10"].includes(parsed.rulesVersion ?? "")
-        || !Array.isArray(parsed.players)
-        || !Array.isArray(parsed.turnOrder)
-        || !Array.isArray(parsed.dynasties)
-        || parsed.board == null
-        || typeof parsed.board !== "object"
-      ) {
-        setGameError("The saved offline game is not compatible with this version.");
-        return;
-      }
-      setSetup(reconcileInvestmentDynastyBoard(ensureUniqueInvestmentDynastyHands({
-        ...(parsed as InvestmentDynastyGameState),
-        rulesVersion: INVESTMENT_DYNASTY_RULES.version,
-        pendingEndGame: null,
-        gameResult: parsed.gameResult ?? null,
-      })));
+      setSetup(savedGame);
       setAcknowledgedHandoffKey(null);
       if (guidedPromptsEnabled) {
         setShowGuidedIntro(window.localStorage.getItem(GUIDED_INTRO_SEEN_STORAGE_KEY) !== "true");
@@ -604,15 +602,6 @@ export function InvestmentDynastySetupScreen() {
       setGameError(error instanceof Error ? error.message : "The split dynasty could not be assigned.");
     }
   };
-
-  useEffect(() => {
-    if (!setup || setup.mode !== "offline") return;
-    try {
-      window.localStorage.setItem(OFFLINE_GAME_STORAGE_KEY, JSON.stringify(setup));
-    } catch {
-      // Game play remains available if device storage is unavailable or full.
-    }
-  }, [setup]);
 
   useEffect(() => {
     if (!setup) return;
@@ -864,12 +853,14 @@ export function InvestmentDynastySetupScreen() {
                 {mode === "offline" ? "Create offline setup" : "Preview online setup"}
               </button>
 
-              {mode === "offline" && (
+              {mode === "offline" && !saveReady && <p className="mt-3 text-center text-xs text-zinc-500">Checking for a saved game…</p>}
+              {mode === "offline" && saveReady && savedGame && !saveError && (
                 <button type="button" onClick={resumeOfflineGame} className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-100 ring-1 ring-zinc-600 transition hover:bg-zinc-700">
-                  Resume last offline game
+                  {savedGame.gameResult ? "View last result" : `Resume turn ${savedGame.turnNumber}`}
                 </button>
               )}
 
+              {saveError && <p className="mt-3 text-xs font-semibold text-rose-300">{saveError}</p>}
               {gameError && <p className="mt-3 text-xs font-semibold text-rose-300">{gameError}</p>}
 
               {mode === "online" && (
@@ -1011,6 +1002,7 @@ export function InvestmentDynastySetupScreen() {
               <button type="button" onClick={startOver} className="mt-5 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-bold text-zinc-100 ring-1 ring-zinc-600">
                 Create a different game
               </button>
+              {saveError && <p className="mt-3 rounded-xl bg-rose-950/60 px-4 py-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
           </CollapsiblePanel>
 
           <CollapsiblePanel title="Rules and how to play">
