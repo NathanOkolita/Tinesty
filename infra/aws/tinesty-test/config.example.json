@@ -1,0 +1,21 @@
+{
+  "expected_account_id": "123456789012",
+  "region": "us-east-2",
+  "profile": "LOM-temp",
+  "name": "tinesty-test",
+  "hostname": "test.app.littleoakmountain.com",
+  "hosted_zone_id": "Z04634033PRLN699PKS1M",
+  "acme_email": "admin@littleoakmountain.com",
+  "vpc_cidr": "10.10.0.0/16",
+  "subnets": [
+    {"name": "tinesty-test-public-a", "cidr": "10.10.0.0/24", "availability_zone": "us-east-2a", "public": true},
+    {"name": "tinesty-test-public-b", "cidr": "10.10.1.0/24", "availability_zone": "us-east-2b", "public": true},
+    {"name": "tinesty-test-private-a", "cidr": "10.10.16.0/20", "availability_zone": "us-east-2a", "public": false},
+    {"name": "tinesty-test-private-b", "cidr": "10.10.32.0/20", "availability_zone": "us-east-2b", "public": false}
+  ],
+  "active_availability_zone": "us-east-2a",
+  "instance_type": "m6g.large",
+  "root_volume_gib": 30,
+  "data_volume_gib": 20,
+  "backup_bucket_name": "tinesty-test-backups-123456789012-us-east-2"
+}
