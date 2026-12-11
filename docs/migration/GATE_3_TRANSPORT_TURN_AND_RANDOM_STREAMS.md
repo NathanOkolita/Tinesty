@@ -32,11 +32,12 @@ adding a resource draw therefore cannot perturb future cards or setup order.
 
 ## Boundaries
 
-No map, route, bridge, economy, resource layer, card deck, or AI decision was
-invented. Match start remains disabled: approved launch maps are OPEN-15 and
-route identity/topology is OPEN-01. The next safe implementation can add
-P1.04 inventory purchase/sale and immutable draft/commit mechanics only where
-they do not depend on route construction or unresolved OPEN-04 reconciliation.
+No map, route, bridge, economy, card deck, or AI decision was invented. Match
+start remains disabled: approved launch maps are OPEN-15 and route
+identity/topology is OPEN-01. Topology-independent P1.04 inventory purchase and
+sale were completed in the later checkpoint recorded in this document's
+handoff trail. Further draft/commit mechanics must not cross unresolved OPEN-04,
+and route gameplay must not begin before OPEN-01 and OPEN-15 are resolved.
 
 ## Verification
 
