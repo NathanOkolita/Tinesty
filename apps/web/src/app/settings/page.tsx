@@ -2,6 +2,7 @@
 
 import { applyMusicPlaybackRate, MUSIC_CATEGORIES, MUSIC_STYLE_PROFILES, MUSIC_TRACKS, type MusicCategory, useAppState } from "@/components/AppState";
 import { ApiStatus } from "@/components/ApiStatus";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalProfiles } from "@/components/LocalProfiles";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import {
@@ -248,8 +249,7 @@ export default function SettingsPage() {
     <h1 className="mb-6 text-2xl font-semibold text-white">Settings</h1>
     <div className="space-y-3">
       {state.preferencePersistenceError && <p className="rounded-xl bg-amber-950/60 p-3 text-sm text-amber-200 ring-1 ring-amber-800" role="alert">{state.preferencePersistenceError}</p>}
-      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="local-players-title">
-        <h2 id="local-players-title" className="font-semibold text-white">Local players</h2>
+      <CollapsiblePanel title="Local players" defaultOpen>
         <p className="mt-1 text-sm text-zinc-500">Choose who is playing on this device. Guest play is temporary and is not added to the saved player list.</p>
         {localPlayers.recoveryRequired ? (
           <p className="mt-3 rounded-lg bg-amber-950/60 p-3 text-sm leading-5 text-amber-200 ring-1 ring-amber-800">Saved local-player data needs recovery. It has been preserved unchanged, and Guest is active so existing game data is not overwritten.</p>
@@ -306,16 +306,30 @@ export default function SettingsPage() {
         )}
         {localProfileMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{localProfileMessage}</p>}
         {localPlayers.persistenceError && <p className="mt-2 text-sm text-amber-300" role="alert">{localPlayers.persistenceError}</p>}
-      </section>
+      </CollapsiblePanel>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-label="Server connection"><ApiStatus variant="message" /></section>
-      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="profile-title"><h2 id="profile-title" className="font-semibold text-white">Posting profile</h2><p className="mt-1 text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>{currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}{choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}{profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}</section>
-      <Toggle label="Game sounds" description="Tile movement, word cheers, and bonus effects." enabled={state.soundEnabled} onChange={state.setSoundEnabled} />
-      <Volume label="Game sound volume" value={state.soundVolume} disabled={!state.soundEnabled} onChange={state.setSoundVolume} />
-      <Toggle label="Background music" description="Play a random instrumental selection during each game." enabled={state.musicEnabled} onChange={state.setMusicEnabled} />
-      <Volume label="Music volume" value={state.musicVolume} disabled={!state.musicEnabled} onChange={state.setMusicVolume} />
-      <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800">
-        <legend className="px-1 text-sm text-zinc-300">Accessibility and feedback</legend>
-        <div className="mt-2 space-y-3">
+      <CollapsiblePanel title="Posting profile">
+        <p className="text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>
+        {currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}
+        {choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}
+        {profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}
+      </CollapsiblePanel>
+      <CollapsiblePanel title="Sound and music">
+        <div className="space-y-3">
+          <Toggle label="Game sounds" description="Tile movement, word cheers, and bonus effects." enabled={state.soundEnabled} onChange={state.setSoundEnabled} />
+          <Volume label="Game sound volume" value={state.soundVolume} disabled={!state.soundEnabled} onChange={state.setSoundVolume} />
+          <Toggle label="Background music" description="Play a random instrumental selection during each game." enabled={state.musicEnabled} onChange={state.setMusicEnabled} />
+          <Volume label="Music volume" value={state.musicVolume} disabled={!state.musicEnabled} onChange={state.setMusicVolume} />
+          <div className="rounded-xl bg-zinc-950/55 p-4 ring-1 ring-zinc-800">
+            <h2 className="text-sm font-semibold text-zinc-300">Music style</h2>
+            <p className="mt-1 text-xs text-zinc-500">Select a style to hear a 10-second preview.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">{MUSIC_CATEGORIES.map((style) => <button key={style} type="button" onClick={() => selectAndPreview(style)} aria-pressed={state.musicCategory === style} className={`rounded-lg px-3 py-2.5 text-sm ${state.musicCategory === style ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}><span className="block font-medium">{previewing === style ? "▶ " : ""}{style}</span><span className="mt-0.5 block text-[10px] opacity-75">{previewing === style ? "Previewing…" : MUSIC_STYLE_PROFILES[style].tempoLabel}</span></button>)}</div>
+            {previewing && <button type="button" onClick={stopPreview} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 ring-1 ring-zinc-700">Stop preview</button>}
+          </div>
+        </div>
+      </CollapsiblePanel>
+      <CollapsiblePanel title="Accessibility and appearance">
+        <div className="space-y-3">
           <Toggle label="Haptic feedback" description="Vibrate briefly when a valid word is formed." enabled={state.hapticsEnabled} onChange={state.setHapticsEnabled} />
           <Toggle label="High contrast" description="Increase text and control contrast throughout the app." enabled={state.highContrast} onChange={state.setHighContrast} />
           <Toggle label="Reduce motion" description="Minimize decorative animation and transitions." enabled={state.reducedMotion} onChange={state.setReducedMotion} />
@@ -337,11 +351,31 @@ export default function SettingsPage() {
           </div>
           <p className="mt-2 text-xs text-zinc-500">Games adopt this shared speed as their computer-turn presentation is integrated.</p>
         </div>
-      </fieldset>
-      <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Color theme</legend><p className="mb-3 mt-1 text-xs text-zinc-500">Saved on this device and applied in both system light and dark mode.</p><div className="space-y-2"><ThemeColor label="Board color" value={state.boardColor} onChange={state.setBoardColor} /><ThemeColor label="Tile color" value={state.tileColor} onChange={state.setTileColor} /><ThemeColor label="Button color" value={state.buttonColor} onChange={state.setButtonColor} /></div><button type="button" onClick={state.resetThemeColors} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-300 ring-1 ring-zinc-700">Reset colors to defaults</button></fieldset>
-      <fieldset className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800"><legend className="px-1 text-sm text-zinc-300">Music style</legend><p className="mt-1 text-xs text-zinc-500">Select a style to hear a 10-second preview.</p><div className="mt-3 grid grid-cols-2 gap-2">{MUSIC_CATEGORIES.map((style) => <button key={style} type="button" onClick={() => selectAndPreview(style)} aria-pressed={state.musicCategory === style} className={`rounded-lg px-3 py-2.5 text-sm ${state.musicCategory === style ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}><span className="block font-medium">{previewing === style ? "▶ " : ""}{style}</span><span className="mt-0.5 block text-[10px] opacity-75">{previewing === style ? "Previewing…" : MUSIC_STYLE_PROFILES[style].tempoLabel}</span></button>)}</div>{previewing && <button type="button" onClick={stopPreview} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 ring-1 ring-zinc-700">Stop preview</button>}</fieldset>
-      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="local-data-title"><h2 id="local-data-title" className="font-semibold text-white">Local data</h2><label className="mt-3 block text-sm text-zinc-300">Keep completed games<select value={String(state.localRetention)} onChange={(event) => state.setLocalRetention(event.target.value === "unlimited" ? "unlimited" : Number(event.target.value) as 30 | 90 | 180 | 365)} className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{LOCAL_RETENTION_OPTIONS.map((option) => <option key={option} value={option}>{option === "unlimited" ? "Forever" : `${option} days${option === 365 ? " (default)" : ""}`}</option>)}</select></label><p className="mt-2 text-xs leading-5 text-zinc-500">Automatic cleanup affects only completed and abandoned games. Active games, lifetime statistics, achievements, profiles, preferences, and assets are protected.</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" disabled={maintainingData} onClick={() => void runDataReset("games")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Clear completed games</button><button type="button" disabled={maintainingData} onClick={() => void runDataReset("statistics")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Clear statistics</button><button type="button" disabled={maintainingData} onClick={() => void runDataReset("preferences")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Reset preferences</button><button type="button" disabled={maintainingData} onClick={() => void runDataReset("profiles")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Reset local players</button></div>{dataMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{dataMessage}</p>}</section>
-      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="recovery-title"><h2 id="recovery-title" className="font-semibold text-white">Recovery file</h2><p className="mt-1 text-sm leading-5 text-zinc-500">Download or restore local players and preferences. Current-version games, scores, accomplishments, device identifiers, and credentials are not included.</p><button type="button" onClick={downloadRecoveryBackup} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white">Download preferences and players</button><input ref={recoveryFileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importRecoveryFile(file); }} /><button type="button" onClick={() => recoveryFileRef.current?.click()} disabled={importingRecovery} className="mt-2 w-full rounded-lg bg-zinc-800 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{importingRecovery ? "Restoring file…" : "Restore from recovery file"}</button>{(state.preferencePersistenceError || localPlayers.recoveryRequired) && <button type="button" onClick={() => void restoreRollbackCopy()} disabled={restoringRollback || importingRecovery} className="mt-2 w-full rounded-lg bg-amber-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{restoringRollback ? "Restoring…" : "Restore preserved rollback copy"}</button>}{backupMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{backupMessage}</p>}</section>
+        <div className="mt-5 rounded-xl bg-zinc-950/55 p-4 ring-1 ring-zinc-800">
+          <h2 className="text-sm font-semibold text-zinc-300">Color theme</h2>
+          <p className="mb-3 mt-1 text-xs text-zinc-500">Saved on this device and applied in both system light and dark mode.</p>
+          <div className="space-y-2"><ThemeColor label="Board color" value={state.boardColor} onChange={state.setBoardColor} /><ThemeColor label="Tile color" value={state.tileColor} onChange={state.setTileColor} /><ThemeColor label="Button color" value={state.buttonColor} onChange={state.setButtonColor} /></div>
+          <button type="button" onClick={state.resetThemeColors} className="mt-3 w-full rounded-lg bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-300 ring-1 ring-zinc-700">Reset colors to defaults</button>
+        </div>
+      </CollapsiblePanel>
+      <CollapsiblePanel title="Storage and recovery">
+        <section aria-labelledby="local-data-title">
+          <h2 id="local-data-title" className="font-semibold text-white">Local data</h2>
+          <label className="mt-3 block text-sm text-zinc-300">Keep completed games<select value={String(state.localRetention)} onChange={(event) => state.setLocalRetention(event.target.value === "unlimited" ? "unlimited" : Number(event.target.value) as 30 | 90 | 180 | 365)} className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{LOCAL_RETENTION_OPTIONS.map((option) => <option key={option} value={option}>{option === "unlimited" ? "Forever" : `${option} days${option === 365 ? " (default)" : ""}`}</option>)}</select></label>
+          <p className="mt-2 text-xs leading-5 text-zinc-500">Automatic cleanup affects only completed and abandoned games. Active games, lifetime statistics, achievements, profiles, preferences, and assets are protected.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" disabled={maintainingData} onClick={() => void runDataReset("games")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Clear completed games</button><button type="button" disabled={maintainingData} onClick={() => void runDataReset("statistics")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Clear statistics</button><button type="button" disabled={maintainingData} onClick={() => void runDataReset("preferences")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Reset preferences</button><button type="button" disabled={maintainingData} onClick={() => void runDataReset("profiles")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-50">Reset local players</button></div>
+          {dataMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{dataMessage}</p>}
+        </section>
+        <section className="mt-5 border-t border-zinc-800 pt-5" aria-labelledby="recovery-title">
+          <h2 id="recovery-title" className="font-semibold text-white">Recovery file</h2>
+          <p className="mt-1 text-sm leading-5 text-zinc-500">Download or restore local players and preferences. Current-version games, scores, accomplishments, device identifiers, and credentials are not included.</p>
+          <button type="button" onClick={downloadRecoveryBackup} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white">Download preferences and players</button>
+          <input ref={recoveryFileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importRecoveryFile(file); }} />
+          <button type="button" onClick={() => recoveryFileRef.current?.click()} disabled={importingRecovery} className="mt-2 w-full rounded-lg bg-zinc-800 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{importingRecovery ? "Restoring file…" : "Restore from recovery file"}</button>
+          {(state.preferencePersistenceError || localPlayers.recoveryRequired) && <button type="button" onClick={() => void restoreRollbackCopy()} disabled={restoringRollback || importingRecovery} className="mt-2 w-full rounded-lg bg-amber-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{restoringRollback ? "Restoring…" : "Restore preserved rollback copy"}</button>}
+          {backupMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{backupMessage}</p>}
+        </section>
+      </CollapsiblePanel>
     </div>
     <p className="mt-6 text-xs leading-5 text-zinc-500">All five styles use the same Public Domain compositions and score transcriptions. Previews stop automatically and music otherwise plays only during a game.</p>
   </main>;
