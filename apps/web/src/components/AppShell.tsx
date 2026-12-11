@@ -12,6 +12,7 @@ import {
   PLATFORM_NAVIGATION,
   type PlatformNavigationIcon,
 } from "@/lib/platformNavigation";
+import { routeDocumentTitle, routeLabel } from "@/lib/routePresentation";
 
 function NavigationIcon({
   icon,
@@ -58,6 +59,11 @@ function NavigationIcon({
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const currentRouteLabel = routeLabel(pathname);
+
+  useEffect(() => {
+    document.title = routeDocumentTitle(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
@@ -88,6 +94,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="fixed left-3 top-[max(0.5rem,env(safe-area-inset-top))] z-[110] -translate-y-24 rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white transition focus:translate-y-0 focus:outline-2 focus:outline-offset-2 focus:outline-white motion-reduce:transition-none"
+      >
+        Skip to content
+      </a>
       <nav
         className="fixed inset-x-0 top-0 z-[90] flex items-center border-b border-zinc-800 bg-zinc-950/95 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-zinc-300 backdrop-blur"
         aria-label="Main navigation"
@@ -154,7 +166,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </nav>
-      {children}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {currentRouteLabel}
+      </p>
+      <div id="main-content" tabIndex={-1}>
+        {children}
+      </div>
     </>
   );
 }
