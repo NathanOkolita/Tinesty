@@ -27,6 +27,7 @@ export type TransportDensity = (typeof TRANSPORT_DENSITIES)[number];
 export type TransportRoundCap = (typeof TRANSPORT_ROUND_CAPS)[number];
 export type TransportRandomStreamName = (typeof TRANSPORT_RANDOM_STREAM_NAMES)[number];
 export type TransportRandomStreams = Readonly<Record<TransportRandomStreamName, number>>;
+export type TransportResource = "wood" | "stone" | "iron" | "food";
 
 export const TRANSPORT_DENSITY_CONFIG: Readonly<Record<TransportDensity, Readonly<{
   townCount: number;
@@ -113,6 +114,7 @@ export type TransportSetupState = Readonly<{
   status: "selecting-villages" | "playing";
   config: TransportMatchConfig;
   map: TransportMap;
+  resources: readonly TransportResource[];
   randomStreams: TransportRandomStreams;
   tileBankCount: number;
   players: readonly TransportSetupPlayer[];
@@ -221,6 +223,10 @@ export function validateTransportMap(value: unknown): TransportMap {
       && Math.abs(other.x - town.x) + Math.abs(other.y - town.y) === 1)) {
       throw new Error("Transport map towns cannot be orthogonally adjacent");
     }
+    const orthogonalNeighbors = [[town.x - 1, town.y], [town.x + 1, town.y], [town.x, town.y - 1], [town.x, town.y + 1]];
+    const adjacentToWater = orthogonalNeighbors.some(([x, y]) => x! >= 0 && x! < map.width && y! >= 0 && y! < map.height
+      && map.terrain[y! * map.width + x!] === "water");
+    if (town.portEligible !== adjacentToWater) throw new Error("Transport town port eligibility does not match orthogonal water adjacency");
     ids.add(town.id);
     names.add(town.name);
     positions.add(position);
@@ -255,6 +261,29 @@ export function drawTransportRandom(
   if (!Number.isInteger(upperExclusive) || upperExclusive <= 0) throw new Error("Transport random bound must be a positive integer");
   const state = nextRandom(streams[stream]);
   return { value: state % upperExclusive, streams: { ...streams, [stream]: state } };
+}
+
+export function transportResourceForRoll(roll: number): TransportResource {
+  if (!Number.isInteger(roll) || roll < 0 || roll >= 100) throw new Error("Transport resource roll must be from 0 through 99");
+  if (roll < 30) return "wood";
+  if (roll < 60) return "stone";
+  if (roll < 75) return "iron";
+  return "food";
+}
+
+export function generateTransportResources(
+  mapValue: unknown,
+  initialStreams: TransportRandomStreams,
+): { resources: TransportResource[]; streams: TransportRandomStreams } {
+  const map = validateTransportMap(mapValue);
+  let streams = initialStreams;
+  const resources = map.terrain.map((terrain): TransportResource => {
+    if (terrain === "water") return "food";
+    const draw = drawTransportRandom(streams, "resources", 100);
+    streams = draw.streams;
+    return transportResourceForRoll(draw.value);
+  });
+  return { resources, streams };
 }
 
 function validateTransportRandomStreams(value: unknown): TransportRandomStreams {
@@ -293,12 +322,14 @@ export function createTransportSetup(
     throw new Error("Transport setup does not match its configuration");
   }
   const shuffled = shuffleIds(players.map(({ id }) => id), createTransportRandomStreams(seed));
+  const generatedResources = generateTransportResources(map, shuffled.streams);
   return {
     rulesVersion: TRANSPORT_RULES.version,
     status: "selecting-villages",
     config,
     map,
-    randomStreams: shuffled.streams,
+    resources: generatedResources.resources,
+    randomStreams: generatedResources.streams,
     tileBankCount: TRANSPORT_DENSITY_CONFIG[config.density].tileBankCount,
     players: players.map((player) => ({
       ...player,
@@ -462,6 +493,11 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
   }
   const townIds = new Set(map.towns.map(({ id }) => id));
   const randomStreams = validateTransportRandomStreams(state.randomStreams);
+  if (!Array.isArray(state.resources) || state.resources.length !== map.terrain.length
+    || state.resources.some((resource, index) => (resource !== "wood" && resource !== "stone" && resource !== "iron" && resource !== "food")
+      || (map.terrain[index] === "water" && resource !== "food"))) {
+    throw new Error("Transport resource layer is invalid");
+  }
   const players = state.players.map((player) => {
     if (!player || typeof player !== "object" || Array.isArray(player)) throw new Error("Transport setup contains an invalid player");
     const candidate = player as TransportSetupPlayer;
@@ -571,6 +607,7 @@ export function validateTransportSetupState(value: unknown): TransportSetupState
     ...state,
     config,
     map,
+    resources: state.resources as TransportResource[],
     randomStreams,
     players,
     turnAllowances,

@@ -2,6 +2,15 @@ package transport
 
 import "errors"
 
+type Resource string
+
+const (
+	ResourceWood  Resource = "wood"
+	ResourceStone Resource = "stone"
+	ResourceIron  Resource = "iron"
+	ResourceFood  Resource = "food"
+)
+
 type RandomStreamName string
 
 const (
@@ -56,4 +65,20 @@ func DrawRandom(streams RandomStreams, name RandomStreamName, upperExclusive uin
 	}
 	updated[name] = next
 	return next % upperExclusive, updated, nil
+}
+
+func ResourceForRoll(roll uint32) (Resource, error) {
+	if roll >= 100 {
+		return "", errors.New("Transport resource roll must be from 0 through 99")
+	}
+	if roll < 30 {
+		return ResourceWood, nil
+	}
+	if roll < 60 {
+		return ResourceStone, nil
+	}
+	if roll < 75 {
+		return ResourceIron, nil
+	}
+	return ResourceFood, nil
 }

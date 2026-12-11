@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "roll": 0, "resource": "wood" },
+    { "roll": 29, "resource": "wood" },
+    { "roll": 30, "resource": "stone" },
+    { "roll": 59, "resource": "stone" },
+    { "roll": 60, "resource": "iron" },
+    { "roll": 74, "resource": "iron" },
+    { "roll": 75, "resource": "food" },
+    { "roll": 99, "resource": "food" }
+  ]
+}

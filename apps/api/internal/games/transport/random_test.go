@@ -15,6 +15,13 @@ type randomGolden struct {
 	After     RandomStreams `json:"after"`
 }
 
+type resourceRollGolden struct {
+	Cases []struct {
+		Roll     uint32   `json:"roll"`
+		Resource Resource `json:"resource"`
+	} `json:"cases"`
+}
+
 func TestRandomStreamsGoldenAndIsolation(t *testing.T) {
 	data, err := os.ReadFile("testdata/random_streams.json")
 	if err != nil {
@@ -45,5 +52,28 @@ func TestRandomStreamsGoldenAndIsolation(t *testing.T) {
 	}
 	if !reflect.DeepEqual(streams, golden.After) {
 		t.Fatalf("final streams mismatch: got %+v want %+v", streams, golden.After)
+	}
+}
+
+func TestResourceRollGolden(t *testing.T) {
+	data, err := os.ReadFile("testdata/resource_rolls.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var golden resourceRollGolden
+	if err := json.Unmarshal(data, &golden); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range golden.Cases {
+		got, err := ResourceForRoll(test.Roll)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != test.Resource {
+			t.Fatalf("resource roll %d = %s want %s", test.Roll, got, test.Resource)
+		}
+	}
+	if _, err := ResourceForRoll(100); err == nil {
+		t.Fatal("expected out-of-range resource roll to fail")
 	}
 }

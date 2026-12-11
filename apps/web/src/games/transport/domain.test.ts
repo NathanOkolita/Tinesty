@@ -8,11 +8,13 @@ import {
   createTransportTurnAllowances,
   currentTransportPlayer,
   drawTransportRandom,
+  generateTransportResources,
   buyTransportRouteTiles,
   endTransportTurn,
   multiplyTransportCents,
   selectTransportStartingVillage,
   sellTransportRouteTiles,
+  transportResourceForRoll,
   TRANSPORT_DENSITY_CONFIG,
   TRANSPORT_PRESET_FEATURES,
   TRANSPORT_RULES,
@@ -102,12 +104,31 @@ test("domain-separated random streams are reproducible and isolated", () => {
   assert.throws(() => drawTransportRandom(initial, "cards", 0), /positive/);
 });
 
+test("resource thresholds match the approved 30/30/15/25 targets", () => {
+  const golden = JSON.parse(readFileSync(new URL("../../../../api/internal/games/transport/testdata/resource_rolls.json", import.meta.url), "utf8")) as {
+    cases: { roll: number; resource: string }[];
+  };
+  for (const fixture of golden.cases) assert.equal(transportResourceForRoll(fixture.roll), fixture.resource);
+  assert.throws(() => transportResourceForRoll(100), /0 through 99/);
+});
+
 test("map validation enforces launch dimensions, density, and separated unique towns", () => {
   const map = sparseFixture();
   assert.equal(validateTransportMap(map), map);
   assert.throws(() => validateTransportMap({ ...map, towns: map.towns.slice(1) }), /metadata/);
   const adjacent = { ...map, towns: map.towns.map((town, index) => index === 1 ? { ...town, x: 1, y: 0 } : town) };
   assert.throws(() => validateTransportMap(adjacent), /adjacent/);
+  const terrain = [...map.terrain];
+  terrain[1] = "water";
+  assert.throws(() => validateTransportMap({ ...map, terrain }), /port eligibility/);
+  const portMap = { ...map, terrain, towns: map.towns.map((town, index) => index === 0 ? { ...town, portEligible: true } : town) };
+  assert.equal(validateTransportMap(portMap), portMap);
+  const initialStreams = createTransportRandomStreams(99);
+  const generated = generateTransportResources(portMap, initialStreams);
+  assert.equal(generated.resources[1], "food");
+  assert.equal(generated.resources.length, 400);
+  assert.equal(generated.streams.setup, initialStreams.setup);
+  assert.notEqual(generated.streams.resources, initialStreams.resources);
 });
 
 test("starting villages are unique and gameplay order reverses selection order", () => {
