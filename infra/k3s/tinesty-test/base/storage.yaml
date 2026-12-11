@@ -1,0 +1,67 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: tinesty-local-retain
+provisioner: kubernetes.io/no-provisioner
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: tinesty-postgres
+spec:
+  capacity:
+    storage: 18Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: tinesty-local-retain
+  local:
+    path: /var/lib/tinesty/postgres
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: tinesty.io/topology
+              operator: In
+              values:
+                - single-node
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: tinesty-traefik
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: tinesty-local-retain
+  local:
+    path: /var/lib/tinesty/traefik
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: tinesty.io/topology
+              operator: In
+              values:
+                - single-node
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tinesty-traefik
+  namespace: kube-system
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: tinesty-local-retain
+  volumeName: tinesty-traefik
+  resources:
+    requests:
+      storage: 256Mi

@@ -1,0 +1,50 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    api:
+      dashboard: false
+      insecure: false
+    core:
+      strictTLSOptions: true
+    persistence:
+      enabled: true
+      existingClaim: tinesty-traefik
+      path: /data
+    certificatesResolvers:
+      letsencrypt:
+        acme:
+          email: admin@littleoakmountain.com
+          storage: /data/acme.json
+          dnsChallenge:
+            provider: route53
+    env:
+      - name: AWS_REGION
+        value: us-east-2
+      - name: AWS_HOSTED_ZONE_ID
+        value: Z04634033PRLN699PKS1M
+    ports:
+      web:
+        expose:
+          default: false
+      websecure:
+        expose:
+          default: true
+        exposedPort: 443
+    logs:
+      general:
+        format: json
+        level: INFO
+      access:
+        enabled: true
+        format: json
+    resources:
+      requests:
+        cpu: 50m
+        memory: 96Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi

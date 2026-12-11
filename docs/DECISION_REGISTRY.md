@@ -86,7 +86,10 @@ some ranges summarize revisions, superseded entries, or overlapping records.
   `infra/aws/tinesty-test/foundation.py` validator/preview and separately
   guarded `provision.py`. The latter requires an exact account/cost phrase,
   repeats validation before mutation, has no destroy path, and remains
-  unexecuted; provisioning still requires separate explicit approval.
+  unexecuted. The separately guarded K3s SSM bootstrap pins and verifies the
+  approved ARM64 release and the base manifests encode restricted namespaces,
+  retained static volumes, network isolation, and DNS-01 HTTPS. Neither remote
+  path has run; provisioning/bootstrap still require separate explicit approval.
 - Only fictional, non-redeemable game currency is permitted. There is no
   real-money wagering, prize, or purchasable career wealth.
 
