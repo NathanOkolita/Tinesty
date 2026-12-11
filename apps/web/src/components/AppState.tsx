@@ -4,7 +4,13 @@ import { AppShell } from "@/components/AppShell";
 import {
   LOCAL_STORAGE_KEYS,
   SESSION_STORAGE_KEYS,
+  type CompatibilityStorageKey,
 } from "@/lib/storageCompatibility";
+import {
+  readNativePreferenceSnapshot,
+  writeNativePreferences,
+  type PreferenceWrite,
+} from "@/lib/preferenceRepository";
 import {
   createContext,
   useCallback,
@@ -36,6 +42,7 @@ export type PlayerStats = {
 export type AiAnimationSpeed = 1 | 2 | 4 | "instant";
 
 type AppStateValue = {
+  preferencePersistenceError: string | null;
   soundEnabled: boolean;
   musicEnabled: boolean;
   soundVolume: number;
@@ -457,21 +464,35 @@ export function AppState({ children }: { children: React.ReactNode }) {
   const [showSplash, setShowSplash] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [gameplayActive, setGameplayActive] = useState(false);
+  const [preferencePersistenceError, setPreferencePersistenceError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const gameplayWasActiveRef = useRef(false);
 
   useEffect(() => {
+    let cancelled = false;
     let splashTimer: number | undefined;
-    const timer = window.setTimeout(() => {
-      setSoundEnabledState(localStorage.getItem(LOCAL_STORAGE_KEYS.soundEnabled) === "on");
-      setMusicEnabledState(localStorage.getItem(LOCAL_STORAGE_KEYS.musicEnabled) === "on");
-      setBoardColorState(validColor(localStorage.getItem(LOCAL_STORAGE_KEYS.boardColor), DEFAULT_BOARD_COLOR));
-      setTileColorState(validColor(localStorage.getItem(LOCAL_STORAGE_KEYS.tileColor), DEFAULT_TILE_COLOR));
-      setButtonColorState(validColor(localStorage.getItem(LOCAL_STORAGE_KEYS.buttonColor), DEFAULT_BUTTON_COLOR));
-      const savedSoundVolume = localStorage.getItem(
+    const timer = window.setTimeout(() => { void (async () => {
+      let nativePreferences: Awaited<ReturnType<typeof readNativePreferenceSnapshot>> = null;
+      try {
+        nativePreferences = await readNativePreferenceSnapshot();
+      } catch (error) {
+        console.error("Unable to read native preferences", error);
+        const message = "Native preferences need recovery. Their rollback copy was preserved and preference editing is disabled.";
+        if (!cancelled) setPreferencePersistenceError(message);
+        nativePreferences = {};
+      }
+      if (cancelled) return;
+      const getPreference = (key: CompatibilityStorageKey) =>
+        nativePreferences === null ? localStorage.getItem(key) : nativePreferences[key] ?? null;
+      setSoundEnabledState(getPreference(LOCAL_STORAGE_KEYS.soundEnabled) === "on");
+      setMusicEnabledState(getPreference(LOCAL_STORAGE_KEYS.musicEnabled) === "on");
+      setBoardColorState(validColor(getPreference(LOCAL_STORAGE_KEYS.boardColor), DEFAULT_BOARD_COLOR));
+      setTileColorState(validColor(getPreference(LOCAL_STORAGE_KEYS.tileColor), DEFAULT_TILE_COLOR));
+      setButtonColorState(validColor(getPreference(LOCAL_STORAGE_KEYS.buttonColor), DEFAULT_BUTTON_COLOR));
+      const savedSoundVolume = getPreference(
         LOCAL_STORAGE_KEYS.soundVolume,
       );
-      const savedMusicVolume = localStorage.getItem(
+      const savedMusicVolume = getPreference(
         LOCAL_STORAGE_KEYS.musicVolume,
       );
       const parsedSoundVolume = Number(savedSoundVolume);
@@ -490,20 +511,20 @@ export function AppState({ children }: { children: React.ReactNode }) {
         parsedMusicVolume <= 1
       )
         setMusicVolumeState(parsedMusicVolume);
-      const savedCategory = localStorage.getItem(LOCAL_STORAGE_KEYS.musicCategory);
+      const savedCategory = getPreference(LOCAL_STORAGE_KEYS.musicCategory);
       const category = MUSIC_CATEGORIES.includes(savedCategory as MusicCategory)
         ? (savedCategory as MusicCategory)
         : "Classical Piano";
       setMusicCategoryState(category);
-      setHapticsEnabledState(localStorage.getItem(LOCAL_STORAGE_KEYS.hapticsEnabled) !== "off");
-      setHighContrastState(localStorage.getItem(LOCAL_STORAGE_KEYS.highContrast) === "on");
-      const savedReducedMotion = localStorage.getItem(LOCAL_STORAGE_KEYS.reducedMotion);
+      setHapticsEnabledState(getPreference(LOCAL_STORAGE_KEYS.hapticsEnabled) !== "off");
+      setHighContrastState(getPreference(LOCAL_STORAGE_KEYS.highContrast) === "on");
+      const savedReducedMotion = getPreference(LOCAL_STORAGE_KEYS.reducedMotion);
       setReducedMotionState(
         savedReducedMotion === null
           ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
           : savedReducedMotion === "on",
       );
-      const savedAiSpeed = localStorage.getItem(LOCAL_STORAGE_KEYS.aiAnimationSpeed);
+      const savedAiSpeed = getPreference(LOCAL_STORAGE_KEYS.aiAnimationSpeed);
       setAiAnimationSpeedState(
         savedAiSpeed === "2" || savedAiSpeed === "4"
           ? Number(savedAiSpeed) as 2 | 4
@@ -538,8 +559,9 @@ export function AppState({ children }: { children: React.ReactNode }) {
         setShowSplash(true);
         splashTimer = window.setTimeout(() => setShowSplash(false), 10_000);
       }
-    }, 0);
+    })(); }, 0);
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       if (splashTimer !== undefined) window.clearTimeout(splashTimer);
     };
@@ -620,68 +642,102 @@ export function AppState({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const commitPreferences = (writes: PreferenceWrite[], apply: () => void) => {
+    if (preferencePersistenceError) return;
+    void writeNativePreferences(writes).then(() => {
+      for (const write of writes) localStorage.setItem(write.key, write.raw);
+      apply();
+    }).catch((error: unknown) => {
+      console.error("Unable to save native preference", error);
+      const message = "A preference could not be saved. Existing values were preserved and preference editing is disabled.";
+      setPreferencePersistenceError(message);
+    });
+  };
+
   const setSoundEnabled = (enabled: boolean) => {
-    setSoundEnabledState(enabled);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.soundEnabled, enabled ? "on" : "off");
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.soundEnabled, value: enabled, raw: enabled ? "on" : "off" }],
+      () => setSoundEnabledState(enabled),
+    );
   };
 
   const setMusicEnabled = (enabled: boolean) => {
-    setMusicEnabledState(enabled);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.musicEnabled, enabled ? "on" : "off");
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.musicEnabled, value: enabled, raw: enabled ? "on" : "off" }],
+      () => setMusicEnabledState(enabled),
+    );
   };
 
   const setSoundVolume = (volume: number) => {
     const next = Math.min(1, Math.max(0, volume));
-    setSoundVolumeState(next);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.soundVolume, String(next));
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.soundVolume, value: next, raw: String(next) }],
+      () => setSoundVolumeState(next),
+    );
   };
 
   const setMusicVolume = (volume: number) => {
     const next = Math.min(1, Math.max(0, volume));
-    setMusicVolumeState(next);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.musicVolume, String(next));
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.musicVolume, value: next, raw: String(next) }],
+      () => setMusicVolumeState(next),
+    );
   };
 
   const setMusicCategory = (category: MusicCategory) => {
-    setMusicCategoryState(category);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.musicCategory, category);
-    const matching = MUSIC_TRACKS.map((track, index) => ({
-      track,
-      index,
-    })).filter(({ track }) => track.category === category);
-    setTrackIndex(matching[Math.floor(Math.random() * matching.length)]!.index);
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.musicCategory, value: category, raw: category }],
+      () => {
+        setMusicCategoryState(category);
+        const matching = MUSIC_TRACKS.map((track, index) => ({
+          track,
+          index,
+        })).filter(({ track }) => track.category === category);
+        setTrackIndex(matching[Math.floor(Math.random() * matching.length)]!.index);
+      },
+    );
   };
   const setHapticsEnabled = (enabled: boolean) => {
-    setHapticsEnabledState(enabled);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.hapticsEnabled, enabled ? "on" : "off");
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.hapticsEnabled, value: enabled, raw: enabled ? "on" : "off" }],
+      () => setHapticsEnabledState(enabled),
+    );
   };
   const setHighContrast = (enabled: boolean) => {
-    setHighContrastState(enabled);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.highContrast, enabled ? "on" : "off");
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.highContrast, value: enabled, raw: enabled ? "on" : "off" }],
+      () => setHighContrastState(enabled),
+    );
   };
   const setReducedMotion = (enabled: boolean) => {
-    setReducedMotionState(enabled);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.reducedMotion, enabled ? "on" : "off");
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.reducedMotion, value: enabled, raw: enabled ? "on" : "off" }],
+      () => setReducedMotionState(enabled),
+    );
   };
   const setAiAnimationSpeed = (speed: AiAnimationSpeed) => {
-    setAiAnimationSpeedState(speed);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.aiAnimationSpeed, String(speed));
+    commitPreferences(
+      [{ key: LOCAL_STORAGE_KEYS.aiAnimationSpeed, value: speed, raw: String(speed) }],
+      () => setAiAnimationSpeedState(speed),
+    );
   };
-  const saveThemeColor = (key: string, setter: (color: string) => void) => (color: string) => {
+  const saveThemeColor = (key: CompatibilityStorageKey, setter: (color: string) => void) => (color: string) => {
     const next = validColor(color, "#000000");
-    setter(next);
-    localStorage.setItem(key, next);
+    commitPreferences([{ key, value: next, raw: next }], () => setter(next));
   };
   const setBoardColor = saveThemeColor(LOCAL_STORAGE_KEYS.boardColor, setBoardColorState);
   const setTileColor = saveThemeColor(LOCAL_STORAGE_KEYS.tileColor, setTileColorState);
   const setButtonColor = saveThemeColor(LOCAL_STORAGE_KEYS.buttonColor, setButtonColorState);
   const resetThemeColors = () => {
-    setBoardColorState(DEFAULT_BOARD_COLOR);
-    setTileColorState(DEFAULT_TILE_COLOR);
-    setButtonColorState(DEFAULT_BUTTON_COLOR);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.boardColor, DEFAULT_BOARD_COLOR);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.tileColor, DEFAULT_TILE_COLOR);
-    localStorage.setItem(LOCAL_STORAGE_KEYS.buttonColor, DEFAULT_BUTTON_COLOR);
+    commitPreferences([
+      { key: LOCAL_STORAGE_KEYS.boardColor, value: DEFAULT_BOARD_COLOR, raw: DEFAULT_BOARD_COLOR },
+      { key: LOCAL_STORAGE_KEYS.tileColor, value: DEFAULT_TILE_COLOR, raw: DEFAULT_TILE_COLOR },
+      { key: LOCAL_STORAGE_KEYS.buttonColor, value: DEFAULT_BUTTON_COLOR, raw: DEFAULT_BUTTON_COLOR },
+    ], () => {
+      setBoardColorState(DEFAULT_BOARD_COLOR);
+      setTileColorState(DEFAULT_TILE_COLOR);
+      setButtonColorState(DEFAULT_BUTTON_COLOR);
+    });
   };
 
   const setMusicTimeRemaining = useCallback(
@@ -741,6 +797,7 @@ export function AppState({ children }: { children: React.ReactNode }) {
   return (
     <AppStateContext.Provider
       value={{
+        preferencePersistenceError,
         soundEnabled,
         musicEnabled,
         soundVolume,

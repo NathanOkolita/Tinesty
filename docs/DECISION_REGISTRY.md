@@ -60,11 +60,11 @@ some ranges summarize revisions, superseded entries, or overlapping records.
 - Compatibility import is native-only and includes validated preferences and
   local profiles in one transaction with a source-signature completion marker.
   It never imports current-version games/statistics or deletes source values.
-  Browser storage remains authoritative until a separately verified cutover.
-- Named local profiles now use SQLite as the authoritative native repository.
-  Native writes commit SQLite first and only then refresh the retained rollback
-  mirror. Corrupt native profile state enters explicit read-only Guest recovery.
-  Preferences remain on their compatibility source pending their own cutover.
+- Named local profiles and supported preferences now use SQLite as their
+  authoritative native repositories. Native writes commit SQLite first and only
+  then refresh retained rollback mirrors and visible state. Corrupt native
+  profile state enters explicit read-only Guest recovery; corrupt native
+  preference state presents safe defaults and disables editing without reset.
 - Native TypeScript and Go engines are independently implemented and compared
   with golden fixtures. The recovered Transport Go/WebAssembly proof is
   historical implementation evidence, not the approved target architecture.

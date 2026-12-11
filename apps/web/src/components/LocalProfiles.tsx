@@ -144,7 +144,7 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
         useGuest: () => setGuestActive(true),
       }}
     >
-      {children}
+      {ready ? children : null}
     </LocalProfilesContext.Provider>
   );
 }

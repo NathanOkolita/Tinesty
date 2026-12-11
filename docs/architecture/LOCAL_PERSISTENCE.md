@@ -59,8 +59,15 @@ eligible for compatibility import.
 - A failed import must remain retryable and must not write a completed marker.
 - Gameplay rule/version migration is separate from storage-schema migration.
 
-The compatibility importer is implemented. Named local profiles now use a typed
-SQLite repository as the authoritative native read/write source; their browser
-storage value is updated only after the SQLite transaction and retained as a
-rollback mirror. Preferences still use browser storage until their repository
-cutover is separately verified.
+The compatibility importer is implemented. Named local profiles and supported
+preferences now use typed SQLite repositories as the authoritative native
+read/write source. A native write commits and closes SQLite before its exact
+browser-storage value is refreshed as a rollback mirror and before React state
+is updated. Multi-value actions such as restoring all theme colors commit in a
+single transaction.
+
+Browser development continues to use browser storage as its local mock. Invalid
+native rows are never silently reset: profiles enter read-only Guest recovery,
+while invalid preferences present safe defaults and disable preference edits
+with an explicit Settings warning. In both cases the rollback mirror remains
+untouched for recovery.

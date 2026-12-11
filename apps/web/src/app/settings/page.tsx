@@ -139,6 +139,7 @@ export default function SettingsPage() {
   return <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
     <h1 className="mb-6 text-2xl font-semibold text-white">Settings</h1>
     <div className="space-y-3">
+      {state.preferencePersistenceError && <p className="rounded-xl bg-amber-950/60 p-3 text-sm text-amber-200 ring-1 ring-amber-800" role="alert">{state.preferencePersistenceError}</p>}
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="local-players-title">
         <h2 id="local-players-title" className="font-semibold text-white">Local players</h2>
         <p className="mt-1 text-sm text-zinc-500">Choose who is playing on this device. Guest play is temporary and is not added to the saved player list.</p>
