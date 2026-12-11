@@ -13,6 +13,7 @@
 	},
 	"packageClassList": [
 		"SecureStorage",
-		"CapacitorSQLitePlugin"
+		"CapacitorSQLitePlugin",
+		"AppPlugin"
 	]
 }

@@ -1,9 +1,13 @@
 "use client";
 
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { ApiStatus } from "@/components/ApiStatus";
 import { TinestyMark } from "@/components/TinestyMark";
+import { resolveBackNavigation } from "@/lib/backNavigation";
 import {
   PLATFORM_NAVIGATION,
   type PlatformNavigationIcon,
@@ -55,6 +59,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+
+    let cancelled = false;
+    let removeListener: (() => Promise<void>) | undefined;
+    void App.addListener("backButton", ({ canGoBack }) => {
+      const action = resolveBackNavigation(pathname, canGoBack);
+      if (action === "history") router.back();
+      else if (action === "home") router.replace("/");
+      else void App.exitApp();
+    }).then((handle) => {
+      if (cancelled) void handle.remove();
+      else removeListener = () => handle.remove();
+    });
+
+    return () => {
+      cancelled = true;
+      if (removeListener) void removeListener();
+    };
+  }, [pathname, router]);
+
+  const navigateBack = () => {
+    const action = resolveBackNavigation(pathname, window.history.length > 1);
+    if (action === "history") router.back();
+    else router.replace("/");
+  };
+
   return (
     <>
       <nav
@@ -75,9 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             aria-label="Back one screen"
             title="Back"
-            onClick={() =>
-              window.history.length > 1 ? router.back() : router.push("/")
-            }
+            onClick={navigateBack}
             className="ml-2 grid size-11 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
           >
             <svg

@@ -13,6 +13,7 @@ def capacitor_pods
   pod 'CapacitorCordova', :path => '../../../../node_modules/@capacitor/ios'
   pod 'AparajitaCapacitorSecureStorage', :path => '../../../../node_modules/@aparajita/capacitor-secure-storage'
   pod 'CapacitorCommunitySqlite', :path => '../../../../node_modules/@capacitor-community/sqlite'
+  pod 'CapacitorApp', :path => '../../../../node_modules/@capacitor/app'
 end
 
 target 'App' do
