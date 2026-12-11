@@ -16,6 +16,7 @@ export const LOCAL_STORAGE_KEYS = {
   investmentGuidedPrompts: "tinesty:investment-dynasty:guided-prompts:v1",
   investmentGuidedIntroSeen: "tinesty:investment-dynasty:guided-intro-seen:v1",
   bustedOfflineGame: "tinesty:high-roller:offline-game:v1",
+  localProfiles: "tinesty:local-profiles:v1",
 } as const;
 
 export const SESSION_STORAGE_KEYS = {
@@ -55,6 +56,7 @@ export const COMPATIBILITY_STORAGE_DEFINITIONS: readonly CompatibilityStorageDef
   { key: LOCAL_STORAGE_KEYS.investmentGuidedPrompts, kind: "preference", includeInManualBackup: true },
   { key: LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen, kind: "preference", includeInManualBackup: true },
   { key: LOCAL_STORAGE_KEYS.bustedOfflineGame, kind: "structured-data", includeInManualBackup: true },
+  { key: LOCAL_STORAGE_KEYS.localProfiles, kind: "structured-data", includeInManualBackup: true },
 ] as const;
 
 export type StorageReader = Pick<Storage, "getItem">;

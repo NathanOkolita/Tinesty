@@ -2,6 +2,7 @@
 
 import { applyMusicPlaybackRate, MUSIC_CATEGORIES, MUSIC_STYLE_PROFILES, MUSIC_TRACKS, type MusicCategory, useAppState } from "@/components/AppState";
 import { ApiStatus } from "@/components/ApiStatus";
+import { useLocalProfiles } from "@/components/LocalProfiles";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -41,6 +42,7 @@ function ThemeColor({ label, value, onChange }: { label: string; value: string; 
 
 export default function SettingsPage() {
   const state = useAppState();
+  const localPlayers = useLocalProfiles();
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const previewTimerRef = useRef<number | null>(null);
   const [previewing, setPreviewing] = useState<MusicCategory | null>(null);
@@ -50,6 +52,8 @@ export default function SettingsPage() {
   const [currentUsername, setCurrentUsername] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [newLocalPlayerName, setNewLocalPlayerName] = useState("");
+  const [localProfileMessage, setLocalProfileMessage] = useState("");
   const stopPreview = useCallback(() => {
     if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
     previewTimerRef.current = null;
@@ -118,8 +122,64 @@ export default function SettingsPage() {
   return <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
     <h1 className="mb-6 text-2xl font-semibold text-white">Settings</h1>
     <div className="space-y-3">
+      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="local-players-title">
+        <h2 id="local-players-title" className="font-semibold text-white">Local players</h2>
+        <p className="mt-1 text-sm text-zinc-500">Choose who is playing on this device. Guest play is temporary and is not added to the saved player list.</p>
+        {localPlayers.recoveryRequired ? (
+          <p className="mt-3 rounded-lg bg-amber-950/60 p-3 text-sm leading-5 text-amber-200 ring-1 ring-amber-800">Saved local-player data needs recovery. It has been preserved unchanged, and Guest is active so existing game data is not overwritten.</p>
+        ) : (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {localPlayers.profiles.map((localProfile) => (
+              <button
+                key={localProfile.id}
+                type="button"
+                onClick={() => localPlayers.selectProfile(localProfile.id)}
+                aria-pressed={localPlayers.activePlayer.id === localProfile.id}
+                className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${localPlayers.activePlayer.id === localProfile.id ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
+              >
+                {localProfile.displayName}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={localPlayers.useGuest}
+              aria-pressed={localPlayers.activePlayer.id === "guest"}
+              className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${localPlayers.activePlayer.id === "guest" ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
+            >
+              Guest
+            </button>
+          </div>
+        )}
+        {!localPlayers.recoveryRequired && (
+          <div className="mt-3 flex gap-2">
+            <input
+              value={newLocalPlayerName}
+              onChange={(event) => setNewLocalPlayerName(event.target.value)}
+              placeholder="New local player name"
+              aria-label="New local player name"
+              className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localPlayers.createProfile(newLocalPlayerName);
+                  setNewLocalPlayerName("");
+                  setLocalProfileMessage("Local player created.");
+                } catch (error) {
+                  setLocalProfileMessage(error instanceof Error ? error.message : "Unable to create local player.");
+                }
+              }}
+              className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Add
+            </button>
+          </div>
+        )}
+        {localProfileMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{localProfileMessage}</p>}
+      </section>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-label="Server connection"><ApiStatus variant="message" /></section>
-      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="profile-title"><h2 id="profile-title" className="font-semibold text-white">Profile</h2><p className="mt-1 text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>{currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}{choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}{profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}</section>
+      <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-labelledby="profile-title"><h2 id="profile-title" className="font-semibold text-white">Posting profile</h2><p className="mt-1 text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>{currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}{choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}{profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}</section>
       <Toggle label="Game sounds" description="Tile movement, word cheers, and bonus effects." enabled={state.soundEnabled} onChange={state.setSoundEnabled} />
       <Volume label="Game sound volume" value={state.soundVolume} disabled={!state.soundEnabled} onChange={state.setSoundVolume} />
       <Toggle label="Background music" description="Play a random instrumental selection during each game." enabled={state.musicEnabled} onChange={state.setMusicEnabled} />
