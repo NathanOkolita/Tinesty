@@ -150,3 +150,24 @@ test("forced recovery propagates transaction failure and preserves its source", 
   assert.equal(attempts, 1);
   assert.deepEqual(source, unchangedSource);
 });
+
+test("manual recovery prunes only unreferenced profiles absent from the backup", async () => {
+  const plan = createCompatibilityImportPlan(storageWith({
+    [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
+  }));
+  let tasks: Array<{ statement: string; values?: unknown[] }> = [];
+
+  await applyCompatibilityImport({
+    query: async () => ({ values: [] }),
+    executeTransaction: async (next) => { tasks = next; },
+  }, plan, "2026-12-10T05:00:00.000Z", {
+    force: true,
+    pruneUnreferencedProfiles: true,
+  });
+
+  const prune = tasks.find(({ statement }) => /DELETE FROM local_profiles/.test(statement));
+  assert.ok(prune);
+  assert.match(prune.statement, /NOT EXISTS \(SELECT 1 FROM game_saves/);
+  assert.match(prune.statement, /NOT EXISTS \(SELECT 1 FROM statistics/);
+  assert.deepEqual(prune.values, ["player-1"]);
+});

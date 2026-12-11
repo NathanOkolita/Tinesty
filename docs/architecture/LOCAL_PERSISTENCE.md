@@ -80,3 +80,10 @@ tracked preference absent from the mirror returns to its application default.
 It does not delete or modify game saves, statistics, identifiers, credentials,
 profiles, or unrelated rows. The app reloads only after a successful commit.
 See `docs/runbooks/LOCAL_PERSISTENCE_ROLLBACK.md`.
+
+Manual recovery files use the same validation and atomic preference/profile
+write path. File import replaces supported preferences and prunes profiles
+absent from the file only when no save/statistic row references them. This
+safe-retention exception prevents recovery from orphaning active games or
+deleting lifetime statistics. The compatibility mirror is refreshed from an
+authoritative read-back only after commit.

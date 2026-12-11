@@ -15,9 +15,9 @@ Result: **Verified bounded Gate 1 slice**
 - Explicitly excludes all current-version games, scores, accomplishments,
   device/development identifiers, ad cadence, and credentials.
 
-No import UI is included. Safe replacement/import semantics will be implemented
-with the authoritative SQLite store rather than mutating legacy browser storage
-piecemeal.
+The later manual-import checkpoint adds safe replacement through the
+authoritative SQLite store; see `GATE_1_RECOVERY_IMPORT.md`. Legacy browser
+storage is not mutated piecemeal.
 
 ## Verification evidence
 
@@ -39,6 +39,5 @@ The pre-existing Node typeless-module warning remains non-failing.
 
 ## Next boundary
 
-The remaining authoritative-persistence work needs a native SQLite dependency
-and schema. That material dependency choice requires owner approval before it
-is added.
+This export checkpoint is complete. Import, SQLite, and recovery acceptance are
+tracked by their later Gate 1 checkpoint documents.

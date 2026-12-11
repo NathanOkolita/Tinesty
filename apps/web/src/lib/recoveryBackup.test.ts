@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRecoveryBackup, recoveryBackupFilename, serializeRecoveryBackup } from "./recoveryBackup.ts";
+import {
+  createRecoveryBackup,
+  parseRecoveryBackup,
+  recoveryBackupFilename,
+  recoveryBackupStorage,
+  replaceRecoveryMirror,
+  serializeRecoveryBackup,
+} from "./recoveryBackup.ts";
 import { LOCAL_STORAGE_KEYS } from "./storageCompatibility.ts";
 
 function storageWith(values: Record<string, string>) {
@@ -42,4 +49,55 @@ test("recovery export uses a stable date-based filename", () => {
     recoveryBackupFilename(new Date("2026-12-10T23:59:59.000Z")),
     "tinesty-preferences-2026-12-10.json",
   );
+});
+
+test("recovery import accepts only the versioned preferences and profiles format", () => {
+  const backup = createRecoveryBackup(storageWith({
+    [LOCAL_STORAGE_KEYS.localProfiles]: JSON.stringify({
+      version: 1,
+      activeProfileId: "player-1",
+      profiles: [{
+        id: "player-1",
+        displayName: "Player One",
+        createdAt: "2026-12-10T01:00:00.000Z",
+        updatedAt: "2026-12-10T01:00:00.000Z",
+      }],
+    }),
+    [LOCAL_STORAGE_KEYS.musicEnabled]: "on",
+  }), new Date("2026-12-10T12:34:56.000Z"));
+  const parsed = parseRecoveryBackup(serializeRecoveryBackup(backup));
+
+  assert.equal(recoveryBackupStorage(parsed).getItem(LOCAL_STORAGE_KEYS.musicEnabled), "on");
+  assert.throws(
+    () => parseRecoveryBackup(JSON.stringify({ ...backup, values: { [LOCAL_STORAGE_KEYS.wordSlideStats]: "{}" } })),
+    /unsupported data/,
+  );
+  assert.throws(() => parseRecoveryBackup("{broken"), /not valid JSON/);
+});
+
+test("recovery mirror replacement removes omitted settings and retains authoritative profiles", () => {
+  const values = new Map<string, string>([
+    [LOCAL_STORAGE_KEYS.soundVolume, "0.9"],
+    [LOCAL_STORAGE_KEYS.musicEnabled, "on"],
+  ]);
+  const storage = {
+    removeItem: (key: string) => { values.delete(key); },
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  const profiles = {
+    version: 1 as const,
+    activeProfileId: "retained",
+    profiles: [{
+      id: "retained",
+      displayName: "Retained Player",
+      createdAt: "2026-12-10T01:00:00.000Z",
+      updatedAt: "2026-12-10T01:00:00.000Z",
+    }],
+  };
+
+  replaceRecoveryMirror(storage, profiles, { [LOCAL_STORAGE_KEYS.musicEnabled]: "off" });
+
+  assert.equal(values.has(LOCAL_STORAGE_KEYS.soundVolume), false);
+  assert.equal(values.get(LOCAL_STORAGE_KEYS.musicEnabled), "off");
+  assert.deepEqual(JSON.parse(values.get(LOCAL_STORAGE_KEYS.localProfiles) ?? ""), profiles);
 });

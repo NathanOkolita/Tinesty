@@ -140,7 +140,7 @@ export async function applyCompatibilityImport(
   connection: Pick<ManagedDatabaseConnection, "query" | "executeTransaction">,
   plan: CompatibilityImportPlan,
   now: string,
-  options: { force?: boolean } = {},
+  options: { force?: boolean; pruneUnreferencedProfiles?: boolean } = {},
 ): Promise<CompatibilityImportResult> {
   if (!options.force) {
     const marker = await connection.query(
@@ -166,6 +166,15 @@ export async function applyCompatibilityImport(
         WHERE owner_id = ? AND preference_key IN (${preferenceKeys.map(() => "?").join(", ")})`,
       values: [DEVICE_PREFERENCE_OWNER, ...preferenceKeys],
     });
+    if (options.pruneUnreferencedProfiles && plan.profiles.length > 0) {
+      tasks.push({
+        statement: `DELETE FROM local_profiles
+          WHERE id NOT IN (${plan.profiles.map(() => "?").join(", ")})
+            AND NOT EXISTS (SELECT 1 FROM game_saves WHERE profile_id = local_profiles.id)
+            AND NOT EXISTS (SELECT 1 FROM statistics WHERE profile_id = local_profiles.id)`,
+        values: plan.profiles.map(({ id }) => id),
+      });
+    }
   }
   for (const profile of plan.profiles) {
     tasks.push({

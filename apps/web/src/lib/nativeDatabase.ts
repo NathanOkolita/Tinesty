@@ -90,3 +90,24 @@ export async function restoreNativeCompatibilityStorage(storage: StorageReader) 
     ),
   );
 }
+
+/**
+ * Replaces supported settings from a validated manual recovery file. Profiles
+ * absent from the file are pruned only when no save/statistic row references
+ * them, preserving current foundation game data.
+ */
+export async function importNativeRecoveryStorage(storage: StorageReader) {
+  if (!Capacitor.isNativePlatform()) return null;
+  const plan = createCompatibilityImportPlan(storage);
+  if (plan.profiles.length === 0 || !plan.activeProfileId) {
+    throw new Error("The recovery file must contain at least one valid local player.");
+  }
+  return withTinestyDatabase((connection) =>
+    applyCompatibilityImport(
+      connection,
+      plan,
+      new Date().toISOString(),
+      { force: true, pruneUnreferencedProfiles: true },
+    ),
+  );
+}
