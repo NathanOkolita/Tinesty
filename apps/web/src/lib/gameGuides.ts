@@ -133,6 +133,44 @@ export const GAME_GUIDES: readonly GameGuide[] = [
       },
     ],
   },
+  {
+    gameId: "run-down",
+    name: "Run Down",
+    gameHref: "/games/run-down",
+    sections: [
+      {
+        title: "Objective and setup",
+        paragraphs: [
+          "Be the first player to legally eliminate every personal tile. Each player receives three hidden tiles and eight private tiles, privately chooses three to place face up, and keeps the remaining five in hand.",
+        ],
+      },
+      {
+        title: "Playing values",
+        paragraphs: [
+          "Play one or more matching values equal to or higher than the pile's top value. A legal play is mandatory. When no known hand or face-up tile is legal, collect the whole pile into your hand.",
+        ],
+      },
+      {
+        title: "Special values and clears",
+        paragraphs: [
+          "A 2 is always legal, resets the required value, and gives another play. A 10 is always legal, clears the pile, and gives another play. Four consecutive tiles of one value also clear the pile and give another play.",
+        ],
+      },
+      {
+        title: "Drawing and reserves",
+        paragraphs: [
+          "Draw back to five after the complete turn while the draw pile remains. After the draw pile and hand are empty, play face-up tiles. Once those are gone, choose hidden tiles one at a time.",
+          "An illegal hidden reveal and the current pile move into the player's hand. Revealed hidden tiles never return face down.",
+        ],
+      },
+      {
+        title: "Winning",
+        paragraphs: [
+          "The first player to legally eliminate all hand, face-up, and hidden tiles wins immediately. Remaining places use the fewest personal tiles, with equal counts sharing a place.",
+        ],
+      },
+    ],
+  },
 ] as const;
 
 function searchableGuideText(guide: GameGuide): string {

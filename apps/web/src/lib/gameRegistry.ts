@@ -67,8 +67,8 @@ export const GAME_REGISTRY = [
     name: "Run Down",
     description: "Outplay your opponents in a tactical shedding-card game.",
     symbol: "RD",
-    availability: "planned",
-    route: { href: undefined, compatibilityPrefix: undefined },
+    availability: "development",
+    route: { href: "/games/run-down", compatibilityPrefix: "/games/run-down" },
   },
   {
     id: "frustration",

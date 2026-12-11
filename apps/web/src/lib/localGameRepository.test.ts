@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  parseBrowserGameSaves,
+  readBrowserGameSave,
+  writeBrowserGameSave,
+  type LocalGameSave,
+} from "./localGameRepository.ts";
+
+function memoryStorage(initial: string | null = null) {
+  let value = initial;
+  return {
+    getItem: () => value,
+    setItem: (_key: string, next: string) => { value = next; },
+    value: () => value,
+  };
+}
+
+const save: LocalGameSave<{ turn: number }> = {
+  id: "run-down:player-1",
+  gameId: "run-down",
+  profileId: "player-1",
+  rulesVersion: "run-down-local-1",
+  status: "active",
+  state: { turn: 4 },
+  createdAt: "2026-12-11T10:00:00.000Z",
+  updatedAt: "2026-12-11T10:05:00.000Z",
+};
+
+test("browser development saves round-trip through the shared envelope", () => {
+  const storage = memoryStorage();
+  writeBrowserGameSave(storage, save);
+  const restored = readBrowserGameSave(storage, save.id, (value) => {
+    if (!value || typeof value !== "object" || (value as { turn?: unknown }).turn !== 4) throw new Error("invalid");
+    return value as { turn: number };
+  });
+  assert.deepEqual(restored, save);
+});
+
+test("upsert replaces one save without changing another", () => {
+  const storage = memoryStorage();
+  writeBrowserGameSave(storage, save);
+  writeBrowserGameSave(storage, { ...save, id: "other", updatedAt: "2026-12-11T10:06:00.000Z" });
+  writeBrowserGameSave(storage, { ...save, state: { turn: 5 }, updatedAt: "2026-12-11T10:07:00.000Z" });
+  const records = parseBrowserGameSaves(storage.value());
+  assert.equal(records.length, 2);
+  assert.deepEqual(records.find(({ id }) => id === save.id)?.state, { turn: 5 });
+});
+
+test("corrupt browser save collections fail read-only instead of resetting", () => {
+  const storage = memoryStorage("{not-json");
+  assert.throws(() => readBrowserGameSave(storage, save.id, (value) => value), /requires recovery/);
+  assert.equal(storage.value(), "{not-json");
+});
+
+test("state validation failures propagate without rewriting the stored bytes", () => {
+  const storage = memoryStorage(JSON.stringify([save]));
+  const before = storage.value();
+  assert.throws(() => readBrowserGameSave(storage, save.id, () => { throw new Error("bad game state"); }), /bad game state/);
+  assert.equal(storage.value(), before);
+});

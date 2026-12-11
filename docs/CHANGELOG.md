@@ -1,4 +1,5 @@
 # Specification changelog
+2026-12-11: added the shared local-game save/resume repository and the playable Run Down local preview. Native sessions use the existing SQLite `game_saves` table; browser development uses an isolated mock; incompatible/corrupt saves are preserved read-only. Run Down implements deterministic 104-tile setup, private pass-around selection, computer play, special clears/resets, mandatory pickup, stage progression, standings, and a bundled guide. All 143 TypeScript tests, lint, and the 18-route production build pass. No old save migration, dependency, device, AWS, publication, deployment, resource, or cost changed.
 2026-12-08: historical export with three playable games and Transport Tinesty full design.
 2026-12-09: historical single-node test scaffold; later INF-001–029 supersede topology and cost assumptions.
 2026-12-10: consolidated platform, native-only distribution, Run Down rename and complete rules, Frustration replacing Dominoes, Dickens roster, positive statistics, revised resignation, foundation-first gated roadmap. Historical tally 595 approvals; not a verified count of unique complete records. Source audit pending.
