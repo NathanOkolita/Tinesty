@@ -1,11 +1,13 @@
-# Tinesty AWS test foundation — read-only Gate 2
+# Tinesty AWS test foundation — Gate 2
 
 This directory is the authoritative start of Gate 2. It supersedes the
 historical scaffold under `infra/legacy/` and implements only account, region,
 DNS, CIDR, availability, resource-status, and architecture preview checks.
 
-There is deliberately no `apply`, mutation, or destroy command. Running this
-checkpoint cannot provision billable infrastructure.
+`foundation.py` remains the read-only inspector. The separately guarded
+`provision.py` now describes and can idempotently create the approved resource
+boundary, but its execution is not authorized by its presence in Git. There is
+deliberately no destroy command.
 
 ## Run in the devcontainer
 
@@ -23,6 +25,18 @@ The profile is explicit so the tool cannot silently fall back to a different
 AWS account. The expected account, fixed `us-east-2` region, approved CIDRs,
 `m6g.large`, and volume sizes are hard validation boundaries.
 
+Review the exact local-only mutation plan without contacting AWS:
+
+```text
+/opt/tinesty-infra/bin/python infra/aws/tinesty-test/provision.py plan \
+  --config infra/aws/tinesty-test/config.json
+```
+
+The `apply` command requires a separately approved, exact account-and-cost
+authorization phrase printed by `plan`. Do not execute it merely because the
+tool exists. See `docs/migration/GATE_2_AWS_MUTATION_PLAN.md` for the resource,
+IAM, rollback, cost, and authorization boundary.
+
 ## Planned architecture represented by the preview
 
 - VPC `10.10.0.0/16`, with two public and two reserved private subnets across
@@ -37,5 +51,4 @@ AWS account. The expected account, fixed `us-east-2` region, approved CIDRs,
 - Immutable `tinesty/api` and `tinesty/worker` ECR repositories.
 - Private SSE-S3 backup bucket with public access blocked and versioning off.
 
-Adding mutation tooling, creating resources, or incurring cost requires the
-next explicit infrastructure approval.
+Creating resources or incurring cost requires explicit infrastructure approval.

@@ -101,9 +101,9 @@ class Config:
                 raise ValueError("subnet CIDRs must not overlap")
 
 
-def tags(config: Config) -> list[dict[str, str]]:
+def tags(config: Config, name: str | None = None) -> list[dict[str, str]]:
     return [
-        {"Key": "Name", "Value": config.name},
+        {"Key": "Name", "Value": name or config.name},
         {"Key": "Application", "Value": "Tinesty"},
         {"Key": "Environment", "Value": ENVIRONMENT},
         {"Key": "ManagedBy", "Value": MANAGED_BY},
@@ -113,6 +113,72 @@ def tags(config: Config) -> list[dict[str, str]]:
 def networks_overlap(candidate: str, existing: list[str]) -> list[str]:
     planned = ipaddress.ip_network(candidate)
     return [cidr for cidr in existing if planned.overlaps(ipaddress.ip_network(cidr))]
+
+
+def resource_plan(config: Config) -> dict[str, Any]:
+    """Return the exact Gate 2 resource graph without contacting AWS."""
+    return {
+        "network": {
+            "vpc": {"count": 1, "cidr": config.vpc_cidr},
+            "internet_gateways": 1,
+            "subnets": [item.__dict__ for item in config.subnets],
+            "public_route_tables": 1,
+            "nat_gateways": 0,
+            "load_balancers": 0,
+            "security_groups": [
+                {
+                    "name": f"{config.name}-node",
+                    "ingress": [{"protocol": "tcp", "port": 443, "cidr": "0.0.0.0/0"}],
+                    "egress": [{"protocol": "all", "cidr": "0.0.0.0/0"}],
+                }
+            ],
+        },
+        "compute": {
+            "instances": 1,
+            "instance_type": config.instance_type,
+            "availability_zone": config.active_availability_zone,
+            "operating_system": "Amazon Linux 2023 ARM64",
+            "administration": "AWS Systems Manager only",
+            "termination_protection": True,
+        },
+        "storage": {
+            "root": {
+                "count": 1,
+                "type": "gp3",
+                "gib": config.root_volume_gib,
+                "encrypted": True,
+                "delete_on_termination": True,
+            },
+            "data": {
+                "count": 1,
+                "type": "gp3",
+                "gib": config.data_volume_gib,
+                "encrypted": True,
+                "delete_on_termination": False,
+            },
+        },
+        "edge": {
+            "elastic_ipv4_addresses": 1,
+            "route53_a_records": [config.hostname],
+            "tls": "Traefik ACME DNS-01 after the separately gated K3s foundation",
+        },
+        "artifacts": {
+            "ecr_repositories": ["tinesty/api", "tinesty/worker"],
+            "immutable_tags": True,
+            "scan_on_push": True,
+        },
+        "backups": {
+            "bucket": config.backup_bucket_name,
+            "public_access": "blocked",
+            "encryption": "SSE-S3",
+            "versioning": "disabled",
+        },
+        "iam": {
+            "instance_role": f"{config.name}-node",
+            "instance_profile": f"{config.name}-node",
+            "permanent_access_keys": 0,
+        },
+    }
 
 
 class ReadOnlyInspector:
@@ -240,38 +306,7 @@ class ReadOnlyInspector:
             "action": "read-only preview; no resources are created, updated, or deleted",
             "validation": self.validate(),
             "existing": self.status(),
-            "planned": {
-                "network": {
-                    "vpc": self.config.vpc_cidr,
-                    "subnets": [item.__dict__ for item in self.config.subnets],
-                    "nat_gateway": False,
-                    "load_balancer": False,
-                },
-                "compute": {
-                    "instance_type": self.config.instance_type,
-                    "active_availability_zone": self.config.active_availability_zone,
-                    "operating_system": "Amazon Linux 2023 ARM64",
-                    "administration": "AWS Systems Manager only",
-                    "inbound": ["tcp/443 from 0.0.0.0/0"],
-                    "explicitly_closed": ["22", "80", "5432", "6443", "K3s metrics"],
-                },
-                "storage": {
-                    "root": f"encrypted gp3 {self.config.root_volume_gib} GiB; delete on termination",
-                    "data": f"encrypted gp3 {self.config.data_volume_gib} GiB; retain on termination",
-                },
-                "address_and_dns": {
-                    "elastic_ipv4": 1,
-                    "hostname": self.config.hostname,
-                    "tls": "Traefik ACME DNS-01 with least-privilege Route 53 role",
-                },
-                "registries": ["tinesty/api", "tinesty/worker"],
-                "backup_bucket": {
-                    "name": self.config.backup_bucket_name,
-                    "public_access": "blocked",
-                    "encryption": "SSE-S3",
-                    "versioning": "disabled",
-                },
-            },
+            "planned": resource_plan(self.config),
         }
 
 
