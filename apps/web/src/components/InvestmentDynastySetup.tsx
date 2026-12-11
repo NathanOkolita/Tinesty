@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   acknowledgeInvestmentDynastyMergerResult,
+  advanceInvestmentDynastyComputer,
   buyInvestmentDynastyShare,
   canEndInvestmentDynastyGame,
   chooseInvestmentDynastyMergerNext,
@@ -23,7 +24,6 @@ import {
   resolveInvestmentDynastyMergerShares,
   restartInvestmentDynasty,
   restartInvestmentDynastyFromSplit,
-  selectComputerSharePurchase,
   startInvestmentDynastyGame,
   validateInvestmentDynastyGameState,
   type Coordinate,
@@ -632,92 +632,7 @@ export function InvestmentDynastySetupScreen() {
     if (!shouldAutomateMerger && currentPlayer?.kind !== "computer") return;
 
     const timer = window.setTimeout(() => {
-      setSetup((currentState) => {
-        if (!currentState) return currentState;
-        const playerId = currentState.turnOrder[currentState.currentTurnIndex]!;
-        const player = currentState.players.find((candidate) => candidate.id === playerId);
-        if (!player) return currentState;
-        const merger = currentState.pendingMerger;
-        if (merger) {
-          if (!merger.survivorId) {
-            const initiator = currentState.players.find((candidate) => candidate.id === merger.initiatorId);
-            return initiator?.kind === "computer"
-              ? resolveInvestmentDynastyMerger(currentState, merger.survivorCandidates[0]!)
-              : currentState;
-          }
-          if (!merger.currentAbsorbedId) {
-            const initiator = currentState.players.find((candidate) => candidate.id === merger.initiatorId);
-            return initiator?.kind === "computer"
-              ? chooseInvestmentDynastyMergerNext(currentState, merger.remainingAbsorbedIds[0]!)
-              : currentState;
-          }
-          const shareholderId = merger.shareholderIds[merger.currentShareholderIndex];
-          const shareholder = currentState.players.find((candidate) => candidate.id === shareholderId);
-          if (!shareholder || shareholder.kind !== "computer") return currentState;
-          const owned = shareholder.shares[merger.currentAbsorbedId] ?? 0;
-          const survivor = currentState.dynasties.find((dynasty) => dynasty.id === merger.survivorId)!;
-          const exchangeShares = Math.min(Math.floor(owned / 2), survivor.availableShares);
-          return resolveInvestmentDynastyMergerShares(
-            currentState,
-            shareholder.id,
-            0,
-            owned - exchangeShares * 2,
-            exchangeShares,
-          );
-        }
-        if (player.kind !== "computer") return currentState;
-        if (currentState.pendingSplit?.initiatorId === playerId) {
-          if (!currentState.pendingSplit.retainedCoordinates) {
-            return chooseInvestmentDynastySplitRetained(
-              currentState,
-              currentState.pendingSplit.originalCandidates[0]![0]!,
-            );
-          }
-          const dissolvedDynasty = currentState.dynasties.find((dynasty) => !dynasty.active);
-          if (dissolvedDynasty) {
-            return restartInvestmentDynastyFromSplit(currentState, playerId, dissolvedDynasty.id);
-          }
-          const availableColor = INVESTMENT_DYNASTY_COLORS.find((color) =>
-            !currentState.dynasties.some((dynasty) => dynasty.color === color),
-          );
-          if (!availableColor) return currentState;
-          return createInvestmentDynastyFromSplit(currentState, playerId, availableColor, 200);
-        }
-        if (currentState.pendingFounding?.founderId === playerId) {
-          const dissolvedDynasty = currentState.dynasties.find((dynasty) => !dynasty.active);
-          if (dissolvedDynasty) {
-            return restartInvestmentDynasty(currentState, playerId, dissolvedDynasty.id);
-          }
-          const availableColor = INVESTMENT_DYNASTY_COLORS.find((color) =>
-            !currentState.dynasties.some((dynasty) => dynasty.color === color),
-          );
-          if (!availableColor) return currentState;
-          return foundInvestmentDynasty(currentState, playerId, availableColor, 200);
-        }
-        if (currentState.pendingPurchase?.playerId === playerId) {
-          const dynastyId = selectComputerSharePurchase(currentState, playerId);
-          if (dynastyId && currentState.pendingPurchase.remainingShares > 0) {
-            return buyInvestmentDynastyShare(currentState, playerId, dynastyId);
-          }
-          return finishInvestmentDynastyPurchases(currentState, playerId);
-        }
-        const firstHandIndex = Math.floor(Math.random() * player.hand.length);
-        for (let offset = 0; offset < player.hand.length; offset++) {
-          const handIndex = (firstHandIndex + offset) % player.hand.length;
-          try {
-            return playInvestmentDynastyTile(currentState, playerId, handIndex);
-          } catch {
-            // Try the next tile; later phases will add formal exchange handling.
-          }
-        }
-        const unplayableIndex = player.hand.findIndex((_, index) =>
-          !isInvestmentDynastyTilePlayable(currentState, playerId, index),
-        );
-        if (unplayableIndex >= 0 && !currentState.exchangedThisTurn) {
-          return exchangeUnplayableInvestmentDynastyTile(currentState, playerId, unplayableIndex);
-        }
-        return currentState;
-      });
+      setSetup((currentState) => currentState ? advanceInvestmentDynastyComputer(currentState).state : currentState);
     }, 700);
 
     return () => window.clearTimeout(timer);

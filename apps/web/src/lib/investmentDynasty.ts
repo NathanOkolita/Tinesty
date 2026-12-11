@@ -1650,6 +1650,135 @@ export function selectComputerSharePurchase(
   return eligible[0]?.id ?? null;
 }
 
+export type InvestmentDynastyComputerAction =
+  | "ignored" | "end-game" | "choose-merger-survivor" | "choose-merger-next"
+  | "resolve-merger-shares" | "choose-split" | "restart-split" | "create-split"
+  | "restart-dynasty" | "found-dynasty" | "buy-share" | "finish-purchases"
+  | "play-tile" | "exchange-tile";
+
+/** Advances exactly one UI-independent computer decision. */
+export function advanceInvestmentDynastyComputer(
+  state: InvestmentDynastyGameState,
+  random: () => number = Math.random,
+): { state: InvestmentDynastyGameState; action: InvestmentDynastyComputerAction } {
+  if (state.gameResult || (state.mergerResult && !state.pendingMerger)) return { state, action: "ignored" };
+  const playerId = state.turnOrder[state.currentTurnIndex]!;
+  const player = state.players.find((candidate) => candidate.id === playerId);
+  if (!player) return { state, action: "ignored" };
+  const merger = state.pendingMerger;
+  if (merger) {
+    if (!merger.survivorId) {
+      const initiator = state.players.find((candidate) => candidate.id === merger.initiatorId);
+      return initiator?.kind === "computer"
+        ? { state: resolveInvestmentDynastyMerger(state, merger.survivorCandidates[0]!), action: "choose-merger-survivor" }
+        : { state, action: "ignored" };
+    }
+    if (!merger.currentAbsorbedId) {
+      const initiator = state.players.find((candidate) => candidate.id === merger.initiatorId);
+      return initiator?.kind === "computer"
+        ? { state: chooseInvestmentDynastyMergerNext(state, merger.remainingAbsorbedIds[0]!), action: "choose-merger-next" }
+        : { state, action: "ignored" };
+    }
+    const shareholderId = merger.shareholderIds[merger.currentShareholderIndex];
+    const shareholder = state.players.find((candidate) => candidate.id === shareholderId);
+    if (!shareholder || shareholder.kind !== "computer") return { state, action: "ignored" };
+    const owned = shareholder.shares[merger.currentAbsorbedId] ?? 0;
+    const survivor = state.dynasties.find((dynasty) => dynasty.id === merger.survivorId)!;
+    const exchangeShares = Math.min(Math.floor(owned / 2), survivor.availableShares);
+    return {
+      state: resolveInvestmentDynastyMergerShares(state, shareholder.id, 0, owned - exchangeShares * 2, exchangeShares),
+      action: "resolve-merger-shares",
+    };
+  }
+  if (player.kind !== "computer") return { state, action: "ignored" };
+  if (!state.pendingFounding && !state.pendingSplit && !state.pendingPurchase && canEndInvestmentDynastyGame(state)) {
+    return { state: endInvestmentDynastyGame(state, playerId), action: "end-game" };
+  }
+  if (state.pendingSplit?.initiatorId === playerId) {
+    if (!state.pendingSplit.retainedCoordinates) {
+      return {
+        state: chooseInvestmentDynastySplitRetained(state, state.pendingSplit.originalCandidates[0]![0]!),
+        action: "choose-split",
+      };
+    }
+    const dissolved = state.dynasties.find((dynasty) => !dynasty.active);
+    if (dissolved) return { state: restartInvestmentDynastyFromSplit(state, playerId, dissolved.id), action: "restart-split" };
+    const color = INVESTMENT_DYNASTY_COLORS.find((candidate) => !state.dynasties.some((dynasty) => dynasty.color === candidate));
+    return color
+      ? { state: createInvestmentDynastyFromSplit(state, playerId, color, 200), action: "create-split" }
+      : { state, action: "ignored" };
+  }
+  if (state.pendingFounding?.founderId === playerId) {
+    const dissolved = state.dynasties.find((dynasty) => !dynasty.active);
+    if (dissolved) return { state: restartInvestmentDynasty(state, playerId, dissolved.id), action: "restart-dynasty" };
+    const color = INVESTMENT_DYNASTY_COLORS.find((candidate) => !state.dynasties.some((dynasty) => dynasty.color === candidate));
+    return color
+      ? { state: foundInvestmentDynasty(state, playerId, color, 200), action: "found-dynasty" }
+      : { state, action: "ignored" };
+  }
+  if (state.pendingPurchase?.playerId === playerId) {
+    const dynastyId = selectComputerSharePurchase(state, playerId);
+    if (dynastyId && state.pendingPurchase.remainingShares > 0) {
+      return { state: buyInvestmentDynastyShare(state, playerId, dynastyId), action: "buy-share" };
+    }
+    return { state: finishInvestmentDynastyPurchases(state, playerId, random), action: "finish-purchases" };
+  }
+  const firstHandIndex = randomIndex(player.hand.length, random);
+  for (let offset = 0; offset < player.hand.length; offset += 1) {
+    const handIndex = (firstHandIndex + offset) % player.hand.length;
+    try {
+      return { state: playInvestmentDynastyTile(state, playerId, handIndex), action: "play-tile" };
+    } catch {
+      // Try another coordinate before exchanging an unplayable tile.
+    }
+  }
+  const unplayableIndex = player.hand.findIndex((_, index) => !isInvestmentDynastyTilePlayable(state, playerId, index));
+  if (unplayableIndex >= 0 && !state.exchangedThisTurn) {
+    return { state: exchangeUnplayableInvestmentDynastyTile(state, playerId, unplayableIndex, random), action: "exchange-tile" };
+  }
+  return { state, action: "ignored" };
+}
+
+function seededInvestmentDynastyRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+export function simulateInvestmentDynastyGame(options: {
+  seed: number;
+  playerCount: 2 | 3 | 4;
+  decisionLimit?: number;
+}): { state: InvestmentDynastyGameState; decisions: number; turns: number } {
+  const random = seededInvestmentDynastyRandom(options.seed);
+  let state = startInvestmentDynastyGame(createInvestmentDynastySetup({
+    mode: "offline",
+    playerCount: options.playerCount,
+    humanPlayerCount: 1,
+    humanPlayerNames: ["Bear"],
+  }, random));
+  state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
+  const decisionLimit = options.decisionLimit ?? 100_000;
+  let decisions = 0;
+  while (!state.gameResult && decisions < decisionLimit) {
+    if (state.mergerResult && !state.pendingMerger) {
+      state = acknowledgeInvestmentDynastyMergerResult(state);
+    } else {
+      const step = advanceInvestmentDynastyComputer(state, random);
+      if (step.action === "ignored") throw new Error("Investment Tinesty simulation reached a non-progressing decision");
+      state = step.state;
+    }
+    decisions += 1;
+  }
+  if (!state.gameResult) throw new Error(`Investment Tinesty simulation exceeded ${decisionLimit} decisions`);
+  return { state, decisions, turns: state.turnNumber };
+}
+
 export function finishInvestmentDynastyPurchases(
   state: InvestmentDynastyGameState,
   playerId: string,

@@ -5,6 +5,7 @@ import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
 
 import {
   acknowledgeInvestmentDynastyMergerResult,
+  advanceInvestmentDynastyComputer,
   analyzeDynastyConnection,
   analyzeDynastyRemoval,
   ALL_INVESTMENT_DYNASTY_COORDINATES,
@@ -31,6 +32,7 @@ import {
   resolveInvestmentDynastyMergerShares,
   restartInvestmentDynasty,
   selectComputerSharePurchase,
+  simulateInvestmentDynastyGame,
   startInvestmentDynastyGame,
   validateInvestmentDynastyGameState,
   type Coordinate,
@@ -52,6 +54,29 @@ test("strictly validates Investment Tinesty state at the shared persistence boun
   const unknownBoardDynasty = JSON.parse(JSON.stringify(game));
   unknownBoardDynasty.board.A1 = "missing-dynasty";
   assert.throws(() => validateInvestmentDynastyGameState(unknownBoardDynasty), /incompatible or invalid/);
+});
+
+test("computer decisions advance through the engine without React orchestration", () => {
+  const started = startInvestmentDynastyGame(createInvestmentDynastySetup(
+    { mode: "offline", playerCount: 2, humanPlayerCount: 1, humanPlayerNames: ["Bear"] },
+    () => 0.37,
+  ));
+  const computer = started.players.find((player) => player.kind === "computer")!;
+  const state = { ...started, currentTurnIndex: started.turnOrder.indexOf(computer.id) };
+  const step = advanceInvestmentDynastyComputer(state, () => 0.25);
+  assert.notEqual(step.action, "ignored");
+  assert.notDeepEqual(step.state, state);
+  assert.deepEqual(validateInvestmentDynastyGameState(JSON.parse(JSON.stringify(step.state))), step.state);
+});
+
+test("seeded all-computer Investment Tinesty games reach final settlement", () => {
+  for (const playerCount of [2, 3, 4] as const) {
+    const result = simulateInvestmentDynastyGame({ seed: 900 + playerCount, playerCount });
+    assert.ok(result.state.gameResult);
+    assert.ok(result.decisions > 0);
+    assert.ok(result.turns > 1);
+    assert.deepEqual(validateInvestmentDynastyGameState(JSON.parse(JSON.stringify(result.state))), result.state);
+  }
 });
 
 test("uses an eight-column by twelve-row board", () => {
