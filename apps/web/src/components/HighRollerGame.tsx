@@ -24,12 +24,15 @@ import {
 } from "@/lib/highRoller";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
+import { AiOpponentSetup } from "@/components/AiOpponentSetup";
+import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
+import { defaultAiSeatConfigurations, reconcileAiSeatConfigurations } from "@/lib/aiRoster";
 
 function bustedSaveStatus(game: HighRollerGameState) {
   return game.status === "finished" ? "completed" as const : "active" as const;
@@ -84,6 +87,7 @@ export function HighRollerGame() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(1);
   const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>(() => generatePlayerNames(8, () => 0));
+  const [aiPlayers, setAiPlayers] = useState(() => defaultAiSeatConfigurations(1));
   const [game, setGame] = useState<HighRollerGameState | null>(null);
   const [readyTurnNumber, setReadyTurnNumber] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +122,7 @@ export function HighRollerGame() {
   const displayedTiles = useMemo(() => game
     ? [...game.tiles].sort((left, right) => Number(left.kept) - Number(right.kept) || left.id - right.id)
     : [], [game]);
+  const computerPlayers = reconcileAiSeatConfigurations(aiPlayers, playerCount - humanPlayerCount);
 
   useEffect(() => {
     if (!computerReview) return;
@@ -155,7 +160,7 @@ export function HighRollerGame() {
     }
     if (saveReady && savedGame?.status === "playing" && !window.confirm("Create a new game and replace the saved Busted session?")) return;
     try {
-      const created = createHighRollerGame({ mode, length, playerCount, humanPlayerCount, humanPlayerNames });
+      const created = createHighRollerGame({ mode, length, playerCount, humanPlayerCount, humanPlayerNames, aiPlayers: computerPlayers });
       setGame(created);
       setComputerReview(null);
       setReadyTurnNumber(created.turnNumber);
@@ -197,6 +202,7 @@ export function HighRollerGame() {
             {mode === "offline" && <>
               <div className="mt-5"><LocalSeatSetup totalOptions={[2, 3, 4, 5, 6, 7, 8]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanPlayerCount} /></div>
               <GeneratedPlayerAvatars count={humanPlayerCount} names={humanPlayerNames} onChange={setHumanPlayerNames} />
+              <AiOpponentSetup configurations={computerPlayers} onChange={setAiPlayers} />
             </>}
             {mode === "online" && <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: 7 }, (_, index) => index + 2).map((count) => <button key={count} type="button" onClick={() => setPlayerCount(count)} aria-pressed={playerCount === count} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${playerCount === count ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>}
             <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Game length</legend><div className="mt-2 grid grid-cols-3 gap-2">{(Object.keys(HIGH_ROLLER_RULES.targets) as HighRollerLength[]).map((choice) => <button key={choice} type="button" onClick={() => setLength(choice)} className={`rounded-xl px-2 py-3 text-xs font-bold capitalize ring-1 ${length === choice ? "bg-amber-400 text-zinc-950 ring-amber-200" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{choice}<span className="mt-0.5 block font-normal">{HIGH_ROLLER_RULES.targets[choice]}</span></button>)}</div></fieldset>
@@ -244,7 +250,7 @@ export function HighRollerGame() {
           <div className="mt-2 flex items-center justify-between gap-3 text-xs text-zinc-400"><p>Exact target: {game.targetScore} · {game.length}</p><p className="font-bold text-violet-200">{availableTiles.length} {availableTiles.length === 1 ? "die" : "dice"} remaining</p></div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">{game.turnOrder.map((id) => { const player = game.players.find((candidate) => candidate.id === id)!; return <div key={id} className={`min-w-28 rounded-xl px-3 py-2 ring-1 ${player.id === currentPlayer?.id ? "bg-violet-950/70 ring-violet-500" : "bg-zinc-900 ring-zinc-800"}`}><p className="truncate text-[0.7rem] font-bold text-zinc-300">{player.name}</p><p className="text-lg font-black leading-6 text-white">{player.score}<span className="text-[0.65rem] font-normal text-zinc-500"> / {game.targetScore}</span></p></div>; })}</div>
+        <div className="flex gap-2 overflow-x-auto pb-1">{game.turnOrder.map((id) => { const player = game.players.find((candidate) => candidate.id === id)!; return <div key={id} className={`min-w-32 rounded-xl px-3 py-2 ring-1 ${player.id === currentPlayer?.id ? "bg-violet-950/70 ring-violet-500" : "bg-zinc-900 ring-zinc-800"}`}><p className="truncate text-[0.7rem] font-bold text-zinc-300">{player.name}</p><p className="text-lg font-black leading-6 text-white">{player.score}<span className="text-[0.65rem] font-normal text-zinc-500"> / {game.targetScore}</span></p>{player.kind === "computer" && <AiOpponentBadge opponentId={player.aiOpponentId} difficulty={player.aiDifficulty} className="mt-1" />}</div>; })}</div>
 
         <div className="rounded-3xl border border-zinc-800 bg-zinc-950/80 p-3 sm:p-4">
           <div className="mx-auto grid w-full max-w-sm grid-cols-3 gap-2 sm:gap-3">{displayedTiles.map((tile) => {

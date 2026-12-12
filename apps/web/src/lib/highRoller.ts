@@ -1,10 +1,18 @@
-import { getAiOpponentForSeat } from "./aiRoster.ts";
+import {
+  defaultAiSeatConfigurations,
+  getAiOpponent,
+  isAiDifficulty,
+  validateAiSeatConfigurations,
+  type AiDifficulty,
+  type AiOpponentId,
+  type AiSeatConfiguration,
+} from "./aiRoster.ts";
 import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const HIGH_ROLLER_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
 
 export const HIGH_ROLLER_RULES = {
-  version: "high-roller-draft-3",
+  version: "high-roller-draft-4",
   tileCount: 6,
   entryScore: 60,
   minimumPlayers: 2,
@@ -25,6 +33,8 @@ export type HighRollerPlayer = {
   id: string;
   name: string;
   kind: HighRollerPlayerKind;
+  aiOpponentId: AiOpponentId | null;
+  aiDifficulty: AiDifficulty | null;
   score: number;
 };
 
@@ -118,6 +128,7 @@ export function createHighRollerGame(
     playerCount: number;
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
+    aiPlayers?: readonly AiSeatConfiguration[];
   },
   random: () => number = Math.random,
 ): HighRollerGameState {
@@ -140,6 +151,9 @@ export function createHighRollerGame(
     || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
     throw new Error("Each human player must have a different generated adjective + animal name and avatar");
   }
+  const aiPlayers = options.mode === "offline"
+    ? validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanPlayerCount)
+    : [];
 
   const players = Array.from({ length: options.playerCount }, (_, index): HighRollerPlayer => {
     const number = index + 1;
@@ -148,12 +162,15 @@ export function createHighRollerGame(
       : options.mode === "offline"
         ? "computer"
         : "invited";
+    const ai = kind === "computer" ? aiPlayers[index - humanPlayerCount]! : null;
     return {
       id: index === 0 ? "local-player" : `${kind}-${number}`,
       name: options.mode === "offline"
-        ? kind === "human" ? humanNames[index]! : getAiOpponentForSeat(index - humanPlayerCount).name
+        ? kind === "human" ? humanNames[index]! : getAiOpponent(ai!.opponentId)!.name
         : index === 0 ? "You" : `Invited player ${number}`,
       kind,
+      aiOpponentId: ai?.opponentId ?? null,
+      aiDifficulty: ai?.difficulty ?? null,
       score: 0,
     };
   });
@@ -437,8 +454,11 @@ export function advanceHighRollerComputer(
   }
   if (state.carryOffer) {
     const canFinish = computer.score + state.carryOffer.score <= state.targetScore;
+    const acceptCarry = computer.aiDifficulty === "beginner"
+      ? false
+      : computer.score > 0 && canFinish;
     return {
-      state: chooseHighRollerCarry(state, computer.id, computer.score > 0 && canFinish),
+      state: chooseHighRollerCarry(state, computer.id, acceptCarry),
       review: null,
       action: "carry",
     };
@@ -447,7 +467,9 @@ export function advanceHighRollerComputer(
   const blank = state.tiles.find((tile) => !tile.kept && tile.value == null);
   if (blank) {
     const remainingDice = state.tiles.filter((tile) => !tile.kept).length;
-    if ((state.turnScore >= 50 || remainingDice <= 2 || remainingToTarget === 0)
+    const bankThreshold = computer.aiDifficulty === "beginner" ? 35 : computer.aiDifficulty === "expert" ? 70 : 50;
+    const lowDiceThreshold = computer.aiDifficulty === "beginner" ? 3 : computer.aiDifficulty === "expert" ? 1 : 2;
+    if ((state.turnScore >= bankThreshold || remainingDice <= lowDiceThreshold || remainingToTarget === 0)
       && canBankHighRollerTurn(state, computer.id)) {
       return {
         state: bankHighRollerTurn(state, computer.id),
@@ -516,7 +538,16 @@ export function simulateHighRollerGame(options: {
   }, random);
   state = {
     ...state,
-    players: state.players.map((player) => ({ ...player, kind: "computer" as const })),
+    players: state.players.map((player, index) => {
+      const ai = defaultAiSeatConfigurations(state.players.length)[index]!;
+      return {
+        ...player,
+        kind: "computer" as const,
+        name: getAiOpponent(ai.opponentId)!.name,
+        aiOpponentId: ai.opponentId,
+        aiDifficulty: ai.difficulty,
+      };
+    }),
   };
   const decisionLimit = options.decisionLimit ?? 100_000;
   let decisions = 0;
@@ -618,13 +649,31 @@ export function validateHighRollerGameState(value: unknown): HighRollerGameState
       || typeof candidate.id !== "string" || !candidate.id
       || typeof candidate.name !== "string" || !candidate.name
       || (candidate.kind !== "human" && candidate.kind !== "computer" && candidate.kind !== "invited")
+      || !(candidate.aiOpponentId === null || typeof candidate.aiOpponentId === "string")
+      || !(candidate.aiDifficulty === null || typeof candidate.aiDifficulty === "string")
       || !Number.isInteger(candidate.score) || (candidate.score as number) < 0 || (candidate.score as number) > (value.targetScore as number)) {
       throw new Error("Saved Busted game contains an invalid player");
     }
-    return { id: candidate.id, name: candidate.name, kind: candidate.kind, score: candidate.score as number };
+    const opponent = candidate.kind === "computer" && typeof candidate.aiOpponentId === "string"
+      ? getAiOpponent(candidate.aiOpponentId as AiOpponentId)
+      : undefined;
+    if (candidate.kind === "computer"
+      ? !opponent || candidate.name !== opponent.name || !isAiDifficulty(candidate.aiDifficulty)
+      : candidate.aiOpponentId !== null || candidate.aiDifficulty !== null) {
+      throw new Error("Saved Busted game contains invalid computer configuration");
+    }
+    return {
+      id: candidate.id,
+      name: candidate.name,
+      kind: candidate.kind,
+      aiOpponentId: candidate.aiOpponentId as AiOpponentId | null,
+      aiDifficulty: candidate.aiDifficulty as AiDifficulty | null,
+      score: candidate.score as number,
+    };
   });
   const playerIds = players.map(({ id }) => id);
   if (new Set(playerIds).size !== players.length
+    || new Set(players.filter(({ kind }) => kind === "computer").map(({ aiOpponentId }) => aiOpponentId)).size !== players.filter(({ kind }) => kind === "computer").length
     || value.turnOrder.length !== players.length
     || new Set(value.turnOrder).size !== players.length
     || !value.turnOrder.every((id) => typeof id === "string" && playerIds.includes(id))

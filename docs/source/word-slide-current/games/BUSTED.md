@@ -2,7 +2,7 @@
 
 > **Status:** Draft for implementation and playtesting
 >
-> **Rules version:** `high-roller-draft-3`
+> **Rules version:** `high-roller-draft-4`
 >
 > **Last updated:** 2026-12-11
 
@@ -25,6 +25,11 @@ session.
 - Busted supports two through eight players.
 - **Offline:** one or more local human players with optional computer players.
   Human turns use pass-around handoff screens and unique animal names.
+  Each computer seat selects a unique Tinesty opponent and an independent
+  Beginner, Intermediate, or Expert difficulty. Beginner banks more
+  conservatively and declines carry-over; Intermediate uses balanced risk;
+  Expert generally accepts more risk. Difficulty never changes scoring or
+  reveals future rolls.
 - **Online:** two through eight human players using persistent,
   server-authoritative turns.
 - Online statistics include win percentage and highest score banked in one

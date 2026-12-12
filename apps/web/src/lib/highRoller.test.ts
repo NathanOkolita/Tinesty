@@ -30,6 +30,34 @@ test("creates two-to-eight-player games with the selected exact target", () => {
   assert.equal(game.targetScore, HIGH_ROLLER_RULES.targets.extended);
 });
 
+test("computer seats persist unique selected opponents and difficulties", () => {
+  const game = createHighRollerGame({
+    mode: "offline",
+    length: "fast",
+    playerCount: 3,
+    humanPlayerCount: 1,
+    aiPlayers: [
+      { opponentId: "betsey-trotwood", difficulty: "beginner" },
+      { opponentId: "thomas-gradgrind", difficulty: "expert" },
+    ],
+  }, () => 0);
+  const computers = game.players.filter(({ kind }) => kind === "computer");
+  assert.deepEqual(computers.map(({ name, aiOpponentId, aiDifficulty }) => ({ name, aiOpponentId, aiDifficulty })), [
+    { name: "Betsey Trotwood", aiOpponentId: "betsey-trotwood", aiDifficulty: "beginner" },
+    { name: "Thomas Gradgrind", aiOpponentId: "thomas-gradgrind", aiDifficulty: "expert" },
+  ]);
+  assert.throws(() => createHighRollerGame({
+    mode: "offline",
+    length: "fast",
+    playerCount: 3,
+    humanPlayerCount: 1,
+    aiPlayers: [
+      { opponentId: "betsey-trotwood", difficulty: "beginner" },
+      { opponentId: "betsey-trotwood", difficulty: "expert" },
+    ],
+  }), /different approved opponents/);
+});
+
 test("strictly validates serialized Busted games and rejects duplicate tile positions", () => {
   const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
   assert.deepEqual(validateHighRollerGameState(JSON.parse(JSON.stringify(game))), game);
@@ -163,6 +191,30 @@ test("computer players deliberately bust when every scoring choice exceeds the e
   assert.equal(kept.action, "keep");
   assert.equal(kept.state.turnNumber, 2);
   assert.match(kept.state.message ?? "", /busted/);
+});
+
+test("Busted difficulty changes computer risk without changing legal play", () => {
+  const makeState = (difficulty: "beginner" | "expert") => {
+    const game = createHighRollerGame({
+      mode: "offline",
+      length: "fast",
+      playerCount: 2,
+      humanPlayerCount: 1,
+      aiPlayers: [{ opponentId: "betsey-trotwood", difficulty }],
+    }, () => 0);
+    const computerId = game.turnOrder[0]!;
+    assert.equal(game.players.find(({ id }) => id === computerId)?.kind, "computer");
+    return {
+      ...game,
+      players: game.players.map((player) => player.id === computerId ? { ...player, score: 60 } : player),
+      turnScore: 40,
+      tiles: game.tiles.map((tile, index) => index < 3
+        ? { ...tile, kept: true, value: 1 as const }
+        : tile),
+    };
+  };
+  assert.equal(advanceHighRollerComputer(makeState("beginner"), () => 0).action, "bank");
+  assert.equal(advanceHighRollerComputer(makeState("expert"), () => 0).action, "reveal");
 });
 
 test("seeded all-computer games reach an exact winner across lengths and player counts", () => {
