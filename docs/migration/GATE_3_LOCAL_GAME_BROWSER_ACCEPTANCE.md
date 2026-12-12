@@ -7,7 +7,8 @@ Date: 2026-12-12
 Tinesty now has a real-browser acceptance layer for the four shared-session
 local games. The suite starts an offline game, verifies the pass-around privacy
 surface where applicable, waits for the active save envelope, accepts the
-shared leave confirmation, and resumes the exact saved session for:
+shared leave confirmation, verifies the privacy-safe progress entry in the
+shared Matches hub, and resumes the exact saved session for:
 
 - Investment Tinesty;
 - Busted;
@@ -18,6 +19,13 @@ Every flow runs against the production static export in both portrait phone and
 portrait tablet emulation. The tests do not inspect private serialized game
 state. They read only the browser-development save envelope's game identifier
 and active status to avoid racing the asynchronous persistence effect.
+
+A second scenario for every game explicitly selects one human seat and verifies
+that play starts without an identity-confirmation dialog. This protects the
+shared rule that pass-around privacy is required only when two or more people
+share the device. The current suite contains 16 passing browser scenarios: four
+session lifecycles and four single-human starts in each of the two portrait
+viewports.
 
 ## Reproducible tooling
 

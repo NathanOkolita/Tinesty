@@ -15,6 +15,10 @@ async function chooseTwoHumans(page: Page) {
   await page.getByRole("group", { name: "Human players" }).getByRole("button", { name: "2", exact: true }).click();
 }
 
+async function chooseOneHuman(page: Page) {
+  await page.getByRole("group", { name: "Human players" }).getByRole("button", { name: "1", exact: true }).click();
+}
+
 async function acknowledgeHandoffIfPresent(page: Page) {
   const dialog = page.getByRole("dialog");
   if (await dialog.isVisible().catch(() => false)) {
@@ -48,6 +52,14 @@ async function revealInvestmentLeaveButton(page: Page) {
   await expect(leave).toBeVisible();
 }
 
+async function expectLocalMatch(page: Page, gameName: string, progress: RegExp) {
+  await page.goto("/matches.html");
+  const match = page.getByRole("link", { name: new RegExp(gameName) });
+  await expect(match).toBeVisible();
+  await expect(match).toContainText(progress);
+  await expect(match).toContainText("Resume");
+}
+
 test("Busted starts, leaves safely, and resumes its committed session", async ({ page }) => {
   await page.goto("/games/high-roller.html");
   await chooseTwoHumans(page);
@@ -56,6 +68,8 @@ test("Busted starts, leaves safely, and resumes its committed session", async ({
   await waitForSavedGame(page, "high-roller");
 
   await leaveAndAccept(page, "Leave game");
+  await expectLocalMatch(page, "Busted", /Turn 1 · normal/i);
+  await page.goto("/games/high-roller.html");
   const resume = page.getByRole("button", { name: /^Resume turn / });
   await expect(resume).toBeVisible();
   await resume.click();
@@ -71,6 +85,8 @@ test("Investment Tinesty starts, protects a pass-around turn, leaves, and resume
   await waitForSavedGame(page, "investment-dynasty");
 
   await leaveAndAccept(page, "Leave game");
+  await expectLocalMatch(page, "Investment Tinesty", /Turn 1/i);
+  await page.goto("/games/investment-dynasty.html");
   const resume = page.getByRole("button", { name: /^Resume turn / });
   await expect(resume).toBeVisible();
   await resume.click();
@@ -87,6 +103,8 @@ test("Run Down starts private setup, leaves without loss, and resumes", async ({
   await waitForSavedGame(page, "run-down");
 
   await leaveAndAccept(page, "Leave setup");
+  await expectLocalMatch(page, "Run Down", /Turn 1/i);
+  await page.goto("/games/run-down.html");
   const resume = page.getByRole("button", { name: /^Resume turn / });
   await expect(resume).toBeVisible();
   await resume.click();
@@ -103,9 +121,53 @@ test("Frustration starts, protects the active hand, leaves, and resumes", async 
   await waitForSavedGame(page, "frustration");
 
   await leaveAndAccept(page, "Leave game");
+  await expectLocalMatch(page, "Frustration", /Round 1 · Turn 1/i);
+  await page.goto("/games/frustration.html");
   const resume = page.getByRole("button", { name: /^Resume round / });
   await expect(resume).toBeVisible();
   await resume.click();
   await acknowledgeHandoffIfPresent(page);
   await expect(page.getByRole("button", { name: "Leave game", exact: true })).toBeVisible();
 });
+
+const singleHumanGames = [
+  {
+    name: "Busted",
+    path: "/games/high-roller.html",
+    start: "Create offline game",
+    ready: "Leave game",
+  },
+  {
+    name: "Investment Tinesty",
+    path: "/games/investment-dynasty.html",
+    start: "Create offline setup",
+    ready: "Leave game",
+  },
+  {
+    name: "Run Down",
+    path: "/games/run-down.html",
+    start: "Start local game",
+    ready: "Leave setup",
+  },
+  {
+    name: "Frustration",
+    path: "/games/frustration.html",
+    start: "Start local game",
+    ready: "Leave game",
+  },
+] as const;
+
+for (const game of singleHumanGames) {
+  test(`${game.name} starts immediately for one human`, async ({ page }) => {
+    await page.goto(game.path);
+    await chooseOneHuman(page);
+    await page.getByRole("button", { name: game.start, exact: true }).click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    if (game.name === "Investment Tinesty") {
+      await revealInvestmentLeaveButton(page);
+    } else {
+      await expect(page.getByRole("button", { name: game.ready, exact: true })).toBeVisible();
+    }
+  });
+}
