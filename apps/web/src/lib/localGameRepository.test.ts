@@ -24,6 +24,7 @@ const save: LocalGameSave<{ turn: number }> = {
   profileId: "player-1",
   rulesVersion: "run-down-local-1",
   status: "active",
+  progressLabel: "Turn 4",
   state: { turn: 4 },
   createdAt: "2026-12-11T10:00:00.000Z",
   updatedAt: "2026-12-11T10:05:00.000Z",
@@ -76,5 +77,6 @@ test("save summaries are profile-scoped, newest-first, and do not expose state",
   const player = summarizeBrowserGameSaves(storage, "player-1");
   assert.deepEqual(player.map(({ gameId }) => gameId), ["run-down"]);
   assert.equal("state" in player[0]!, false);
+  assert.equal(player[0]?.progressLabel, "Turn 4");
   assert.deepEqual(summarizeBrowserGameSaves(storage, null).map(({ gameId }) => gameId), ["frustration"]);
 });

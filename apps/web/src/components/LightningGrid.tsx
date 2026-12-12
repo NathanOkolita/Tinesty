@@ -238,6 +238,7 @@ export function LightningGrid() {
     game: lightningSession,
     validate: validateWordSlideLightningSession,
     status: wordSlideLightningSaveStatus,
+    progressLabel: lightningSession ? `Stage ${Math.min(stage + 1, stages.length)} of ${stages.length}` : undefined,
   });
   const hasResumableLightningSession = lightningSaveReady
     && savedLightningSession !== null

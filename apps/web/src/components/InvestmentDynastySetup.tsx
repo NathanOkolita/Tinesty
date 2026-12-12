@@ -236,6 +236,7 @@ export function InvestmentDynastySetupScreen() {
     game: setup?.mode === "offline" ? setup : null,
     validate: validateInvestmentDynastyGameState,
     status: investmentSaveStatus,
+    progressLabel: setup?.mode === "offline" ? `Turn ${setup.turnNumber}` : undefined,
   });
 
   const currentPlayer = setup

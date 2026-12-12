@@ -184,6 +184,7 @@ export function WaterfallGrid() {
     game: waterfallSession,
     validate: validateWordSlideWaterfallSession,
     status: wordSlideWaterfallSaveStatus,
+    progressLabel: waterfallSession ? `${foundWords.length} unique ${foundWords.length === 1 ? "word" : "words"}` : undefined,
   });
   const hasResumableWaterfallSession = waterfallSaveReady
     && savedWaterfallSession !== null

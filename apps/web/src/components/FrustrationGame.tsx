@@ -114,6 +114,7 @@ export function FrustrationGame() {
     game,
     validate: validateFrustrationGameState,
     status: frustrationSaveStatus,
+    progressLabel: game ? `Round ${game.roundNumber} · Turn ${game.turnNumber}` : undefined,
   });
 
   const activePlayer = game?.status === "playing" ? currentFrustrationPlayer(game) : null;

@@ -7,6 +7,7 @@ export type LocalMatchListEntry = Readonly<{
   gameName: string;
   href: string;
   updatedAt: string;
+  progressLabel?: string;
 }>;
 
 function wordSlidePresentation(saveId: string): Readonly<{ gameName: string; href: string }> {
@@ -33,6 +34,7 @@ export function buildLocalMatchList(saves: readonly LocalGameSaveSummary[]): Loc
       gameName: presentation.gameName,
       href: presentation.href,
       updatedAt: save.updatedAt,
+      progressLabel: save.progressLabel,
     }];
   }).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }

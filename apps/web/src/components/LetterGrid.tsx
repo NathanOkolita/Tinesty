@@ -407,6 +407,7 @@ export function LetterGrid() {
     game: standardSession,
     validate: validateWordSlideStandardSession,
     status: wordSlideStandardSaveStatus,
+    progressLabel: standardSession ? `${difficulty[0]!.toUpperCase()}${difficulty.slice(1)} · ${pace === "timed" ? "Timed" : "Casual"}` : undefined,
   });
   const hasResumableStandardSession = standardSaveReady
     && savedStandardSession !== null

@@ -10,6 +10,7 @@ function summary(overrides: Partial<LocalGameSaveSummary>): LocalGameSaveSummary
     profileId: "local-1",
     rulesVersion: "test-1",
     status: "active",
+    progressLabel: "Turn 4",
     createdAt: "2026-12-10T12:00:00.000Z",
     updatedAt: "2026-12-10T12:00:00.000Z",
     ...overrides,
@@ -27,6 +28,7 @@ test("local match list includes only resumable registered games in recent order"
     { saveId: "newer", gameName: "Frustration", href: "/games/frustration" },
     { saveId: "older", gameName: "Run Down", href: "/games/run-down" },
   ]);
+  assert.equal(entries[0]?.progressLabel, "Turn 4");
 });
 
 test("Word Slide mode save keys resume the correct route", () => {

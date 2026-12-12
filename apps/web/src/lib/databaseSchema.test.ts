@@ -7,6 +7,7 @@ test("foundation schema contains the approved new-data stores", () => {
     "local_profiles",
     "preferences",
     "game_saves",
+    "game_save_metadata",
     "statistics",
     "migration_markers",
   ]) {
@@ -18,4 +19,10 @@ test("foundation schema contains the approved new-data stores", () => {
 
 test("foundation schema does not contain legacy game-specific tables", () => {
   assert.doesNotMatch(TINESTY_SCHEMA_V1, /word_slide_stats|investment_dynasty_save|high_roller_save/i);
+});
+
+test("saved-game list metadata is separate from private state", () => {
+  assert.match(TINESTY_SCHEMA_V1, /CREATE TABLE IF NOT EXISTS game_save_metadata/);
+  assert.match(TINESTY_SCHEMA_V1, /progress_label TEXT NOT NULL/);
+  assert.doesNotMatch(TINESTY_SCHEMA_V1, /game_save_metadata[\s\S]*state_json[\s\S]*CREATE TABLE IF NOT EXISTS statistics/);
 });

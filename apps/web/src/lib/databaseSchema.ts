@@ -33,6 +33,12 @@ CREATE TABLE IF NOT EXISTS game_saves (
 CREATE INDEX IF NOT EXISTS game_saves_game_status_updated
   ON game_saves (game_id, status, updated_at DESC);
 
+CREATE TABLE IF NOT EXISTS game_save_metadata (
+  save_id TEXT PRIMARY KEY NOT NULL,
+  progress_label TEXT NOT NULL,
+  FOREIGN KEY (save_id) REFERENCES game_saves(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS statistics (
   profile_id TEXT NOT NULL,
   game_id TEXT NOT NULL,

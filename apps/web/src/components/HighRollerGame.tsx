@@ -98,6 +98,7 @@ export function HighRollerGame() {
     game,
     validate: validateHighRollerGameState,
     status: bustedSaveStatus,
+    progressLabel: game ? `Turn ${game.turnNumber} · ${game.length}` : undefined,
   });
 
   const currentPlayer = game ? currentHighRollerPlayer(game) : null;

@@ -11,6 +11,7 @@ export type LocalGameSave<T> = Readonly<{
   profileId: string | null;
   rulesVersion: string;
   status: LocalGameStatus;
+  progressLabel?: string;
   state: T;
   createdAt: string;
   updatedAt: string;
@@ -24,6 +25,7 @@ type LocalGameRow = {
   profile_id?: unknown;
   rules_version?: unknown;
   status?: unknown;
+  progress_label?: unknown;
   state_json?: unknown;
   created_at?: unknown;
   updated_at?: unknown;
@@ -48,6 +50,7 @@ function parseMetadata(value: unknown): Omit<LocalGameSave<unknown>, "state"> & 
     || !(record.profileId === null || typeof record.profileId === "string")
     || typeof record.rulesVersion !== "string" || !record.rulesVersion
     || !isStatus(record.status)
+    || !(record.progressLabel === undefined || (typeof record.progressLabel === "string" && record.progressLabel.length > 0 && record.progressLabel.length <= 80))
     || typeof record.createdAt !== "string" || !record.createdAt
     || typeof record.updatedAt !== "string" || !record.updatedAt
     || !("state" in record)) {
@@ -121,6 +124,7 @@ function saveFromRow<T>(row: LocalGameRow, validateState: (value: unknown) => T)
     profileId: row.profile_id,
     rulesVersion: row.rules_version,
     status: row.status,
+    progressLabel: row.progress_label ?? undefined,
     state: validateState(state),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -133,6 +137,7 @@ export async function saveLocalGame<T>(input: {
   profileId: string | null;
   rulesVersion: string;
   status: LocalGameStatus;
+  progressLabel?: string;
   state: T;
   now?: Date;
 }): Promise<void> {
@@ -148,8 +153,11 @@ export async function saveLocalGame<T>(input: {
     });
     return;
   }
-  await withTinestyDatabase((connection) => connection.run(
-    `INSERT INTO game_saves
+  if (input.progressLabel !== undefined && (input.progressLabel.length === 0 || input.progressLabel.length > 80)) {
+    throw new Error("Saved-game progress label is invalid");
+  }
+  await withTinestyDatabase((connection) => connection.executeTransaction([
+    { statement: `INSERT INTO game_saves
       (id, game_id, profile_id, rules_version, status, state_json, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
@@ -158,10 +166,12 @@ export async function saveLocalGame<T>(input: {
        rules_version = excluded.rules_version,
        status = excluded.status,
        state_json = excluded.state_json,
-       updated_at = excluded.updated_at`,
-    [input.id, input.gameId, input.profileId, input.rulesVersion, input.status, JSON.stringify(input.state), now, now],
-    true,
-  ));
+       updated_at = excluded.updated_at`, values: [input.id, input.gameId, input.profileId, input.rulesVersion, input.status, JSON.stringify(input.state), now, now] },
+    input.progressLabel === undefined
+      ? { statement: "DELETE FROM game_save_metadata WHERE save_id = ?", values: [input.id] }
+      : { statement: `INSERT INTO game_save_metadata (save_id, progress_label) VALUES (?, ?)
+          ON CONFLICT(save_id) DO UPDATE SET progress_label = excluded.progress_label`, values: [input.id, input.progressLabel] },
+  ], true));
 }
 
 export async function loadLocalGame<T>(
@@ -171,8 +181,11 @@ export async function loadLocalGame<T>(
   if (!Capacitor.isNativePlatform()) return readBrowserGameSave(browserStorage(), id, validateState);
   return withTinestyDatabase(async (connection) => {
     const result = await connection.query(
-      `SELECT id, game_id, profile_id, rules_version, status, state_json, created_at, updated_at
-       FROM game_saves WHERE id = ?`,
+      `SELECT saves.id, saves.game_id, saves.profile_id, saves.rules_version, saves.status,
+              saves.state_json, saves.created_at, saves.updated_at, metadata.progress_label
+       FROM game_saves saves
+       LEFT JOIN game_save_metadata metadata ON metadata.save_id = saves.id
+       WHERE saves.id = ?`,
       [id],
     );
     const row = rowsFrom(result)[0] as LocalGameRow | undefined;
@@ -184,10 +197,12 @@ export async function listLocalGameSaves(profileId: string | null): Promise<Loca
   if (!Capacitor.isNativePlatform()) return summarizeBrowserGameSaves(browserStorage(), profileId);
   return withTinestyDatabase(async (connection) => {
     const result = await connection.query(
-      `SELECT id, game_id, profile_id, rules_version, status, created_at, updated_at
-       FROM game_saves
-       WHERE ${profileId === null ? "profile_id IS NULL" : "profile_id = ?"}
-       ORDER BY updated_at DESC`,
+      `SELECT saves.id, saves.game_id, saves.profile_id, saves.rules_version, saves.status,
+              saves.created_at, saves.updated_at, metadata.progress_label
+       FROM game_saves saves
+       LEFT JOIN game_save_metadata metadata ON metadata.save_id = saves.id
+       WHERE ${profileId === null ? "saves.profile_id IS NULL" : "saves.profile_id = ?"}
+       ORDER BY saves.updated_at DESC`,
       profileId === null ? [] : [profileId],
     );
     return rowsFrom(result).map((candidate) => {
@@ -197,6 +212,7 @@ export async function listLocalGameSaves(profileId: string | null): Promise<Loca
         profileId: (candidate as LocalGameRow).profile_id,
         rulesVersion: (candidate as LocalGameRow).rules_version,
         status: (candidate as LocalGameRow).status,
+        progressLabel: (candidate as LocalGameRow).progress_label ?? undefined,
         state: null,
         createdAt: (candidate as LocalGameRow).created_at,
         updatedAt: (candidate as LocalGameRow).updated_at,

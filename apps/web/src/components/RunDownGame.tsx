@@ -139,6 +139,7 @@ export function RunDownGame() {
     game,
     validate: validateRunDownGameState,
     status: runDownSaveStatus,
+    progressLabel: game ? `Turn ${game.turnNumber}` : undefined,
   });
 
   const activePlayer = game?.status === "playing" ? currentRunDownPlayer(game) : null;

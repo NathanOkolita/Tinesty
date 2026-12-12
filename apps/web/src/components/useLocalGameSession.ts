@@ -15,8 +15,9 @@ export function useLocalGameSession<T>(options: {
   game: T | null;
   validate: (value: unknown) => T;
   status: (game: T) => LocalGameStatus;
+  progressLabel?: string;
 }) {
-  const { gameId, saveKey = gameId, rulesVersion, game, validate, status } = options;
+  const { gameId, saveKey = gameId, rulesVersion, game, validate, status, progressLabel } = options;
   const { activePlayer } = useLocalProfiles();
   const saveId = `${saveKey}:${activePlayer.id}`;
   const [savedGame, setSavedGame] = useState<T | null>(null);
@@ -52,6 +53,7 @@ export function useLocalGameSession<T>(options: {
       profileId: activePlayer.id === "guest" ? null : activePlayer.id,
       rulesVersion,
       status: status(game),
+      progressLabel,
       state: game,
     }).then(() => {
       if (!cancelled) setSavedGame(game);
@@ -60,7 +62,7 @@ export function useLocalGameSession<T>(options: {
       if (!cancelled) setError("This game could not be saved. Play can continue, but this session may be lost if the app closes.");
     });
     return () => { cancelled = true; };
-  }, [activePlayer.id, error, game, gameId, ready, rulesVersion, saveId, status]);
+  }, [activePlayer.id, error, game, gameId, progressLabel, ready, rulesVersion, saveId, status]);
 
   return {
     activeLocalPlayer: activePlayer,

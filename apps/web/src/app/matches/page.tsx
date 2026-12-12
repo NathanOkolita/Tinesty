@@ -82,6 +82,7 @@ export default function MatchesPage() {
                 <Link href={match.href} className="flex items-center justify-between gap-4 rounded-xl bg-zinc-950/70 p-4 ring-1 ring-cyan-900/60 transition hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
                   <span>
                     <span className="block font-semibold text-white">{match.gameName}</span>
+                    {match.progressLabel && <span className="mt-1 block text-sm font-semibold text-cyan-200">{match.progressLabel}</span>}
                     <span className="mt-1 block text-xs text-zinc-500">
                       Saved {new Date(match.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     </span>
