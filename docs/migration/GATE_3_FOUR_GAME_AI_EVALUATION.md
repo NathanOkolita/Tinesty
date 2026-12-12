@@ -2,7 +2,7 @@
 
 Date: 2026-12-11
 
-Status: Implemented and verified.
+Status: Implemented, verified, and installed on Android and iPad.
 
 ## Outcome
 
@@ -54,4 +54,6 @@ All choices remain legal and use the same random rolls and scoring.
 - Web lint and the 19-route production build pass.
 - The 25-seed rotated evaluation completed for all four engines.
 
-No dependency, device, API, infrastructure, or deployment changed.
+The consolidated signed/debug build was installed data-preservingly and
+launched on the connected Android phone and iPad. No dependency, API,
+infrastructure, or deployment changed.

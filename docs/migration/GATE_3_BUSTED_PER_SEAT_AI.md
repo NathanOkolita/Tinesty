@@ -2,7 +2,7 @@
 
 Date: 2026-12-11
 
-Status: Verified in automated checks; native device build pending.
+Status: Verified in automated checks and installed on Android and iPad.
 
 ## Outcome
 
@@ -41,3 +41,6 @@ under the approved current-game-data retirement policy.
   see `GATE_3_FOUR_GAME_AI_EVALUATION.md`.
 
 No dependency, online API, infrastructure, or deployment changed.
+
+The consolidated signed/debug native build was installed data-preservingly and
+launched on the connected Android phone and iPad on 2026-12-12.
