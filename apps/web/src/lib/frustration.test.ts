@@ -305,6 +305,44 @@ test("discarding the final tile places it on the discard pile and settles the ro
   assert.equal(frustrationTileConservation(game), FRUSTRATION_RULES.tileCount);
 });
 
+test("legally playing the final tile on a table meld settles the round without discarding", () => {
+  let game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
+  const player = currentFrustrationPlayer(game);
+  const finalTile = player.hand.find((candidate) =>
+    game.stock.filter(({ rank }) => rank === candidate.rank).length >= 3,
+  )!;
+  const returnedTiles = player.hand.filter(({ id }) => id !== finalTile.id);
+  const targetTiles = game.stock.filter(({ rank }) => rank === finalTile.rank).slice(0, 3);
+  const targetIds = new Set(targetTiles.map(({ id }) => id));
+  game = {
+    ...game,
+    stock: [...game.stock.filter(({ id }) => !targetIds.has(id)), ...returnedTiles],
+    phase: "play",
+    players: game.players.map((candidate) => candidate.id === player.id
+      ? { ...candidate, hand: [finalTile], qualifiedThisRound: true }
+      : candidate),
+    melds: [{
+      id: "finishing-set",
+      ownerId: game.players[1]!.id,
+      kind: "set",
+      stage: 1,
+      tiles: targetTiles.map((tile) => ({
+        tile,
+        representedRank: tile.rank,
+        representedColor: tile.color,
+      })),
+    }],
+  };
+  const discardCount = game.discardPile.length;
+  game = extendFrustrationMeld(game, player.id, "finishing-set", [finalTile.id]);
+  assert.equal(game.discardPile.length, discardCount);
+  assert.equal(game.status, "round-finished");
+  assert.equal(game.phase, "finished");
+  assert.equal(game.roundWinnerId, player.id);
+  assert.equal(game.players.find(({ id }) => id === player.id)?.hand.length, 0);
+  assert.equal(frustrationTileConservation(game), FRUSTRATION_RULES.tileCount);
+});
+
 test("stock recycling retains the top discard and shuffles every older discard", () => {
   const game = createFrustrationGame({ playerCount: 2 }, deterministicRandom());
   const state: FrustrationGameState = {

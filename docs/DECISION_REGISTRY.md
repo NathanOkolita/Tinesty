@@ -38,11 +38,12 @@ some ranges summarize revisions, superseded entries, or overlapping records.
 
 ## Controlling cross-source resolutions
 
-- By the owner's 2026-12-11 Frustration clarification, a player may discard
-  their final hand tile to go out and immediately end the round. The discarded
-  tile is added to the discard pile before settlement. This supersedes the
-  earlier FRU-013–015 wording that retained the last tile and prohibited going
-  out through a final discard.
+- By the owner's 2026-12-11 Frustration clarifications, a player goes out and
+  immediately ends the round by either legally playing the final hand tile
+  onto the table or discarding it. A discarded final tile is added to the
+  discard pile before settlement. This supersedes the earlier FRU-013–015
+  wording that retained the last tile and prohibited going out through a final
+  discard.
 
 - By the owner's 2026-12-11 clarification, local-player and local game-seat
   names use a generated positive adjective plus animal. The animal is the

@@ -58,7 +58,7 @@ function stageLabel(stage: number): string {
 function RulesReference() {
   return <div className="space-y-3 text-sm leading-6 text-zinc-300">
     <p><b className="text-white">Goal:</b> complete stages 1–9 in order and finish stage 9 by going out with the strictly lowest cumulative score.</p>
-    <p><b className="text-white">Turn:</b> before drawing, optionally place the entire current stage from the starting hand. Then draw exactly one tile. Qualified players may add new melds or extend table melds. Discard one tile to end; discarding your final tile ends the round.</p>
+    <p><b className="text-white">Turn:</b> before drawing, optionally place the entire current stage from the starting hand. Then draw exactly one tile. Qualified players may add new melds or extend table melds. The round ends when you legally play your final tile onto the table or discard it.</p>
     <p><b className="text-white">Wilds:</b> aces and jokers are natural values during stage 1. During stages 2–9 they are wild, but every new combination needs a natural anchor and permanent represented value/color.</p>
     <p><b className="text-white">Scoring:</b> 2–9 are 5 points, 10–K are 10, and aces/jokers are 20. Only tiles left in hand count.</p>
     <p className="rounded-xl bg-violet-400/10 p-3 text-xs text-violet-200 ring-1 ring-violet-500/30">Local rules {FRUSTRATION_RULES.version}. Automatic stalemate settlement remains disabled until its deterministic rule is approved.</p>
