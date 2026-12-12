@@ -1,4 +1,5 @@
 import { getAiOpponentForSeat } from "./aiRoster.ts";
+import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
 
 export const RUN_DOWN_RULES = {
   version: "run-down-local-2",
@@ -198,14 +199,20 @@ export function createRunDownGame(
   if (!Number.isInteger(humanCount) || humanCount < 0 || humanCount > options.playerCount) {
     throw new Error("Human player count must fit within the selected seats");
   }
+  const humanPlayerNames = Array.from({ length: humanCount }, (_, index) =>
+    options.humanPlayerNames?.[index]?.trim() || PLAYER_ANIMAL_NAMES[index]!,
+  );
+  if (new Set(humanPlayerNames).size !== humanPlayerNames.length
+    || humanPlayerNames.some((name) => !(PLAYER_ANIMAL_NAMES as readonly string[]).includes(name))) {
+    throw new Error("Human players must use different generated avatar names");
+  }
 
   const deck = shuffled(createRunDownTiles(), random);
   const players: RunDownPlayer[] = Array.from({ length: options.playerCount }, (_, index) => {
     const kind: RunDownPlayerKind = index < humanCount ? "human" : "computer";
-    const fallbackName = kind === "human" ? `Player ${index + 1}` : getAiOpponentForSeat(index - humanCount).name;
     return {
       id: kind === "human" ? `local-${index + 1}` : `computer-${index + 1}`,
-      name: options.humanPlayerNames?.[index]?.trim() || fallbackName,
+      name: kind === "human" ? humanPlayerNames[index]! : getAiOpponentForSeat(index - humanCount).name,
       kind,
       setupCards: [],
       hand: [],

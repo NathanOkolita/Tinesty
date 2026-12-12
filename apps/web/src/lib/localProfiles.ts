@@ -1,3 +1,5 @@
+import { generateLocalPlayerName } from "./playerAnimals.ts";
+
 export const LOCAL_PROFILES_VERSION = 1 as const;
 
 export type LocalProfile = {
@@ -53,6 +55,15 @@ export function createLocalProfile(
     createdAt: now,
     updatedAt: now,
   };
+}
+
+export function createGeneratedLocalProfile(
+  existingNames: readonly string[],
+  id: string,
+  now: string,
+  random: () => number = Math.random,
+): LocalProfile {
+  return createLocalProfile(generateLocalPlayerName(existingNames, random), id, now);
 }
 
 export function createLocalProfilesState(profile: LocalProfile): LocalProfilesState {
@@ -140,4 +151,3 @@ export function readLocalProfiles(raw: string | null): LocalProfilesReadResult {
     return { status: "recovery-required", raw };
   }
 }
-

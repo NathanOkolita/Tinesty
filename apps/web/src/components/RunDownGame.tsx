@@ -7,6 +7,9 @@ import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
+import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
+import { PLAYER_ANIMAL_NAMES } from "@/lib/playerAnimals";
+import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import {
   confirmRunDownFaceUp,
   createRunDownGame,
@@ -25,8 +28,6 @@ import {
   type RunDownPlayer,
   type RunDownTile,
 } from "@/lib/runDown";
-
-const PLAYER_NAMES = ["Fox", "Owl", "Bear", "Raccoon"] as const;
 
 function runDownSaveStatus(game: RunDownGameState) {
   return game.status === "finished" ? "completed" as const : "active" as const;
@@ -80,9 +81,9 @@ function PlayerSummary({ player, active }: { player: RunDownPlayer; active: bool
   );
 }
 
-function SetupSelection({ game, onConfirm }: { game: RunDownGameState; onConfirm: (playerId: string, tileIds: string[]) => void }) {
+function SetupSelection({ game, requireHandoff, onConfirm }: { game: RunDownGameState; requireHandoff: boolean; onConfirm: (playerId: string, tileIds: string[]) => void }) {
   const player = game.players.find((candidate) => candidate.kind === "human" && !candidate.setupConfirmed)!;
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(!requireHandoff);
   const [selected, setSelected] = useState<string[]>([]);
 
   if (!ready) {
@@ -117,12 +118,11 @@ export function RunDownGame() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanCount, setHumanCount] = useState(1);
   const [aiDifficulty, setAiDifficulty] = useState<RunDownDifficulty>("intermediate");
-  const [names, setNames] = useState<string[]>([...PLAYER_NAMES]);
+  const [names, setNames] = useState<string[]>([...PLAYER_ANIMAL_NAMES.slice(0, 4)]);
   const [game, setGame] = useState<RunDownGameState | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const {
-    activeLocalPlayer: localPlayer,
     savedGame,
     ready: saveReady,
     error: saveError,
@@ -136,7 +136,11 @@ export function RunDownGame() {
 
   const activePlayer = game?.status === "playing" ? currentRunDownPlayer(game) : null;
   const humanPlayers = game?.players.filter((player) => player.kind === "human").length ?? 0;
-  const handoffRequired = Boolean(game && activePlayer?.kind === "human" && humanPlayers > 1 && readyTurn !== game.turnNumber);
+  const handoffRequired = Boolean(game && requiresLocalHumanHandoff({
+    humanPlayerCount: humanPlayers,
+    activePlayerIsHuman: activePlayer?.kind === "human",
+    acknowledged: readyTurn === game.turnNumber,
+  }));
   const stage = game && activePlayer ? runDownPlayerStage(activePlayer, game.drawPile.length) : null;
   const legalIds = useMemo(() => game && activePlayer ? legalRunDownTileIds(game, activePlayer.id) : [], [game, activePlayer]);
   const mustPickUp = Boolean(game && activePlayer && mustPickUpRunDownPile(game, activePlayer.id));
@@ -157,7 +161,7 @@ export function RunDownGame() {
     setGame(createRunDownGame({
       playerCount,
       humanPlayerCount: humanCount,
-      humanPlayerNames: [localPlayer.displayName, ...names.slice(1, humanCount)],
+      humanPlayerNames: names.slice(0, humanCount),
       aiDifficulty,
     }));
   };
@@ -197,7 +201,7 @@ export function RunDownGame() {
           {saveReady && savedGame && !saveError && <button type="button" onClick={() => { setSelected([]); setReadyTurn(0); setGame(savedGame); }} className="mb-5 w-full rounded-xl bg-cyan-700 px-4 py-3 font-black text-white">{savedGame.status === "finished" ? "View last result" : `Resume turn ${savedGame.turnNumber}`}</button>}
           <LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanCount} />
           {humanCount < playerCount && <label className="mt-5 block text-sm font-bold text-zinc-300">Computer difficulty<select value={aiDifficulty} onChange={(event) => setAiDifficulty(event.target.value as RunDownDifficulty)} className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-white"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="expert">Expert</option></select></label>}
-          {humanCount > 1 && <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Pass-around names</legend><div className="mt-2 grid grid-cols-2 gap-2">{Array.from({ length: humanCount }, (_, index) => <label key={index} className="text-xs text-zinc-400">Player {index + 1}<select value={names[index]} onChange={(event) => setNames((current) => current.map((name, nameIndex) => nameIndex === index ? event.target.value : name))} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{PLAYER_NAMES.map((name) => <option key={name} disabled={names.some((chosen, nameIndex) => nameIndex !== index && nameIndex < humanCount && chosen === name)}>{name}</option>)}</select></label>)}</div></fieldset>}
+          <GeneratedPlayerAvatars count={humanCount} names={names} onChange={setNames} />
           <button type="button" onClick={startGame} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Start local game</button>
         </section>
         <CollapsiblePanel title="Rules and how to play" className="mt-4"><RulesReference /></CollapsiblePanel>
@@ -206,7 +210,7 @@ export function RunDownGame() {
   }
 
   if (game.status === "setup") {
-    return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><SetupSelection key={game.players.filter((player) => player.setupConfirmed).length} game={game} onConfirm={(playerId, tileIds) => setGame(confirmRunDownFaceUp(game, playerId, tileIds))} /><button type="button" onClick={() => setGame(null)} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-300 ring-1 ring-zinc-700">Leave setup</button></main>;
+    return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><SetupSelection key={game.players.filter((player) => player.setupConfirmed).length} game={game} requireHandoff={requiresLocalHumanHandoff({ humanPlayerCount: game.players.filter((player) => player.kind === "human").length, activePlayerIsHuman: true, acknowledged: false })} onConfirm={(playerId, tileIds) => setGame(confirmRunDownFaceUp(game, playerId, tileIds))} /><button type="button" onClick={() => setGame(null)} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-300 ring-1 ring-zinc-700">Leave setup</button></main>;
   }
 
   if (game.status === "finished") {

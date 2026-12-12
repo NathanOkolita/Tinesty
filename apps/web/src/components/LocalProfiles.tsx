@@ -10,7 +10,7 @@ import {
 } from "react";
 import {
   addLocalProfile,
-  createLocalProfile,
+  createGeneratedLocalProfile,
   createLocalProfilesState,
   LOCAL_GUEST,
   readLocalProfiles,
@@ -34,7 +34,7 @@ type LocalProfilesContextValue = {
   activePlayer: ActiveLocalPlayer;
   recoveryRequired: boolean;
   persistenceError: string | null;
-  createProfile: (displayName: string) => Promise<void>;
+  createProfile: () => Promise<void>;
   selectProfile: (profileId: string) => Promise<void>;
   useGuest: () => void;
 };
@@ -60,7 +60,7 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
       } else if (result.status === "missing") {
         const now = new Date().toISOString();
         const initial = createLocalProfilesState(
-          createLocalProfile("Player 1", crypto.randomUUID(), now),
+          createGeneratedLocalProfile([], crypto.randomUUID(), now),
         );
         window.localStorage.setItem(
           LOCAL_STORAGE_KEYS.localProfiles,
@@ -112,9 +112,13 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
     setGuestActive(false);
   }, [persistenceError]);
 
-  const createProfile = useCallback(async (displayName: string) => {
+  const createProfile = useCallback(async () => {
     const now = new Date().toISOString();
-    const profile = createLocalProfile(displayName, crypto.randomUUID(), now);
+    const profile = createGeneratedLocalProfile(
+      state?.profiles.map(({ displayName }) => displayName) ?? [],
+      crypto.randomUUID(),
+      now,
+    );
     const next = state
       ? addLocalProfile(state, profile)
       : createLocalProfilesState(profile);

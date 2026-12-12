@@ -23,12 +23,11 @@ import {
   type HighRollerLength,
   type HighRollerMode,
 } from "@/lib/highRoller";
-import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
-
-const PLAYER_ANIMAL_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
+import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
+import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 
 function bustedSaveStatus(game: HighRollerGameState) {
   return game.status === "finished" ? "completed" as const : "active" as const;
@@ -99,15 +98,6 @@ export function HighRollerGame() {
     status: bustedSaveStatus,
   });
 
-  useEffect(() => {
-    const preferred = window.localStorage.getItem(PLAYER_ANIMAL_KEY);
-    if (!preferred || !(HIGH_ROLLER_ANIMAL_NAMES as readonly string[]).includes(preferred)) return;
-    const timer = window.setTimeout(() => {
-      setHumanPlayerNames((current) => [preferred, ...current.filter((name) => name !== preferred)]);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-
   const currentPlayer = game ? currentHighRollerPlayer(game) : null;
   const availableTiles = game?.tiles.filter((tile) => !tile.kept) ?? [];
   const allAvailableRevealed = availableTiles.length > 0 && availableTiles.every((tile) => tile.value != null);
@@ -116,7 +106,11 @@ export function HighRollerGame() {
     return scoreHighRollerSelection(game.tiles.filter((tile) => tile.selected && tile.value != null).map((tile) => tile.value!));
   }, [game]);
   const humanPlayerTotal = game?.players.filter((player) => player.kind === "human").length ?? 0;
-  const handoffRequired = Boolean(game && humanPlayerTotal > 1 && currentPlayer?.kind === "human" && readyTurnNumber !== game.turnNumber);
+  const handoffRequired = Boolean(game && requiresLocalHumanHandoff({
+    humanPlayerCount: humanPlayerTotal,
+    activePlayerIsHuman: currentPlayer?.kind === "human",
+    acknowledged: readyTurnNumber === game.turnNumber,
+  }));
   const canBank = Boolean(game && currentPlayer && canBankHighRollerTurn(game, currentPlayer.id));
   const displayedTiles = useMemo(() => game
     ? [...game.tiles].sort((left, right) => Number(left.kept) - Number(right.kept) || left.id - right.id)
@@ -199,7 +193,7 @@ export function HighRollerGame() {
             <fieldset className="mt-4"><legend className="text-sm font-semibold text-zinc-300">Play mode</legend><div className="mt-2 grid grid-cols-2 gap-2">{(["offline", "online"] as const).map((choice) => <button key={choice} type="button" onClick={() => setMode(choice)} className={`rounded-xl px-3 py-3 text-sm font-bold capitalize ring-1 ${mode === choice ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{choice}</button>)}</div></fieldset>
             {mode === "offline" && <>
               <div className="mt-5"><LocalSeatSetup totalOptions={[2, 3, 4, 5, 6, 7, 8]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanPlayerCount} /></div>
-              <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Player animal names</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{Array.from({ length: humanPlayerCount }, (_, index) => <label key={index} className="text-xs font-semibold text-zinc-400">Player {index + 1}<select value={humanPlayerNames[index]} onChange={(event) => { const name = event.target.value; setHumanPlayerNames((current) => current.map((value, nameIndex) => nameIndex === index ? name : value)); if (index === 0) window.localStorage.setItem(PLAYER_ANIMAL_KEY, name); }} className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm font-bold text-zinc-100">{HIGH_ROLLER_ANIMAL_NAMES.map((animal) => <option key={animal} value={animal} disabled={humanPlayerNames.some((name, nameIndex) => nameIndex !== index && nameIndex < humanPlayerCount && name === animal)}>{animal}</option>)}</select></label>)}</div></fieldset>
+              <GeneratedPlayerAvatars count={humanPlayerCount} names={humanPlayerNames} onChange={setHumanPlayerNames} />
             </>}
             {mode === "online" && <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Players</legend><div className="mt-2 grid grid-cols-4 gap-2">{Array.from({ length: 7 }, (_, index) => index + 2).map((count) => <button key={count} type="button" onClick={() => setPlayerCount(count)} aria-pressed={playerCount === count} className={`rounded-xl py-2.5 text-sm font-bold ring-1 ${playerCount === count ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{count}</button>)}</div></fieldset>}
             <fieldset className="mt-5"><legend className="text-sm font-semibold text-zinc-300">Game length</legend><div className="mt-2 grid grid-cols-3 gap-2">{(Object.keys(HIGH_ROLLER_RULES.targets) as HighRollerLength[]).map((choice) => <button key={choice} type="button" onClick={() => setLength(choice)} className={`rounded-xl px-2 py-3 text-xs font-bold capitalize ring-1 ${length === choice ? "bg-amber-400 text-zinc-950 ring-amber-200" : "bg-zinc-950 text-zinc-300 ring-zinc-700"}`}>{choice}<span className="mt-0.5 block font-normal">{HIGH_ROLLER_RULES.targets[choice]}</span></button>)}</div></fieldset>

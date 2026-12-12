@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   addLocalProfile,
+  createGeneratedLocalProfile,
   createLocalProfile,
   createLocalProfilesState,
   LOCAL_GUEST,
@@ -10,6 +11,11 @@ import {
 } from "./localProfiles.ts";
 
 const NOW = "2026-12-10T12:00:00.000Z";
+
+test("creates generated local profiles without caller-supplied names", () => {
+  const profile = createGeneratedLocalProfile(["Badger"], "profile-2", NOW, () => 0);
+  assert.equal(profile.displayName, "Bear");
+});
 
 test("creates and selects named local profiles", () => {
   const first = createLocalProfile("  Mountain   Fox  ", "profile-1", NOW);
@@ -44,4 +50,3 @@ test("valid versioned profile data round-trips", () => {
     state,
   });
 });
-

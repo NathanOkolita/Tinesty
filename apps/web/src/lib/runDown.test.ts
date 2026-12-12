@@ -51,6 +51,16 @@ test("creates exactly 104 unique physical tiles", () => {
   assert.equal(new Set(tiles.map(({ id }) => id)).size, 104);
 });
 
+test("human seats always use distinct generated avatar names", () => {
+  const game = createRunDownGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
+  assert.deepEqual(game.players.map(({ name }) => name), ["Badger", "Bear"]);
+  assert.throws(() => createRunDownGame({
+    playerCount: 2,
+    humanPlayerCount: 2,
+    humanPlayerNames: ["Player 1", "Bear"],
+  }), /generated avatar names/);
+});
+
 test("validates a serialized game at the persistence boundary", () => {
   const game = createRunDownGame({ playerCount: 2, humanPlayerCount: 1 }, deterministicRandom());
   const restored = validateRunDownGameState(JSON.parse(JSON.stringify(game)));

@@ -81,6 +81,10 @@ some ranges summarize revisions, superseded entries, or overlapping records.
 - Multiplayer is asynchronous without periodic polling or turn timers. Word
   Slide's in-game countdown remains a game mechanic and is not a multiplayer
   turn deadline.
+- By the owner's 2026-12-11 decision, local player names and human game-seat
+  identities are generated from curated preset avatars. No setup or profile
+  flow accepts a typed player name. A privacy/pass-the-device confirmation is
+  shown only when at least two local humans participate in the game.
 - INF-001–029 supersedes the recovered December 9 AWS topology. The recovered
   deployment script must not be applied. Gate 2 uses the read-only
   `infra/aws/tinesty-test/foundation.py` validator/preview and separately

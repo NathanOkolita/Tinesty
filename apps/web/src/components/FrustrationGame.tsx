@@ -7,6 +7,9 @@ import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
+import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
+import { PLAYER_ANIMAL_NAMES } from "@/lib/playerAnimals";
+import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import {
   commitFrustrationInitialStage,
   createFrustrationGame,
@@ -32,8 +35,6 @@ import {
   type FrustrationTile,
   type FrustrationWildAssignment,
 } from "@/lib/frustration";
-
-const PLAYER_NAMES = ["Fox", "Owl", "Bear", "Raccoon"] as const;
 
 function frustrationSaveStatus(game: FrustrationGameState) {
   return game.status === "game-finished" ? "completed" as const : "active" as const;
@@ -87,7 +88,7 @@ export function FrustrationGame() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(1);
   const [teamMode, setTeamMode] = useState(false);
-  const [names, setNames] = useState<string[]>([...PLAYER_NAMES]);
+  const [names, setNames] = useState<string[]>([...PLAYER_ANIMAL_NAMES.slice(0, 4)]);
   const [game, setGame] = useState<FrustrationGameState | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
   const [activeGroup, setActiveGroup] = useState(0);
@@ -97,7 +98,6 @@ export function FrustrationGame() {
   const [target, setTarget] = useState<"new-set" | "new-run" | string>("new-set");
   const [actionError, setActionError] = useState<string | null>(null);
   const {
-    activeLocalPlayer: localPlayer,
     savedGame,
     ready: saveReady,
     error: saveError,
@@ -110,7 +110,12 @@ export function FrustrationGame() {
   });
 
   const activePlayer = game?.status === "playing" ? currentFrustrationPlayer(game) : null;
-  const handoffRequired = Boolean(game && activePlayer?.kind === "human" && readyTurn !== game.turnNumber);
+  const humanPlayerTotal = game?.players.filter((player) => player.kind === "human").length ?? 0;
+  const handoffRequired = Boolean(game && requiresLocalHumanHandoff({
+    humanPlayerCount: humanPlayerTotal,
+    activePlayerIsHuman: activePlayer?.kind === "human",
+    acknowledged: readyTurn === game.turnNumber,
+  }));
   const selectedTiles = useMemo(() => activePlayer?.hand.filter(({ id }) => selected.includes(id)) ?? [], [activePlayer, selected]);
 
   const resetDraft = () => {
@@ -129,7 +134,7 @@ export function FrustrationGame() {
     setGame(createFrustrationGame({
       playerCount,
       humanPlayerCount,
-      humanPlayerNames: [localPlayer.displayName, ...names.slice(1, humanPlayerCount)],
+      humanPlayerNames: names.slice(0, humanPlayerCount),
       teamMode,
     }));
   };
@@ -179,7 +184,7 @@ export function FrustrationGame() {
       {saveReady && savedGame && !saveError && <button type="button" onClick={() => { resetDraft(); setReadyTurn(0); setGame(savedGame); }} className="mb-5 w-full rounded-xl bg-cyan-700 px-4 py-3 font-black text-white">{savedGame.status === "game-finished" ? "View last result" : `Resume round ${savedGame.roundNumber}, turn ${savedGame.turnNumber}`}</button>}
       <LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={(count) => { setPlayerCount(count); if (count !== 4) setTeamMode(false); }} onHumanPlayersChange={setHumanPlayerCount} computerDescription="Remaining seats use deterministic computer opponents." />
       {playerCount === 4 && <label className="mt-4 flex items-center justify-between rounded-xl bg-zinc-950 p-3 text-sm font-bold text-zinc-300"><span>Opposite-seat teams</span><input type="checkbox" checked={teamMode} onChange={(event) => setTeamMode(event.target.checked)} className="size-5 accent-violet-500" /></label>}
-      <fieldset className="mt-5"><legend className="text-sm font-bold text-zinc-300">Human player names</legend><div className="mt-2 grid grid-cols-2 gap-2">{Array.from({ length: humanPlayerCount }, (_, index) => <label key={index} className="text-xs text-zinc-400">Seat {index + 1}<select value={index === 0 ? localPlayer.displayName : names[index]} disabled={index === 0} onChange={(event) => setNames((current) => current.map((name, item) => item === index ? event.target.value : name))} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white">{index === 0 ? <option>{localPlayer.displayName}</option> : PLAYER_NAMES.map((name) => <option key={name}>{name}</option>)}</select></label>)}</div></fieldset>
+      <GeneratedPlayerAvatars count={humanPlayerCount} names={names} onChange={setNames} />
       <button type="button" onClick={start} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Start local game</button>
     </section>
     <CollapsiblePanel title="Rules and how to play" className="mt-4"><RulesReference /></CollapsiblePanel>

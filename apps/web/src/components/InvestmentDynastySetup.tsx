@@ -35,11 +35,12 @@ import { TinestyGameName } from "@/components/TinestyGameName";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
+import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
+import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 
 const GUIDED_PROMPTS_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedPrompts;
 const GUIDED_INTRO_SEEN_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen;
-const PLAYER_ONE_ANIMAL_STORAGE_KEY = LOCAL_STORAGE_KEYS.preferredPlayerAnimal;
 
 function investmentSaveStatus(game: InvestmentDynastyGameState) {
   return game.gameResult ? "completed" as const : "active" as const;
@@ -192,18 +193,9 @@ export function InvestmentDynastySetupScreen() {
   const [mode, setMode] = useState<InvestmentDynastyMode>("offline");
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(2);
-  const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>(() => {
-    const storedAnimal = typeof window === "undefined"
-      ? null
-      : window.localStorage.getItem(PLAYER_ONE_ANIMAL_STORAGE_KEY);
-    const preferredAnimal = INVESTMENT_DYNASTY_ANIMAL_NAMES.find(
-      (animal) => animal === storedAnimal,
-    ) ?? INVESTMENT_DYNASTY_ANIMAL_NAMES[0];
-    return [
-      preferredAnimal,
-      ...INVESTMENT_DYNASTY_ANIMAL_NAMES.filter((animal) => animal !== preferredAnimal),
-    ].slice(0, 4);
-  });
+  const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>([
+    ...INVESTMENT_DYNASTY_ANIMAL_NAMES,
+  ]);
   const [startingCapital, setStartingCapital] = useState<number>(
     INVESTMENT_DYNASTY_RULES.defaultStartingCapital,
   );
@@ -262,10 +254,11 @@ export function InvestmentDynastySetupScreen() {
   const humanPlayers = setup?.players.filter((player) => player.kind === "human") ?? [];
   const handoffKey = setup && interactionPlayer ? `${setup.turnNumber}:${interactionPlayer.id}` : null;
   const requiresHandoff = Boolean(
-    setup?.mode === "offline"
-      && humanPlayers.length > 1
-      && interactionPlayer?.kind === "human"
-      && acknowledgedHandoffKey !== handoffKey,
+    setup?.mode === "offline" && requiresLocalHumanHandoff({
+      humanPlayerCount: humanPlayers.length,
+      activePlayerIsHuman: interactionPlayer?.kind === "human",
+      acknowledged: acknowledgedHandoffKey === handoffKey,
+    }),
   );
   const activeHumanPlayer = currentPlayer?.kind === "human" ? currentPlayer : null;
   const displayedHumanPlayer = activeHumanPlayer ?? (humanPlayers.length === 1 ? humanPlayers[0]! : null);
@@ -336,10 +329,6 @@ export function InvestmentDynastySetupScreen() {
   const createSetup = () => {
     if (mode === "offline" && saveReady && savedGame && !savedGame.gameResult
       && !window.confirm("Create a new Investment Tinesty game and replace the saved session?")) return;
-    const playerOneAnimal = humanPlayerNames[0];
-    if (playerOneAnimal) {
-      window.localStorage.setItem(PLAYER_ONE_ANIMAL_STORAGE_KEY, playerOneAnimal);
-    }
     setSetup(startInvestmentDynastyGame(
       createInvestmentDynastySetup({
         mode,
@@ -674,39 +663,7 @@ export function InvestmentDynastySetupScreen() {
                 <>
                   <div className="mt-5"><LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanPlayerCount} computerDescription="Choose how many people will pass this device around. Remaining seats are computers." /></div>
 
-                  <fieldset className="mt-5">
-                    <legend className="text-sm font-semibold text-zinc-300">Player animal names</legend>
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      {Array.from({ length: humanPlayerCount }, (_, index) => (
-                        <label key={index} className="text-xs font-semibold text-zinc-400">
-                          Player {index + 1}
-                          <select
-                            value={humanPlayerNames[index]}
-                            onChange={(event) => {
-                              const animal = event.target.value;
-                              setHumanPlayerNames((current) => current.map((name, nameIndex) =>
-                                nameIndex === index ? animal : name,
-                              ));
-                              if (index === 0) {
-                                window.localStorage.setItem(PLAYER_ONE_ANIMAL_STORAGE_KEY, animal);
-                              }
-                            }}
-                            className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm font-bold text-zinc-100"
-                          >
-                            {INVESTMENT_DYNASTY_ANIMAL_NAMES.map((animal) => (
-                              <option
-                                key={animal}
-                                value={animal}
-                                disabled={humanPlayerNames.some((name, nameIndex) => nameIndex !== index && nameIndex < humanPlayerCount && name === animal)}
-                              >
-                                {animal}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                  <GeneratedPlayerAvatars count={humanPlayerCount} names={humanPlayerNames} onChange={setHumanPlayerNames} />
                 </>
               )}
 

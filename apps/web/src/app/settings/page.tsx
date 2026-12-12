@@ -17,7 +17,7 @@ import {
 import { importNativeRecoveryStorage, restoreNativeCompatibilityStorage } from "@/lib/nativeDatabase";
 import { readNativeLocalProfiles } from "@/lib/localProfileRepository";
 import { readNativePreferenceSnapshot } from "@/lib/preferenceRepository";
-import { createLocalProfile } from "@/lib/localProfiles";
+import { createGeneratedLocalProfile } from "@/lib/localProfiles";
 import {
   LOCAL_RETENTION_OPTIONS,
   resetCompletedGames,
@@ -42,10 +42,19 @@ function developmentHeaders(json = false): HeadersInit {
   return { "x-development-player-key": key, ...(json ? { "content-type": "application/json" } : {}) };
 }
 
-function NameWheel({ label, values, value, onChange }: { label: string; values: string[]; value: string; onChange: (value: string) => void }) {
-  const selected = Math.max(0, values.indexOf(value));
-  const move = (direction: number) => onChange(values[(selected + direction + values.length) % values.length] ?? "");
-  return <div className="min-w-0 text-center"><span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-zinc-500">{label}</span><div className="overflow-hidden rounded-xl bg-zinc-950 ring-1 ring-zinc-700"><button type="button" onClick={() => move(-1)} className="block w-full py-1 text-zinc-600" aria-label={`Previous ${label}`}>▲</button><select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="w-full appearance-none bg-zinc-800 px-1 py-3 text-center text-sm font-semibold text-white outline-none">{values.map((item) => <option key={item}>{item}</option>)}</select><button type="button" onClick={() => move(1)} className="block w-full py-1 text-zinc-600" aria-label={`Next ${label}`}>▼</button></div></div>;
+function randomChoice(values: string[]): string {
+  if (values.length === 0) return "";
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  return values[random[0]! % values.length]!;
+}
+
+function generatedPostingProfile(choices: UsernameChoices) {
+  return {
+    color: randomChoice(choices.colors),
+    animal: randomChoice(choices.animals),
+    plant: randomChoice(choices.plants),
+  };
 }
 
 function Toggle({ label, description, enabled, onChange }: { label: string; description: string; enabled: boolean; onChange: (enabled: boolean) => void }) {
@@ -73,7 +82,6 @@ export default function SettingsPage() {
   const [currentUsername, setCurrentUsername] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
-  const [newLocalPlayerName, setNewLocalPlayerName] = useState("");
   const [localProfileMessage, setLocalProfileMessage] = useState("");
   const [backupMessage, setBackupMessage] = useState("");
   const [restoringRollback, setRestoringRollback] = useState(false);
@@ -102,7 +110,7 @@ export default function SettingsPage() {
       const available = await choicesResponse.json() as UsernameChoices;
       setCurrentUsername(me.alias);
       setChoices(available);
-      setProfile({ color: available.colors[0] ?? "", animal: available.animals[0] ?? "", plant: available.plants[0] ?? "" });
+      setProfile(generatedPostingProfile(available));
     } catch {
       setProfileMessage("Profile settings are unavailable while the server is disconnected.");
     }
@@ -231,7 +239,7 @@ export default function SettingsPage() {
         window.location.reload();
       } else {
         const now = new Date().toISOString();
-        const profile = createLocalProfile("Player 1", crypto.randomUUID(), now);
+        const profile = createGeneratedLocalProfile([], crypto.randomUUID(), now);
         await resetUnprotectedLocalProfiles(profile);
         const profiles = await readNativeLocalProfiles();
         const preferences = await readNativePreferenceSnapshot();
@@ -250,7 +258,7 @@ export default function SettingsPage() {
     <div className="space-y-3">
       {state.preferencePersistenceError && <p className="rounded-xl bg-amber-950/60 p-3 text-sm text-amber-200 ring-1 ring-amber-800" role="alert">{state.preferencePersistenceError}</p>}
       <CollapsiblePanel title="Local players" defaultOpen>
-        <p className="mt-1 text-sm text-zinc-500">Choose who is playing on this device. Guest play is temporary and is not added to the saved player list.</p>
+        <p className="mt-1 text-sm text-zinc-500">Choose who is playing on this device. Tinesty generates local player names; Guest play is temporary and is not added to the saved player list.</p>
         {localPlayers.recoveryRequired ? (
           <p className="mt-3 rounded-lg bg-amber-950/60 p-3 text-sm leading-5 text-amber-200 ring-1 ring-amber-800">Saved local-player data needs recovery. It has been preserved unchanged, and Guest is active so existing game data is not overwritten.</p>
         ) : (
@@ -279,39 +287,29 @@ export default function SettingsPage() {
           </div>
         )}
         {!localPlayers.recoveryRequired && (
-          <div className="mt-3 flex gap-2">
-            <input
-              value={newLocalPlayerName}
-              onChange={(event) => setNewLocalPlayerName(event.target.value)}
-              placeholder="New local player name"
-              aria-label="New local player name"
-              className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
-            />
-            <button
-              type="button"
-              onClick={() => { void (async () => {
-                try {
-                  await localPlayers.createProfile(newLocalPlayerName);
-                  setNewLocalPlayerName("");
-                  setLocalProfileMessage("Local player created.");
-                } catch (error) {
-                  setLocalProfileMessage(error instanceof Error ? error.message : "Unable to create local player.");
-                }
-              })(); }}
-              className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
-            >
-              Add
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => { void (async () => {
+              try {
+                await localPlayers.createProfile();
+                setLocalProfileMessage("A generated local player was created.");
+              } catch (error) {
+                setLocalProfileMessage(error instanceof Error ? error.message : "Unable to create local player.");
+              }
+            })(); }}
+            className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            Add generated player
+          </button>
         )}
         {localProfileMessage && <p className="mt-2 text-sm text-zinc-400" role="status">{localProfileMessage}</p>}
         {localPlayers.persistenceError && <p className="mt-2 text-sm text-amber-300" role="alert">{localPlayers.persistenceError}</p>}
       </CollapsiblePanel>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-label="Server connection"><ApiStatus variant="message" /></section>
       <CollapsiblePanel title="Posting profile">
-        <p className="text-sm text-zinc-500">Create the private username shown when you post boards. Choose each word with the wheels; the short random ID keeps your name unique.</p>
+        <p className="text-sm text-zinc-500">Tinesty generates the private username shown when you post boards. The short random ID keeps it unique; player names cannot be typed.</p>
         {currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}
-        {choices && <><div className="mt-4 grid grid-cols-3 gap-2"><NameWheel label="Color" values={choices.colors} value={profile.color} onChange={(color) => setProfile((current) => ({ ...current, color }))} /><NameWheel label="Animal" values={choices.animals} value={profile.animal} onChange={(animal) => setProfile((current) => ({ ...current, animal }))} /><NameWheel label="Plant" values={choices.plants} value={profile.plant} onChange={(plant) => setProfile((current) => ({ ...current, plant }))} /></div><p className="mt-3 break-all text-center text-xs text-violet-300">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use this username"}</button></>}
+        {choices && <><p className="mt-4 break-all rounded-xl bg-zinc-950 px-3 py-4 text-center text-sm font-bold text-violet-300 ring-1 ring-zinc-700">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setProfile(generatedPostingProfile(choices))} className="rounded-lg bg-zinc-800 px-4 py-3 text-sm font-semibold text-zinc-200 ring-1 ring-zinc-700">Generate another</button><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use generated name"}</button></div></>}
         {profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}
       </CollapsiblePanel>
       <CollapsiblePanel title="Sound and music">

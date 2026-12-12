@@ -1,4 +1,5 @@
 import { getAiOpponentForSeat } from "./aiRoster.ts";
+import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
 
 export const FRUSTRATION_RULES = {
   version: "frustration-local-1",
@@ -405,13 +406,19 @@ export function createFrustrationGame(
   if (options.teamMode && options.playerCount !== 4) {
     throw new Error("Frustration team mode requires exactly four players");
   }
+  const humanPlayerNames = Array.from({ length: humanCount }, (_, index) =>
+    options.humanPlayerNames?.[index]?.trim() || PLAYER_ANIMAL_NAMES[index]!,
+  );
+  if (new Set(humanPlayerNames).size !== humanPlayerNames.length
+    || humanPlayerNames.some((name) => !(PLAYER_ANIMAL_NAMES as readonly string[]).includes(name))) {
+    throw new Error("Human players must use different generated avatar names");
+  }
   const deck = shuffled(createFrustrationTiles(), random);
   const players: FrustrationPlayer[] = Array.from({ length: options.playerCount }, (_, index) => {
     const kind = index < humanCount ? "human" as const : "computer" as const;
     return {
       id: kind === "human" ? `local-${index + 1}` : `computer-${index + 1}`,
-      name: options.humanPlayerNames?.[index]?.trim()
-        || (kind === "human" ? `Player ${index + 1}` : getAiOpponentForSeat(index - humanCount).name),
+      name: kind === "human" ? humanPlayerNames[index]! : getAiOpponentForSeat(index - humanCount).name,
       kind,
       teamId: options.teamMode ? (index % 2 === 0 ? "team-1" : "team-2") : null,
       stage: 1,
