@@ -28,6 +28,7 @@ The game screens now show a shared difficulty/personality badge for computer pla
 - The 240-game deterministic local verification reports zero Run Down, Busted, or Investment failures; Frustration completes or reaches its declared bounded limit without an engine failure.
 - `npm run evaluate:ai --workspace @tinesty/web -- 25 500` rotates all three levels through all three seats for 75 games per engine. Run Down recorded 18/23/34 wins and average places 2.13/2.00/1.83 for Beginner/Intermediate/Expert. Frustration recorded 0/21/32 wins, 3.08/8.77/8.91 completed stages, and 599/302.8/257.6 average penalty points; 53 games finished and 22 reached the declared 500-action evaluation boundary. These are repeatable directional calibration results, not statistical proof or a promise that the stronger level wins every game.
 - The expanded simulation found an invalid all-wild run candidate in Frustration's internal search. Candidate generation now excludes a run without its required natural anchor, with direct regression coverage.
+- Capacitor sync and native builds pass. The data-preserving Android install launches on the connected Pixel. The signed data-preserving iPad install succeeds; automated launch was denied only because the iPad was locked.
 
 ## Remaining AI work
 
