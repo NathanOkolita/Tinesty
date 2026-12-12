@@ -23,9 +23,14 @@ and active status to avoid racing the asynchronous persistence effect.
 A second scenario for every game explicitly selects one human seat and verifies
 that play starts without an identity-confirmation dialog. This protects the
 shared rule that pass-around privacy is required only when two or more people
-share the device. The current suite contains 16 passing browser scenarios: four
-session lifecycles and four single-human starts in each of the two portrait
-viewports.
+share the device.
+
+Run Down also has a deterministic regression for the computer-turn **Play
+now** control. It forces the computer to start, clicks before the presentation
+timer, and requires the visible turn history to advance. This reproduces the
+previously reported unresponsive-button path without relying on a long random
+game. The current suite contains 18 passing browser scenarios across the two
+portrait viewports.
 
 ## Reproducible tooling
 

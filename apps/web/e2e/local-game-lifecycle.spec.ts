@@ -171,3 +171,27 @@ for (const game of singleHumanGames) {
     }
   });
 }
+
+test("Run Down Play now advances the visible computer action", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("tinesty:ai-animation-speed:v1", "1");
+    Math.random = () => 0.99;
+  });
+  await page.goto("/games/run-down.html");
+  await chooseOneHuman(page);
+  await page.getByRole("button", { name: "Start local game", exact: true }).click();
+
+  const setup = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Choose three face-up tiles" }),
+  });
+  const setupTiles = setup.getByRole("button").filter({ hasNotText: "Confirm these three" });
+  await setupTiles.nth(0).click();
+  await setupTiles.nth(1).click();
+  await setupTiles.nth(2).click();
+  await setup.getByRole("button", { name: "Confirm these three" }).click();
+
+  const playNow = page.getByRole("button", { name: "Play now", exact: true });
+  await expect(playNow).toBeVisible();
+  await playNow.click();
+  await expect(page.getByText("Turn history (1)", { exact: true })).toBeVisible();
+});
