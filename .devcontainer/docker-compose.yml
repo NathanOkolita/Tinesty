@@ -12,6 +12,7 @@ services:
       /web-node-modules
       /next-build
       /npm-cache
+      /playwright-cache
       /go-build
       /go-path
       /codex-data
@@ -20,6 +21,7 @@ services:
       - web_node_modules:/web-node-modules
       - next_build:/next-build
       - npm_cache:/npm-cache
+      - playwright_cache:/playwright-cache
       - go_build_cache:/go-build
       - go_path:/go-path
       - codex_data:/codex-data
@@ -51,6 +53,7 @@ services:
       - web_node_modules:/workspaces/word-shuffle/apps/web/node_modules
       - next_build:/workspaces/word-shuffle/apps/web/.next
       - npm_cache:/home/node/.npm
+      - playwright_cache:/home/node/.cache/ms-playwright
       - codex_data:/home/node/.codex
     depends_on:
       volume-init:
@@ -127,5 +130,6 @@ volumes:
   next_build:
   node_modules:
   npm_cache:
+  playwright_cache:
   postgres_data:
   web_node_modules:
