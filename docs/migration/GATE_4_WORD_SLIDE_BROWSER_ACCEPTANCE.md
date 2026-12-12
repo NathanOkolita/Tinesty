@@ -5,8 +5,9 @@ Date: 2026-12-12
 ## Outcome
 
 Standard, Lightning, and Waterfall now join the shared-session real-browser
-acceptance layer. Each mode is exercised against the production static export
-in portrait phone and portrait tablet emulation.
+acceptance layer. Standard is exercised independently in Timed and Casual
+pace. Each scenario runs against the production static export in portrait phone
+and portrait tablet emulation.
 
 Every scenario:
 
@@ -34,7 +35,8 @@ bypassing it for test convenience.
 
 ## Verification
 
-- six focused scenarios pass: three modes in two portrait viewports;
+- eight focused scenarios pass: Timed Standard, Casual Standard, Lightning,
+  and Waterfall in two portrait viewports;
 - the tests use the same pinned Playwright tooling and production export as the
   four newer local games; and
 - no gameplay rule, save version, dictionary, scoring, dependency, API, native

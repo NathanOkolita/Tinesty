@@ -42,12 +42,22 @@ async function expectWordSlideMatch(page: Page, gameName: string, progress: RegE
 
 const modes = [
   {
-    name: "Standard",
+    name: "Standard timed",
     route: "/game.html",
     saveIdPrefix: "word-slide-standard:",
     matchName: "Word Slide",
     progress: /Medium · Timed/i,
     resumedUrl: /\/game\/?$/,
+    pace: "timed",
+  },
+  {
+    name: "Standard casual",
+    route: "/game.html",
+    saveIdPrefix: "word-slide-standard:",
+    matchName: "Word Slide",
+    progress: /Medium · Casual/i,
+    resumedUrl: /\/game\/?$/,
+    pace: "casual",
   },
   {
     name: "Lightning",
@@ -56,6 +66,7 @@ const modes = [
     matchName: "Word Slide — Lightning",
     progress: /Stage 1 of 10/i,
     resumedUrl: /\/game\/lightning\/?$/,
+    pace: "timed",
   },
   {
     name: "Waterfall",
@@ -64,12 +75,16 @@ const modes = [
     matchName: "Word Slide — Waterfall",
     progress: /0 unique words/i,
     resumedUrl: /\/game\/waterfall\/?$/,
+    pace: "timed",
   },
 ] as const;
 
 for (const mode of modes) {
   test(`${mode.name} stops, appears in Matches, and resumes`, async ({ page }) => {
     await page.goto(mode.route);
+    if (mode.pace === "casual") {
+      await page.getByRole("button", { name: "Casual", exact: true }).click();
+    }
     const start = page.getByRole("button", { name: "Start game", exact: true });
     await expect(start).toBeEnabled();
     await start.click();
