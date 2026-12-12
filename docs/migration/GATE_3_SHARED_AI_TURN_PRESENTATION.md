@@ -15,6 +15,7 @@ The games keep their distinct surrounding layouts: Run Down embeds the card besi
 - The complete 226-test TypeScript suite passes, including direct timer/tap claim and empty-key guard coverage.
 - Repository lint passes.
 - The 19-route production web build passes.
+- Capacitor sync and both native builds pass. The final data-preserving Android install launches on the Pixel. The final signed data-preserving iPad install succeeds; automated launch could not establish the device tunnel, so visual iPad acceptance remains.
 - No dependency, rule version, persistence contract, API, provider, infrastructure, deployment, resource, or cost changed.
 
 ## Remaining presentation work
