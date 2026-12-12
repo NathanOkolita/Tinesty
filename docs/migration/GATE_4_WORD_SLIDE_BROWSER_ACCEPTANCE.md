@@ -37,6 +37,8 @@ bypassing it for test convenience.
 
 - eight focused scenarios pass: Timed Standard, Casual Standard, Lightning,
   and Waterfall in two portrait viewports;
+- the complete combined suite passes 32 scenarios with the four newer local
+  games included;
 - the tests use the same pinned Playwright tooling and production export as the
   four newer local games; and
 - no gameplay rule, save version, dictionary, scoring, dependency, API, native
