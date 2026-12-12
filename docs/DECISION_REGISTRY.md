@@ -38,6 +38,13 @@ some ranges summarize revisions, superseded entries, or overlapping records.
 
 ## Controlling cross-source resolutions
 
+- By the owner's 2026-12-11 clarification, local-player and local game-seat
+  names use a generated positive adjective plus animal. The animal is the
+  curated selectable avatar; changing a name regenerates the adjective and
+  never opens free-text input. Avatars must be distinct within a local match.
+  Saved-player removal requires explicit irreversible confirmation, deletes
+  that player's local saves and statistics, and retains at least one player.
+
 - Initial release contains Word Slide, Investment Dynasty, Busted, Transport
   Tinesty, Run Down, and Frustration. Run Down replaces Ten-Two; Frustration
   replaces Dominoes; Dominoes is deferred.

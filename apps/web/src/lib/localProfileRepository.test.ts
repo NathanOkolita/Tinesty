@@ -4,7 +4,7 @@ import { localProfilesFromDatabaseRows } from "./localProfileRepository.ts";
 
 const profile = {
   id: "player-1",
-  display_name: "Player One",
+  display_name: "Brave Bear",
   created_at: "2026-12-10T01:00:00.000Z",
   updated_at: "2026-12-10T01:00:00.000Z",
 };
@@ -19,7 +19,7 @@ test("SQLite profile rows become a validated local profile state", () => {
     activeProfileId: "player-1",
     profiles: [{
       id: "player-1",
-      displayName: "Player One",
+      displayName: "Brave Bear",
       createdAt: "2026-12-10T01:00:00.000Z",
       updatedAt: "2026-12-10T01:00:00.000Z",
     }],

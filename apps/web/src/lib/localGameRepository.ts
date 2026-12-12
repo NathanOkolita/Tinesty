@@ -97,6 +97,16 @@ export function summarizeBrowserGameSaves(storage: StorageLike, profileId: strin
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
+export function deleteBrowserGameSavesForProfile(storage: StorageLike, profileId: string): void {
+  const next = parseBrowserGameSaves(storage.getItem(BROWSER_GAME_SAVE_MOCK_KEY))
+    .filter((save) => save.profileId !== profileId);
+  storage.setItem(BROWSER_GAME_SAVE_MOCK_KEY, JSON.stringify(next));
+}
+
+export function deleteLocalPlayerBrowserGames(profileId: string): void {
+  if (!Capacitor.isNativePlatform()) deleteBrowserGameSavesForProfile(browserStorage(), profileId);
+}
+
 function saveFromRow<T>(row: LocalGameRow, validateState: (value: unknown) => T): LocalGameSave<T> {
   let state: unknown;
   if (typeof row.state_json !== "string") throw new Error("Native game state is invalid");

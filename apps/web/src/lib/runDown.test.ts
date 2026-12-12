@@ -32,7 +32,7 @@ function tile(id: string, rank: RunDownRank): RunDownTile {
 
 function readyGame(): RunDownGameState {
   let state = createRunDownGame(
-    { playerCount: 2, humanPlayerCount: 2, humanPlayerNames: ["Fox", "Owl"] },
+    { playerCount: 2, humanPlayerCount: 2, humanPlayerNames: ["Brave Fox", "Calm Owl"] },
     deterministicRandom(),
   );
   for (const player of state.players) {
@@ -53,12 +53,12 @@ test("creates exactly 104 unique physical tiles", () => {
 
 test("human seats always use distinct generated avatar names", () => {
   const game = createRunDownGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
-  assert.deepEqual(game.players.map(({ name }) => name), ["Badger", "Bear"]);
+  assert.deepEqual(game.players.map(({ name }) => name), ["Brave Badger", "Brave Bear"]);
   assert.throws(() => createRunDownGame({
     playerCount: 2,
     humanPlayerCount: 2,
-    humanPlayerNames: ["Player 1", "Bear"],
-  }), /generated avatar names/);
+    humanPlayerNames: ["Player 1", "Brave Bear"],
+  }), /generated adjective \+ animal names/);
 });
 
 test("validates a serialized game at the persistence boundary", () => {

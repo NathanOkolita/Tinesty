@@ -19,7 +19,7 @@ test("creates two-to-eight-player games with the selected exact target", () => {
     length: "extended",
     playerCount: 8,
     humanPlayerCount: 3,
-    humanPlayerNames: ["Bear", "Fox", "Owl"],
+    humanPlayerNames: ["Brave Bear", "Calm Fox", "Clever Owl"],
   }, () => 0);
   assert.equal(game.players.length, 8);
   assert.equal(game.players.filter((player) => player.kind === "human").length, 3);

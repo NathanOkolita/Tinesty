@@ -8,7 +8,7 @@ import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
-import { PLAYER_ANIMAL_NAMES } from "@/lib/playerAnimals";
+import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import {
   confirmRunDownFaceUp,
@@ -118,7 +118,7 @@ export function RunDownGame() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanCount, setHumanCount] = useState(1);
   const [aiDifficulty, setAiDifficulty] = useState<RunDownDifficulty>("intermediate");
-  const [names, setNames] = useState<string[]>([...PLAYER_ANIMAL_NAMES.slice(0, 4)]);
+  const [names, setNames] = useState<string[]>(() => generatePlayerNames(4, () => 0));
   const [game, setGame] = useState<RunDownGameState | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);

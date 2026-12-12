@@ -100,3 +100,28 @@ export async function writeNativeLocalProfiles(state: LocalProfilesState) {
   });
   return true;
 }
+
+export async function deleteNativeLocalProfile(profileId: string, next: LocalProfilesState) {
+  if (!Capacitor.isNativePlatform()) return false;
+  await withTinestyDatabase(async (connection) => {
+    await connection.executeTransaction([
+      { statement: "DELETE FROM game_saves WHERE profile_id = ?", values: [profileId] },
+      { statement: "DELETE FROM statistics WHERE profile_id = ?", values: [profileId] },
+      { statement: "DELETE FROM local_profiles WHERE id = ?", values: [profileId] },
+      {
+        statement: `INSERT INTO preferences (owner_id, preference_key, value_json, updated_at)
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT(owner_id, preference_key) DO UPDATE SET
+            value_json = excluded.value_json,
+            updated_at = excluded.updated_at`,
+        values: [
+          DEVICE_PREFERENCE_OWNER,
+          ACTIVE_LOCAL_PROFILE_PREFERENCE,
+          JSON.stringify(next.activeProfileId),
+          new Date().toISOString(),
+        ],
+      },
+    ], true);
+  });
+  return true;
+}

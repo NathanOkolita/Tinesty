@@ -1,5 +1,5 @@
 import { getAiOpponentForSeat } from "./aiRoster.ts";
-import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
+import { generatePlayerNames, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const FRUSTRATION_RULES = {
   version: "frustration-local-1",
@@ -407,11 +407,13 @@ export function createFrustrationGame(
     throw new Error("Frustration team mode requires exactly four players");
   }
   const humanPlayerNames = Array.from({ length: humanCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || PLAYER_ANIMAL_NAMES[index]!,
+    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanCount, () => 0)[index]!,
   );
-  if (new Set(humanPlayerNames).size !== humanPlayerNames.length
-    || humanPlayerNames.some((name) => !(PLAYER_ANIMAL_NAMES as readonly string[]).includes(name))) {
-    throw new Error("Human players must use different generated avatar names");
+  const humanIdentities = humanPlayerNames.map(playerIdentityFromName);
+  if (humanIdentities.some((identity) => identity === null)
+    || new Set(humanPlayerNames).size !== humanPlayerNames.length
+    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
+    throw new Error("Human players must use different generated adjective + animal names and avatars");
   }
   const deck = shuffled(createFrustrationTiles(), random);
   const players: FrustrationPlayer[] = Array.from({ length: options.playerCount }, (_, index) => {

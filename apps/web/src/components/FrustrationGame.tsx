@@ -8,7 +8,7 @@ import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
-import { PLAYER_ANIMAL_NAMES } from "@/lib/playerAnimals";
+import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import {
   commitFrustrationInitialStage,
@@ -88,7 +88,7 @@ export function FrustrationGame() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(1);
   const [teamMode, setTeamMode] = useState(false);
-  const [names, setNames] = useState<string[]>([...PLAYER_ANIMAL_NAMES.slice(0, 4)]);
+  const [names, setNames] = useState<string[]>(() => generatePlayerNames(4, () => 0));
   const [game, setGame] = useState<FrustrationGameState | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
   const [activeGroup, setActiveGroup] = useState(0);

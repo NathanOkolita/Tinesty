@@ -41,7 +41,7 @@ import {
 
 test("strictly validates Investment Tinesty state at the shared persistence boundary", () => {
   const game = startInvestmentDynastyGame(createInvestmentDynastySetup(
-    { mode: "offline", playerCount: 3, humanPlayerCount: 2, humanPlayerNames: ["Bear", "Fox"] },
+    { mode: "offline", playerCount: 3, humanPlayerCount: 2, humanPlayerNames: ["Brave Bear", "Calm Fox"] },
     () => 0.42,
   ));
   const serialized = JSON.parse(JSON.stringify(game));
@@ -58,7 +58,7 @@ test("strictly validates Investment Tinesty state at the shared persistence boun
 
 test("computer decisions advance through the engine without React orchestration", () => {
   const started = startInvestmentDynastyGame(createInvestmentDynastySetup(
-    { mode: "offline", playerCount: 2, humanPlayerCount: 1, humanPlayerNames: ["Bear"] },
+    { mode: "offline", playerCount: 2, humanPlayerCount: 1, humanPlayerNames: ["Brave Bear"] },
     () => 0.37,
   ));
   const computer = started.players.find((player) => player.kind === "computer")!;
@@ -131,7 +131,7 @@ test("never deals overlapping hands to pass-around human players", () => {
       mode: "offline",
       playerCount: 4,
       humanPlayerCount: 4,
-      humanPlayerNames: ["Bear", "Fox", "Otter", "Owl"],
+      humanPlayerNames: ["Brave Bear", "Calm Fox", "Clever Otter", "Daring Owl"],
     }, random);
     const allTiles = setup.players.flatMap((player) => player.hand);
     assert.equal(new Set(allTiles).size, allTiles.length, `overlap in generated game ${game}`);
@@ -144,7 +144,7 @@ test("creates a mixed pass-around offline game with multiple humans", () => {
       mode: "offline",
       playerCount: 4,
       humanPlayerCount: 3,
-      humanPlayerNames: ["Fox", "Otter", "Owl"],
+      humanPlayerNames: ["Brave Fox", "Calm Otter", "Clever Owl"],
     },
     () => 0,
   );
@@ -155,9 +155,9 @@ test("creates a mixed pass-around offline game with multiple humans", () => {
     "computer",
   ]);
   assert.deepEqual(setup.players.map((player) => player.name), [
-    "Fox",
-    "Otter",
-    "Owl",
+    "Brave Fox",
+    "Calm Otter",
+    "Clever Owl",
     "Herbert Pocket",
   ]);
 });
@@ -168,9 +168,9 @@ test("rejects duplicate animal names in a pass-around game", () => {
       mode: "offline",
       playerCount: 2,
       humanPlayerCount: 2,
-      humanPlayerNames: ["Fox", "Fox"],
+      humanPlayerNames: ["Brave Fox", "Calm Fox"],
     }),
-    /different animal name/,
+    /different generated adjective \+ animal name/,
   );
 });
 

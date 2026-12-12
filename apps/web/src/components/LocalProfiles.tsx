@@ -14,15 +14,21 @@ import {
   createLocalProfilesState,
   LOCAL_GUEST,
   readLocalProfiles,
+  removeLocalProfile,
+  renameLocalProfile,
   selectLocalProfile,
+  setLocalProfileAvatar,
   type LocalGuest,
   type LocalProfile,
   type LocalProfilesState,
 } from "@/lib/localProfiles";
+import type { PlayerAnimalName } from "@/lib/playerAnimals";
+import { deleteLocalPlayerBrowserGames } from "@/lib/localGameRepository";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { importCompatibilityStorage } from "@/lib/nativeDatabase";
 import {
   readNativeLocalProfiles,
+  deleteNativeLocalProfile,
   writeNativeLocalProfiles,
 } from "@/lib/localProfileRepository";
 
@@ -35,6 +41,9 @@ type LocalProfilesContextValue = {
   recoveryRequired: boolean;
   persistenceError: string | null;
   createProfile: () => Promise<void>;
+  changeProfileName: (profileId: string) => Promise<void>;
+  setProfileAvatar: (profileId: string, avatarId: PlayerAnimalName) => Promise<void>;
+  removeProfile: (profileId: string) => Promise<void>;
   selectProfile: (profileId: string) => Promise<void>;
   useGuest: () => void;
 };
@@ -130,6 +139,27 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
     await persist(selectLocalProfile(state, profileId));
   }, [persist, state]);
 
+  const changeProfileName = useCallback(async (profileId: string) => {
+    if (!state) return;
+    await persist(renameLocalProfile(state, profileId, new Date().toISOString()));
+  }, [persist, state]);
+
+  const setProfileAvatar = useCallback(async (profileId: string, avatarId: PlayerAnimalName) => {
+    if (!state) return;
+    await persist(setLocalProfileAvatar(state, profileId, avatarId, new Date().toISOString()));
+  }, [persist, state]);
+
+  const removeProfile = useCallback(async (profileId: string) => {
+    if (!state) return;
+    if (persistenceError) throw new Error(persistenceError);
+    const next = removeLocalProfile(state, profileId);
+    await deleteNativeLocalProfile(profileId, next);
+    deleteLocalPlayerBrowserGames(profileId);
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.localProfiles, JSON.stringify(next));
+    setState(next);
+    setGuestActive(false);
+  }, [persistenceError, state]);
+
   const activePlayer = useMemo<ActiveLocalPlayer>(() => {
     if (guestActive || !state) return LOCAL_GUEST;
     return state.profiles.find(({ id }) => id === state.activeProfileId) ?? LOCAL_GUEST;
@@ -144,6 +174,9 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
         recoveryRequired,
         persistenceError,
         createProfile,
+        changeProfileName,
+        setProfileAvatar,
+        removeProfile,
         selectProfile,
         useGuest: () => setGuestActive(true),
       }}

@@ -1,5 +1,5 @@
 import { getAiOpponentForSeat } from "./aiRoster.ts";
-import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
+import { generatePlayerNames, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const RUN_DOWN_RULES = {
   version: "run-down-local-2",
@@ -200,11 +200,13 @@ export function createRunDownGame(
     throw new Error("Human player count must fit within the selected seats");
   }
   const humanPlayerNames = Array.from({ length: humanCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || PLAYER_ANIMAL_NAMES[index]!,
+    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanCount, () => 0)[index]!,
   );
-  if (new Set(humanPlayerNames).size !== humanPlayerNames.length
-    || humanPlayerNames.some((name) => !(PLAYER_ANIMAL_NAMES as readonly string[]).includes(name))) {
-    throw new Error("Human players must use different generated avatar names");
+  const humanIdentities = humanPlayerNames.map(playerIdentityFromName);
+  if (humanIdentities.some((identity) => identity === null)
+    || new Set(humanPlayerNames).size !== humanPlayerNames.length
+    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
+    throw new Error("Human players must use different generated adjective + animal names and avatars");
   }
 
   const deck = shuffled(createRunDownTiles(), random);

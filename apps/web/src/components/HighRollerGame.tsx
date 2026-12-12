@@ -9,7 +9,6 @@ import {
   createHighRollerGame,
   currentHighRollerPlayer,
   finishHighRollerBust,
-  HIGH_ROLLER_ANIMAL_NAMES,
   HIGH_ROLLER_RULES,
   keepHighRollerTiles,
   revealAllHighRollerTiles,
@@ -28,6 +27,7 @@ import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
+import { generatePlayerNames } from "@/lib/playerAnimals";
 
 function bustedSaveStatus(game: HighRollerGameState) {
   return game.status === "finished" ? "completed" as const : "active" as const;
@@ -81,7 +81,7 @@ export function HighRollerGame() {
   const [length, setLength] = useState<HighRollerLength>("normal");
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(1);
-  const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>([...HIGH_ROLLER_ANIMAL_NAMES]);
+  const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>(() => generatePlayerNames(8, () => 0));
   const [game, setGame] = useState<HighRollerGameState | null>(null);
   const [readyTurnNumber, setReadyTurnNumber] = useState(1);
   const [error, setError] = useState<string | null>(null);

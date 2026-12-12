@@ -19,6 +19,12 @@ import { readNativeLocalProfiles } from "@/lib/localProfileRepository";
 import { readNativePreferenceSnapshot } from "@/lib/preferenceRepository";
 import { createGeneratedLocalProfile } from "@/lib/localProfiles";
 import {
+  PLAYER_ANIMAL_AVATARS,
+  PLAYER_ANIMAL_NAMES,
+  playerIdentityFromName,
+  type PlayerAnimalName,
+} from "@/lib/playerAnimals";
+import {
   LOCAL_RETENTION_OPTIONS,
   resetCompletedGames,
   resetLifetimeStatistics,
@@ -262,25 +268,64 @@ export default function SettingsPage() {
         {localPlayers.recoveryRequired ? (
           <p className="mt-3 rounded-lg bg-amber-950/60 p-3 text-sm leading-5 text-amber-200 ring-1 ring-amber-800">Saved local-player data needs recovery. It has been preserved unchanged, and Guest is active so existing game data is not overwritten.</p>
         ) : (
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {localPlayers.profiles.map((localProfile) => (
-              <button
-                key={localProfile.id}
-                type="button"
-                onClick={() => { void localPlayers.selectProfile(localProfile.id).catch((error: unknown) => {
-                  setLocalProfileMessage(error instanceof Error ? error.message : "Unable to select local player.");
-                }); }}
-                aria-pressed={localPlayers.activePlayer.id === localProfile.id}
-                className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${localPlayers.activePlayer.id === localProfile.id ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
-              >
-                {localProfile.displayName}
-              </button>
-            ))}
+          <div className="mt-3 space-y-3">
+            {localPlayers.profiles.map((localProfile) => {
+              const identity = playerIdentityFromName(localProfile.displayName);
+              const usedAvatars = new Set(localPlayers.profiles
+                .filter(({ id }) => id !== localProfile.id)
+                .map(({ displayName }) => playerIdentityFromName(displayName)?.avatarId));
+              const runProfileAction = async (action: () => Promise<void>, success: string) => {
+                setLocalProfileMessage("");
+                try {
+                  await action();
+                  setLocalProfileMessage(success);
+                } catch (error) {
+                  setLocalProfileMessage(error instanceof Error ? error.message : "Unable to update local player.");
+                }
+              };
+              return (
+                <section key={localProfile.id} className={`rounded-xl p-3 ring-1 ${localPlayers.activePlayer.id === localProfile.id ? "bg-violet-950/50 ring-violet-500" : "bg-zinc-900 ring-zinc-700"}`}>
+                  <button
+                    type="button"
+                    onClick={() => void runProfileAction(() => localPlayers.selectProfile(localProfile.id), `${localProfile.displayName} is active.`)}
+                    aria-pressed={localPlayers.activePlayer.id === localProfile.id}
+                    className="flex w-full items-center gap-3 text-left"
+                  >
+                    <span className="grid size-11 place-items-center rounded-full bg-violet-700 text-2xl" aria-hidden="true">{identity ? PLAYER_ANIMAL_AVATARS[identity.avatarId] : "🎲"}</span>
+                    <span><strong className="block text-white">{localProfile.displayName}</strong><span className="text-xs text-zinc-400">{localPlayers.activePlayer.id === localProfile.id ? "Active player" : "Tap to use this player"}</span></span>
+                  </button>
+                  <label className="mt-3 block text-xs font-semibold text-zinc-400">Avatar
+                    <select
+                      value={identity?.avatarId ?? PLAYER_ANIMAL_NAMES[0]}
+                      onChange={(event) => void runProfileAction(
+                        () => localPlayers.setProfileAvatar(localProfile.id, event.target.value as PlayerAnimalName),
+                        "Player avatar updated.",
+                      )}
+                      className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                    >
+                      {PLAYER_ANIMAL_NAMES.map((animal) => <option key={animal} value={animal} disabled={usedAvatars.has(animal)}>{PLAYER_ANIMAL_AVATARS[animal]} {animal}</option>)}
+                    </select>
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => void runProfileAction(() => localPlayers.changeProfileName(localProfile.id), "A new generated name was assigned.")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200">Change name</button>
+                    <button
+                      type="button"
+                      disabled={localPlayers.profiles.length <= 1}
+                      onClick={() => {
+                        if (!window.confirm(`Remove ${localProfile.displayName}? Their saved games and local statistics will also be permanently removed. This cannot be undone.`)) return;
+                        void runProfileAction(() => localPlayers.removeProfile(localProfile.id), "Local player removed.");
+                      }}
+                      className="rounded-lg bg-rose-950 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40"
+                    >Remove</button>
+                  </div>
+                </section>
+              );
+            })}
             <button
               type="button"
               onClick={localPlayers.useGuest}
               aria-pressed={localPlayers.activePlayer.id === "guest"}
-              className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${localPlayers.activePlayer.id === "guest" ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
+              className={`w-full rounded-lg px-3 py-2.5 text-sm font-semibold ${localPlayers.activePlayer.id === "guest" ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
             >
               Guest
             </button>

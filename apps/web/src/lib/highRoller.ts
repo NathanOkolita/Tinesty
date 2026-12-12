@@ -1,5 +1,7 @@
-import { INVESTMENT_DYNASTY_ANIMAL_NAMES } from "./investmentDynasty.ts";
 import { getAiOpponentForSeat } from "./aiRoster.ts";
+import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from "./playerAnimals.ts";
+
+export const HIGH_ROLLER_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
 
 export const HIGH_ROLLER_RULES = {
   version: "high-roller-draft-2",
@@ -13,8 +15,6 @@ export const HIGH_ROLLER_RULES = {
     extended: 1_500,
   },
 } as const;
-
-export const HIGH_ROLLER_ANIMAL_NAMES = INVESTMENT_DYNASTY_ANIMAL_NAMES;
 
 export type HighRollerMode = "offline" | "online";
 export type HighRollerLength = keyof typeof HIGH_ROLLER_RULES.targets;
@@ -131,10 +131,13 @@ export function createHighRollerGame(
     throw new Error("Offline games require between one human and the total number of players");
   }
   const humanNames = Array.from({ length: humanPlayerCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || HIGH_ROLLER_ANIMAL_NAMES[index]!,
+    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanPlayerCount, () => 0)[index]!,
   );
-  if (new Set(humanNames).size !== humanNames.length) {
-    throw new Error("Each human player must have a different animal name");
+  const humanIdentities = humanNames.map(playerIdentityFromName);
+  if (humanIdentities.some((identity) => identity === null)
+    || new Set(humanNames).size !== humanNames.length
+    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
+    throw new Error("Each human player must have a different generated adjective + animal name and avatar");
   }
 
   const players = Array.from({ length: options.playerCount }, (_, index): HighRollerPlayer => {

@@ -15,7 +15,6 @@ import {
   exchangeUnplayableInvestmentDynastyTile,
   finishInvestmentDynastyPurchases,
   foundInvestmentDynasty,
-  INVESTMENT_DYNASTY_ANIMAL_NAMES,
   INVESTMENT_DYNASTY_COLORS,
   INVESTMENT_DYNASTY_RULES,
   isInvestmentDynastyTilePlayable,
@@ -38,6 +37,7 @@ import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
+import { generatePlayerNames } from "@/lib/playerAnimals";
 
 const GUIDED_PROMPTS_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedPrompts;
 const GUIDED_INTRO_SEEN_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen;
@@ -193,9 +193,7 @@ export function InvestmentDynastySetupScreen() {
   const [mode, setMode] = useState<InvestmentDynastyMode>("offline");
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(2);
-  const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>([
-    ...INVESTMENT_DYNASTY_ANIMAL_NAMES,
-  ]);
+  const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>(() => generatePlayerNames(4, () => 0));
   const [startingCapital, setStartingCapital] = useState<number>(
     INVESTMENT_DYNASTY_RULES.defaultStartingCapital,
   );

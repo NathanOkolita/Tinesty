@@ -1,6 +1,6 @@
 import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
 import { getAiOpponentForSeat } from "./aiRoster.ts";
-import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
+import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const INVESTMENT_DYNASTY_RULES = {
   version: "investment-dynasty-draft-18",
@@ -1760,7 +1760,7 @@ export function simulateInvestmentDynastyGame(options: {
     mode: "offline",
     playerCount: options.playerCount,
     humanPlayerCount: 1,
-    humanPlayerNames: ["Bear"],
+    humanPlayerNames: ["Brave Bear"],
   }, random));
   state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
   const decisionLimit = options.decisionLimit ?? 100_000;
@@ -1888,15 +1888,13 @@ export function createInvestmentDynastySetup(
     throw new Error("Offline games require between one human and the total number of players");
   }
   const humanPlayerNames = Array.from({ length: humanPlayerCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || INVESTMENT_DYNASTY_ANIMAL_NAMES[index]!,
+    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanPlayerCount, () => 0)[index]!,
   );
-  if (new Set(humanPlayerNames).size !== humanPlayerNames.length) {
-    throw new Error("Each human player must have a different animal name");
-  }
-  if (options.mode === "offline" && humanPlayerNames.some((name) =>
-    !(INVESTMENT_DYNASTY_ANIMAL_NAMES as readonly string[]).includes(name),
-  )) {
-    throw new Error("Offline human players must use an available animal name");
+  const humanIdentities = humanPlayerNames.map(playerIdentityFromName);
+  if (humanIdentities.some((identity) => identity === null)
+    || new Set(humanPlayerNames).size !== humanPlayerNames.length
+    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
+    throw new Error("Each human player must have a different generated adjective + animal name and avatar");
   }
 
   const startingCapital = options.startingCapital ?? INVESTMENT_DYNASTY_RULES.defaultStartingCapital;

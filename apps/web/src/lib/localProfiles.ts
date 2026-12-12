@@ -1,4 +1,10 @@
-import { generateLocalPlayerName } from "./playerAnimals.ts";
+import {
+  changeGeneratedPlayerName,
+  changePlayerAvatar,
+  generateLocalPlayerName,
+  playerIdentityFromName,
+  type PlayerAnimalName,
+} from "./playerAnimals.ts";
 
 export const LOCAL_PROFILES_VERSION = 1 as const;
 
@@ -46,7 +52,9 @@ export function createLocalProfile(
   now: string,
 ): LocalProfile {
   const normalizedName = normalizeLocalProfileName(displayName);
-  if (!normalizedName) throw new Error("A local player name is required.");
+  if (!playerIdentityFromName(normalizedName)) {
+    throw new Error("Local player names must use a generated adjective and animal.");
+  }
   if (!id) throw new Error("A local player identifier is required.");
   if (!isIsoDate(now)) throw new Error("A valid profile timestamp is required.");
   return {
@@ -54,6 +62,64 @@ export function createLocalProfile(
     displayName: normalizedName,
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+export function renameLocalProfile(
+  state: LocalProfilesState,
+  profileId: string,
+  now: string,
+  random: () => number = Math.random,
+): LocalProfilesState {
+  if (!isIsoDate(now)) throw new Error("A valid profile timestamp is required.");
+  const current = state.profiles.find(({ id }) => id === profileId);
+  if (!current) throw new Error("That local player does not exist.");
+  const displayName = changeGeneratedPlayerName(
+    current.displayName,
+    state.profiles.map(({ displayName: name }) => name),
+    random,
+  );
+  return {
+    ...state,
+    profiles: state.profiles.map((profile) => profile.id === profileId
+      ? { ...profile, displayName, updatedAt: now }
+      : profile),
+  };
+}
+
+export function setLocalProfileAvatar(
+  state: LocalProfilesState,
+  profileId: string,
+  avatarId: PlayerAnimalName,
+  now: string,
+): LocalProfilesState {
+  if (!isIsoDate(now)) throw new Error("A valid profile timestamp is required.");
+  const current = state.profiles.find(({ id }) => id === profileId);
+  if (!current) throw new Error("That local player does not exist.");
+  if (state.profiles.some((profile) => profile.id !== profileId
+    && playerIdentityFromName(profile.displayName)?.avatarId === avatarId)) {
+    throw new Error("That avatar is already used by another local player.");
+  }
+  const displayName = changePlayerAvatar(current.displayName, avatarId);
+  return {
+    ...state,
+    profiles: state.profiles.map((profile) => profile.id === profileId
+      ? { ...profile, displayName, updatedAt: now }
+      : profile),
+  };
+}
+
+export function removeLocalProfile(
+  state: LocalProfilesState,
+  profileId: string,
+): LocalProfilesState {
+  if (state.profiles.length <= 1) throw new Error("Tinesty must keep at least one saved local player.");
+  if (!state.profiles.some(({ id }) => id === profileId)) throw new Error("That local player does not exist.");
+  const profiles = state.profiles.filter(({ id }) => id !== profileId);
+  return {
+    ...state,
+    activeProfileId: state.activeProfileId === profileId ? profiles[0]!.id : state.activeProfileId,
+    profiles,
   };
 }
 
@@ -129,9 +195,17 @@ export function readLocalProfiles(raw: string | null): LocalProfilesReadResult {
         return { status: "recovery-required", raw };
       }
       ids.add(profile.id);
+      const existingNames = profiles.map(({ displayName }) => displayName);
+      const normalizedName = normalizeLocalProfileName(profile.displayName);
+      const displayName = playerIdentityFromName(normalizedName)
+        && !existingNames.includes(normalizedName)
+        && !profiles.some((saved) => playerIdentityFromName(saved.displayName)?.avatarId
+          === playerIdentityFromName(normalizedName)?.avatarId)
+        ? normalizedName
+        : generateLocalPlayerName(existingNames, seededRandom(`${profile.id}:${normalizedName}`));
       profiles.push({
         id: profile.id,
-        displayName: normalizeLocalProfileName(profile.displayName),
+        displayName,
         createdAt: profile.createdAt,
         updatedAt: profile.updatedAt,
       });
@@ -150,4 +224,16 @@ export function readLocalProfiles(raw: string | null): LocalProfilesReadResult {
   } catch {
     return { status: "recovery-required", raw };
   }
+}
+
+function seededRandom(seed: string): () => number {
+  let value = 2166136261;
+  for (const character of seed) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
+  return () => {
+    value += 0x6d2b79f5;
+    let next = value;
+    next = Math.imul(next ^ (next >>> 15), next | 1);
+    next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
+    return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+  };
 }

@@ -21,8 +21,12 @@ Result: **Verified bounded Gate 1 slice**
 - Added `tinesty:local-profiles:v1` to the compatibility inventory, bringing
   the durable-key count to 18.
 
-Profile deletion, per-profile statistics migration, backup UI, and SQLite
-storage are intentionally not part of this slice.
+Historical note: profile deletion, per-profile statistics migration, backup
+UI, and SQLite storage were intentionally outside this original slice. Later
+approved work now stores profiles in SQLite and permits confirmed profile
+removal together with that profile's current-generation local saves and
+statistics. Names are generated as adjective + animal, and the animal is the
+selectable avatar; typed names remain prohibited.
 
 ## Verification evidence
 
@@ -50,4 +54,3 @@ The pre-existing Node typeless-module warning remains non-failing.
 
 Complete shared accessibility/settings foundations: haptics, contrast, reduced
 motion, and AI animation preference, preserving existing audio/theme behavior.
-

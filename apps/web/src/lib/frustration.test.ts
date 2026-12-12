@@ -53,12 +53,12 @@ test("creates 108 unique physical tiles and conserves them through the initial d
 
 test("human seats always use distinct generated avatar names", () => {
   const game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
-  assert.deepEqual(game.players.map(({ name }) => name), ["Badger", "Bear"]);
+  assert.deepEqual(game.players.map(({ name }) => name), ["Brave Badger", "Brave Bear"]);
   assert.throws(() => createFrustrationGame({
     playerCount: 2,
     humanPlayerCount: 2,
-    humanPlayerNames: ["Player 1", "Bear"],
-  }), /generated avatar names/);
+    humanPlayerNames: ["Player 1", "Brave Bear"],
+  }), /generated adjective \+ animal names/);
 });
 
 test("strictly validates serialized games and rejects duplicate physical tiles", () => {

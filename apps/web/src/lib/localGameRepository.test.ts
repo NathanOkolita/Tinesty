@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  deleteBrowserGameSavesForProfile,
   parseBrowserGameSaves,
   readBrowserGameSave,
   summarizeBrowserGameSaves,
@@ -36,6 +37,13 @@ test("browser development saves round-trip through the shared envelope", () => {
     return value as { turn: number };
   });
   assert.deepEqual(restored, save);
+});
+
+test("removing a browser player deletes only that player's game saves", () => {
+  const other = { ...save, id: "busted:player-2", profileId: "player-2" };
+  const storage = memoryStorage(JSON.stringify([save, other]));
+  deleteBrowserGameSavesForProfile(storage, "player-1");
+  assert.deepEqual(parseBrowserGameSaves(storage.value()), [other]);
 });
 
 test("upsert replaces one save without changing another", () => {
