@@ -1,5 +1,7 @@
 import { simulateFrustrationCampaign } from "./frustration.ts";
 import { simulateRunDownMixedGame } from "./runDown.ts";
+import { simulateHighRollerGame } from "./highRoller.ts";
+import { simulateInvestmentDynastyGame } from "./investmentDynasty.ts";
 import type { AiDifficulty } from "./aiRoster.ts";
 
 export const AI_DIFFICULTIES = ["beginner", "intermediate", "expert"] as const satisfies readonly AiDifficulty[];
@@ -22,6 +24,8 @@ export type AiEvaluation = Readonly<{
   }>;
   runDown: Readonly<Record<AiDifficulty, DifficultyMetrics>>;
   frustration: Readonly<Record<AiDifficulty, DifficultyMetrics>>;
+  busted: Readonly<Record<AiDifficulty, DifficultyMetrics>>;
+  investmentTinesty: Readonly<Record<AiDifficulty, DifficultyMetrics>>;
 }>;
 
 function rotatedDifficulties(offset: number): AiDifficulty[] {
@@ -37,17 +41,35 @@ function blankMetrics(): Record<AiDifficulty, MutableMetrics> {
   };
 }
 
-function finalize(metrics: Record<AiDifficulty, MutableMetrics>, includePlace: boolean): Record<AiDifficulty, DifficultyMetrics> {
+function finalize(metrics: Record<AiDifficulty, MutableMetrics>, options: {
+  includePlace?: boolean;
+  includeCompletedStages?: boolean;
+  includeScore?: boolean;
+}): Record<AiDifficulty, DifficultyMetrics> {
   return Object.fromEntries(AI_DIFFICULTIES.map((difficulty) => {
     const value = metrics[difficulty];
     return [difficulty, {
       samples: value.samples,
       wins: value.wins,
-      averagePlace: includePlace && value.samples ? value.place / value.samples : null,
-      averageCompletedStages: !includePlace && value.samples ? value.completedStages / value.samples : null,
-      averageScore: !includePlace && value.samples ? value.score / value.samples : null,
+      averagePlace: options.includePlace && value.samples ? value.place / value.samples : null,
+      averageCompletedStages: options.includeCompletedStages && value.samples ? value.completedStages / value.samples : null,
+      averageScore: options.includeScore && value.samples ? value.score / value.samples : null,
     }];
   })) as Record<AiDifficulty, DifficultyMetrics>;
+}
+
+function placesByValue(entries: readonly { id: string; value: number }[]): Map<string, number> {
+  const sorted = [...entries].sort((left, right) => right.value - left.value || left.id.localeCompare(right.id));
+  const places = new Map<string, number>();
+  let priorValue: number | null = null;
+  let priorPlace = 0;
+  sorted.forEach((entry, index) => {
+    const place = priorValue === entry.value ? priorPlace : index + 1;
+    places.set(entry.id, place);
+    priorValue = entry.value;
+    priorPlace = place;
+  });
+  return places;
 }
 
 /** Rotates difficulty across seats for every seed to reduce starter/deal bias. */
@@ -62,6 +84,8 @@ export function evaluateAiDifficulties(options: { seeds: number; frustrationActi
   }
   const runDown = blankMetrics();
   const frustration = blankMetrics();
+  const busted = blankMetrics();
+  const investmentTinesty = blankMetrics();
   let frustrationFinishedGames = 0;
   for (let seed = 1; seed <= options.seeds; seed += 1) {
     for (let rotation = 0; rotation < AI_DIFFICULTIES.length; rotation += 1) {
@@ -89,6 +113,39 @@ export function evaluateAiDifficulties(options: { seeds: number; frustrationActi
         metric.score += player.score;
         if (frustrationResult.state.winnerId === player.id) metric.wins += 1;
       }
+
+      const bustedResult = simulateHighRollerGame({
+        seed,
+        length: "normal",
+        playerCount: 3,
+        difficulties,
+      });
+      const bustedPlaces = placesByValue(bustedResult.state.players.map((player) => ({ id: player.id, value: player.score })));
+      for (const player of bustedResult.state.players) {
+        const metric = busted[player.aiDifficulty!];
+        metric.samples += 1;
+        metric.place += bustedPlaces.get(player.id)!;
+        metric.score += player.score;
+        if (bustedResult.state.winnerId === player.id) metric.wins += 1;
+      }
+
+      const investmentResult = simulateInvestmentDynastyGame({
+        seed,
+        playerCount: 3,
+        difficulties,
+      });
+      const investmentPlaces = placesByValue(investmentResult.state.gameResult!.players.map((player) => ({
+        id: player.playerId,
+        value: player.finalBank,
+      })));
+      for (const player of investmentResult.state.players) {
+        const settlement = investmentResult.state.gameResult!.players.find(({ playerId }) => playerId === player.id)!;
+        const metric = investmentTinesty[player.aiDifficulty!];
+        metric.samples += 1;
+        metric.place += investmentPlaces.get(player.id)!;
+        metric.score += settlement.finalBank;
+        if (investmentResult.state.gameResult!.winnerIds.includes(player.id)) metric.wins += 1;
+      }
     }
   }
   const gamesPerEngine = options.seeds * AI_DIFFICULTIES.length;
@@ -100,7 +157,9 @@ export function evaluateAiDifficulties(options: { seeds: number; frustrationActi
       frustrationFinishedGames,
       frustrationBoundedGames: gamesPerEngine - frustrationFinishedGames,
     },
-    runDown: finalize(runDown, true),
-    frustration: finalize(frustration, false),
+    runDown: finalize(runDown, { includePlace: true }),
+    frustration: finalize(frustration, { includeCompletedStages: true, includeScore: true }),
+    busted: finalize(busted, { includePlace: true, includeScore: true }),
+    investmentTinesty: finalize(investmentTinesty, { includePlace: true, includeScore: true }),
   };
 }

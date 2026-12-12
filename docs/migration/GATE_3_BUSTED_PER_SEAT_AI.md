@@ -14,10 +14,9 @@ difficulty and personality.
 
 Difficulty changes only legal risk policy:
 
-- Beginner banks earlier and declines inherited carry-over.
-- Intermediate retains the prior balanced thresholds.
-- Expert generally continues longer before banking and accepts legal
-  carry-over.
+- Beginner takes substantial avoidable rolling risk and accepts tempting inherited carry-over.
+- Intermediate retains conservative banking and accepts only higher-dice carry-over.
+- Expert balances a larger session target while declining reduced-dice carry-over.
 
 All levels use the same scoring, exact-target rule, random rolls, visible state,
 and engine commands. Difficulty never changes odds or exposes future rolls.
@@ -27,15 +26,18 @@ and engine commands. Difficulty never changes odds or exposes future rolls.
 Computer player state now persists stable opponent identity and difficulty.
 Strict validation rejects unknown, duplicated, mismatched, or leaked AI fields.
 The Busted rules version advances from `high-roller-draft-3` to
-`high-roller-draft-4`; older preview saves remain untouched and fail closed
+`high-roller-draft-5`; older preview saves remain untouched and fail closed
 under the approved current-game-data retirement policy.
 
 ## Verification
 
-- 232 TypeScript tests pass, including independent AI seat persistence,
+- 234 TypeScript tests pass, including independent AI seat persistence,
   duplicate rejection, and divergent legal risk behavior.
 - Web lint and the 19-route production build pass.
 - 900 seeded games across all lengths and 2/4/8 players completed with zero
   failures (775 average and 2,472 maximum decisions).
+- A rotated 25-seed calibration completed 75 normal-length games and showed
+  clear Beginner separation with competitive Intermediate and Expert results;
+  see `GATE_3_FOUR_GAME_AI_EVALUATION.md`.
 
 No dependency, online API, infrastructure, or deployment changed.

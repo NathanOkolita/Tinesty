@@ -207,14 +207,14 @@ test("Busted difficulty changes computer risk without changing legal play", () =
     return {
       ...game,
       players: game.players.map((player) => player.id === computerId ? { ...player, score: 60 } : player),
-      turnScore: 40,
+      turnScore: 80,
       tiles: game.tiles.map((tile, index) => index < 3
         ? { ...tile, kept: true, value: 1 as const }
         : tile),
     };
   };
-  assert.equal(advanceHighRollerComputer(makeState("beginner"), () => 0).action, "bank");
-  assert.equal(advanceHighRollerComputer(makeState("expert"), () => 0).action, "reveal");
+  assert.equal(advanceHighRollerComputer(makeState("beginner"), () => 0).action, "reveal");
+  assert.equal(advanceHighRollerComputer(makeState("expert"), () => 0).action, "bank");
 });
 
 test("seeded all-computer games reach an exact winner across lengths and player counts", () => {

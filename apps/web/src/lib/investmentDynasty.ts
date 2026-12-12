@@ -1802,6 +1802,7 @@ function seededInvestmentDynastyRandom(seed: number): () => number {
 export function simulateInvestmentDynastyGame(options: {
   seed: number;
   playerCount: 2 | 3 | 4;
+  difficulties?: readonly AiDifficulty[];
   decisionLimit?: number;
 }): { state: InvestmentDynastyGameState; decisions: number; turns: number } {
   const random = seededInvestmentDynastyRandom(options.seed);
@@ -1811,6 +1812,9 @@ export function simulateInvestmentDynastyGame(options: {
     humanPlayerCount: 1,
     humanPlayerNames: ["Brave Bear"],
   }, random));
+  if (options.difficulties && options.difficulties.length !== state.players.length) {
+    throw new Error("Investment Tinesty simulation difficulty count must match the player count");
+  }
   state = {
     ...state,
     players: state.players.map((player, index) => {
@@ -1820,7 +1824,7 @@ export function simulateInvestmentDynastyGame(options: {
         kind: "computer" as const,
         name: getAiOpponent(ai.opponentId)!.name,
         aiOpponentId: ai.opponentId,
-        aiDifficulty: ai.difficulty,
+        aiDifficulty: options.difficulties?.[index] ?? ai.difficulty,
       };
     }),
   };

@@ -12,7 +12,7 @@ import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from
 export const HIGH_ROLLER_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
 
 export const HIGH_ROLLER_RULES = {
-  version: "high-roller-draft-4",
+  version: "high-roller-draft-5",
   tileCount: 6,
   entryScore: 60,
   minimumPlayers: 2,
@@ -454,9 +454,9 @@ export function advanceHighRollerComputer(
   }
   if (state.carryOffer) {
     const canFinish = computer.score + state.carryOffer.score <= state.targetScore;
-    const acceptCarry = computer.aiDifficulty === "beginner"
-      ? false
-      : computer.score > 0 && canFinish;
+    const remainingDice = state.carryOffer.tiles.filter((tile) => !tile.kept).length;
+    const acceptCarry = computer.score > 0 && canFinish && (computer.aiDifficulty === "beginner"
+      || (computer.aiDifficulty === "intermediate" && remainingDice >= 4));
     return {
       state: chooseHighRollerCarry(state, computer.id, acceptCarry),
       review: null,
@@ -467,8 +467,8 @@ export function advanceHighRollerComputer(
   const blank = state.tiles.find((tile) => !tile.kept && tile.value == null);
   if (blank) {
     const remainingDice = state.tiles.filter((tile) => !tile.kept).length;
-    const bankThreshold = computer.aiDifficulty === "beginner" ? 35 : computer.aiDifficulty === "expert" ? 70 : 50;
-    const lowDiceThreshold = computer.aiDifficulty === "beginner" ? 3 : computer.aiDifficulty === "expert" ? 1 : 2;
+    const bankThreshold = computer.aiDifficulty === "beginner" ? 200 : computer.aiDifficulty === "expert" ? 70 : 50;
+    const lowDiceThreshold = computer.aiDifficulty === "beginner" ? 1 : 2;
     if ((state.turnScore >= bankThreshold || remainingDice <= lowDiceThreshold || remainingToTarget === 0)
       && canBankHighRollerTurn(state, computer.id)) {
       return {
@@ -527,6 +527,7 @@ export function simulateHighRollerGame(options: {
   seed: number;
   length: HighRollerLength;
   playerCount: number;
+  difficulties?: readonly AiDifficulty[];
   decisionLimit?: number;
 }): HighRollerSimulationResult {
   const random = seededHighRollerRandom(options.seed);
@@ -536,6 +537,9 @@ export function simulateHighRollerGame(options: {
     playerCount: options.playerCount,
     humanPlayerCount: 1,
   }, random);
+  if (options.difficulties && options.difficulties.length !== state.players.length) {
+    throw new Error("Busted simulation difficulty count must match the player count");
+  }
   state = {
     ...state,
     players: state.players.map((player, index) => {
@@ -545,7 +549,7 @@ export function simulateHighRollerGame(options: {
         kind: "computer" as const,
         name: getAiOpponent(ai.opponentId)!.name,
         aiOpponentId: ai.opponentId,
-        aiDifficulty: ai.difficulty,
+        aiDifficulty: options.difficulties?.[index] ?? ai.difficulty,
       };
     }),
   };

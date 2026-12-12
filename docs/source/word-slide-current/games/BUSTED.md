@@ -2,7 +2,7 @@
 
 > **Status:** Draft for implementation and playtesting
 >
-> **Rules version:** `high-roller-draft-4`
+> **Rules version:** `high-roller-draft-5`
 >
 > **Last updated:** 2026-12-11
 
@@ -26,10 +26,11 @@ session.
 - **Offline:** one or more local human players with optional computer players.
   Human turns use pass-around handoff screens and unique animal names.
   Each computer seat selects a unique Tinesty opponent and an independent
-  Beginner, Intermediate, or Expert difficulty. Beginner banks more
-  conservatively and declines carry-over; Intermediate uses balanced risk;
-  Expert generally accepts more risk. Difficulty never changes scoring or
-  reveals future rolls.
+  Beginner, Intermediate, or Expert difficulty. Beginner takes substantial
+  avoidable rolling risk and accepts tempting carry-over; Intermediate retains
+  conservative banking and accepts only higher-dice carry-over; Expert balances
+  a larger session target while declining reduced-dice carry-over. Difficulty
+  never changes scoring or reveals future rolls.
 - **Online:** two through eight human players using persistent,
   server-authoritative turns.
 - Online statistics include win percentage and highest score banked in one
