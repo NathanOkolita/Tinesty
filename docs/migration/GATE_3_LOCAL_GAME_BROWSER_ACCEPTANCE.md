@@ -39,6 +39,12 @@ empty Matches state, and switching back restores the original player's match.
 The test never reads the saved game payload. The current suite contains 22
 passing browser scenarios across the two portrait viewports.
 
+A disposable Busted browser save is also replaced with invalid state inside an
+isolated test context. Loading the game must show the explicit recovery message
+and leave the corrupted stored bytes unchanged. This confirms fail-closed,
+read-only recovery behavior through the actual UI. With that scenario in both
+viewports, the suite contains 24 passing browser scenarios.
+
 ## Reproducible tooling
 
 `@playwright/test` is pinned exactly to `1.66.0`. The devcontainer image now

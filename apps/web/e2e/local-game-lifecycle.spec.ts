@@ -243,3 +243,32 @@ test("local saves remain isolated to the profile that created them", async ({ pa
   await page.goto("/matches.html");
   await expect(page.getByRole("link", { name: /Busted/ })).toBeVisible();
 });
+
+test("an invalid saved game is preserved and reports explicit recovery", async ({ page }) => {
+  await page.goto("/games/high-roller.html");
+  await chooseOneHuman(page);
+  await page.getByRole("button", { name: "Create offline game" }).click();
+  await waitForSavedGame(page, "high-roller");
+  await leaveAndAccept(page, "Leave game");
+
+  const corruptedRaw = await page.evaluate((key) => {
+    const saves = JSON.parse(window.localStorage.getItem(key)!) as Array<{
+      gameId: string;
+      state: unknown;
+    }>;
+    const busted = saves.find((save) => save.gameId === "high-roller");
+    if (!busted) throw new Error("Busted save was not found");
+    busted.state = { invalid: true };
+    const raw = JSON.stringify(saves);
+    window.localStorage.setItem(key, raw);
+    return raw;
+  }, BROWSER_GAME_SAVES);
+
+  await page.goto("/games/high-roller.html");
+  await expect(page.getByText(
+    "This saved game needs recovery. It was preserved and will not be overwritten.",
+    { exact: true },
+  )).toBeVisible();
+  await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), BROWSER_GAME_SAVES))
+    .toBe(corruptedRaw);
+});
