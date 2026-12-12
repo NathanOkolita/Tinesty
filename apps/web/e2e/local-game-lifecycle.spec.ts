@@ -216,3 +216,30 @@ test("Back returns from every local game to the library without reopening splash
     await expect(page.locator(".splash-screen")).toHaveCount(0);
   }
 });
+
+test("local saves remain isolated to the profile that created them", async ({ page }) => {
+  await page.goto("/games/high-roller.html");
+  await chooseOneHuman(page);
+  await page.getByRole("button", { name: "Create offline game" }).click();
+  await waitForSavedGame(page, "high-roller");
+  await leaveAndAccept(page, "Leave game");
+
+  await page.goto("/settings.html");
+  const activeProfileButton = page.locator("button").filter({
+    has: page.getByText("Active player", { exact: true }),
+  });
+  const originalProfileName = (await activeProfileButton.locator("strong").textContent())?.trim();
+  expect(originalProfileName).toBeTruthy();
+
+  await page.getByRole("button", { name: "Add generated player" }).click();
+  await expect(page.getByText("A generated local player was created.", { exact: true })).toBeVisible();
+  await page.goto("/matches.html");
+  await expect(page.getByText("No games are waiting to be resumed.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Busted/ })).toHaveCount(0);
+
+  await page.goto("/settings.html");
+  await page.locator("button").filter({ hasText: originalProfileName! }).first().click();
+  await expect(page.getByText(`${originalProfileName} is active.`, { exact: true })).toBeVisible();
+  await page.goto("/matches.html");
+  await expect(page.getByRole("link", { name: /Busted/ })).toBeVisible();
+});

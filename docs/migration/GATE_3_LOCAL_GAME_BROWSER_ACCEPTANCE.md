@@ -31,8 +31,13 @@ timer, and requires the visible turn history to advance. This reproduces the
 previously reported unresponsive-button path without relying on a long random
 game. The suite also follows every local game's library link and verifies that
 shared Back navigation returns exactly one screen to the library without
-reopening the splash. The current suite contains 20 passing browser scenarios
-across the two portrait viewports.
+reopening the splash.
+
+Profile isolation is exercised through the player-facing UI: a Busted save is
+created under one generated local player, a second generated player sees the
+empty Matches state, and switching back restores the original player's match.
+The test never reads the saved game payload. The current suite contains 22
+passing browser scenarios across the two portrait viewports.
 
 ## Reproducible tooling
 
