@@ -48,7 +48,7 @@ Use this matrix after engine verification and before promoting a playable previe
 ### Frustration
 
 - every stage recipe, simultaneous initial placement, and permanent wild assignments;
-- draw from stock/discard, table extension, extra meld, final-tile retention, and going out;
+- draw from stock/discard, table extension, extra meld, and going out by either legally playing or discarding the final tile;
 - team stage sharing and team scoring;
 - stage-9 strict-lowest-score victory and explicit empty-stock stalemate boundary.
 

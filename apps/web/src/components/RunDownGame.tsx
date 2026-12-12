@@ -12,6 +12,7 @@ import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
+import { LocalHumanHandoffPanel } from "@/components/LocalHumanHandoffPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
@@ -95,12 +96,12 @@ function SetupSelection({ game, requireHandoff, onConfirm }: { game: RunDownGame
 
   if (!ready) {
     return (
-      <section className="rounded-2xl bg-zinc-900 p-6 text-center ring-1 ring-zinc-800">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">Private setup</p>
-        <h2 className="mt-2 text-2xl font-black text-white">Pass to {player.name}</h2>
-        <p className="mt-2 text-sm text-zinc-400">Only {player.name} should see the next screen.</p>
-        <button type="button" onClick={() => setReady(true)} className="mt-5 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">I&apos;m {player.name}</button>
-      </section>
+      <LocalHumanHandoffPanel
+        eyebrow="Private setup"
+        playerName={player.name}
+        description={`Only ${player.name} should see the next screen.`}
+        onConfirm={() => setReady(true)}
+      />
     );
   }
 
@@ -229,7 +230,7 @@ export function RunDownGame() {
   }
 
   if (handoffRequired && activePlayer) {
-    return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="w-full rounded-3xl bg-zinc-900 p-7 text-center ring-1 ring-zinc-700"><p className="text-xs font-bold uppercase tracking-[0.22em] text-violet-300">Turn {game.turnNumber}</p><h1 className="mt-2 text-3xl font-black text-white">Pass to {activePlayer.name}</h1><p className="mt-2 text-sm text-zinc-400">The next screen contains private tiles.</p><button type="button" onClick={() => setReadyTurn(game.turnNumber)} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">I&apos;m {activePlayer.name}</button></section></main>;
+    return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><LocalHumanHandoffPanel eyebrow={`Turn ${game.turnNumber}`} playerName={activePlayer.name} description="The next screen contains private tiles." onConfirm={() => setReadyTurn(game.turnNumber)} /></main>;
   }
 
   const playableTiles = activePlayer ? (stage === "hand" ? activePlayer.hand : stage === "face-up" ? activePlayer.faceUp : activePlayer.faceDown) : [];

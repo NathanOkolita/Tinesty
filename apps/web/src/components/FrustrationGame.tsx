@@ -12,6 +12,7 @@ import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
+import { LocalHumanHandoffPanel } from "@/components/LocalHumanHandoffPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
@@ -215,7 +216,7 @@ export function FrustrationGame() {
 
   if (activePlayer?.kind === "computer") return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><div className="w-full"><AiTurnPanel eyebrow={`Round ${game.roundNumber} · Turn ${game.turnNumber}`} playerName={activePlayer.name} opponentId={activePlayer.aiOpponentId} difficulty={activePlayer.aiDifficulty} description="The private hand stays hidden while the computer completes a legal turn." onPlayNow={advanceComputer} />{actionError && <p role="alert" className="mt-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200">{actionError}</p>}</div></main>;
 
-  if (handoffRequired && activePlayer) return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="w-full rounded-3xl bg-zinc-900 p-7 text-center ring-1 ring-zinc-700"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Round {game.roundNumber} · Turn {game.turnNumber}</p><h1 className="mt-2 text-3xl font-black text-white">Pass to {activePlayer.name}</h1><p className="mt-2 text-sm text-zinc-400">Only this player should see the private hand.</p><button type="button" onClick={() => { resetDraft(); setReadyTurn(game.turnNumber); }} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">I&apos;m {activePlayer.name}</button></section></main>;
+  if (handoffRequired && activePlayer) return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><LocalHumanHandoffPanel eyebrow={`Round ${game.roundNumber} · Turn ${game.turnNumber}`} playerName={activePlayer.name} description="Only this player should see the private hand." accent="fuchsia" onConfirm={() => { resetDraft(); setReadyTurn(game.turnNumber); }} /></main>;
 
   const requirements = FRUSTRATION_STAGES[activePlayer!.stage]!;
   const ensureWild = (tile: FrustrationTile) => wilds[tile.id] ?? { rank: "2", color: "violet" };

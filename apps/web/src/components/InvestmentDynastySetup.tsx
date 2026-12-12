@@ -41,6 +41,7 @@ import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
+import { LocalHumanHandoffPanel } from "@/components/LocalHumanHandoffPanel";
 import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { AiTurnPanel } from "@/components/AiTurnPanel";
@@ -1432,20 +1433,12 @@ export function InvestmentDynastySetupScreen() {
 
           {requiresHandoff && interactionPlayer && handoffKey && (
             <div className="fixed inset-0 z-[100] grid place-items-center bg-zinc-950 p-5">
-              <section className="w-full max-w-sm rounded-3xl border border-violet-500/60 bg-zinc-900 p-6 text-center shadow-2xl">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-violet-300">Pass the device</p>
-                <h2 className="mt-3 text-3xl font-black text-white">{interactionPlayer.name}&apos;s turn</h2>
-                <p className="mt-3 text-sm leading-6 text-zinc-400">
-                  Hand the device to {interactionPlayer.name}. Their tiles and game decisions stay covered until they are ready.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setAcknowledgedHandoffKey(handoffKey)}
-                  className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white shadow-lg hover:bg-violet-500"
-                >
-                  I&apos;m {interactionPlayer.name} — continue
-                </button>
-              </section>
+              <LocalHumanHandoffPanel
+                playerName={interactionPlayer.name}
+                description={`Hand the device to ${interactionPlayer.name}. Their tiles and game decisions stay covered until they are ready.`}
+                confirmLabel={`I'm ${interactionPlayer.name} — continue`}
+                onConfirm={() => setAcknowledgedHandoffKey(handoffKey)}
+              />
             </div>
           )}
 
