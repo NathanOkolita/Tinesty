@@ -1,8 +1,8 @@
 # Investment Tinesty rules
 
 > **Status:** Draft for review  
-> **Rules version:** `investment-dynasty-draft-18`  
-> **Last updated:** 2026-12-03
+> **Rules version:** `investment-dynasty-draft-19`
+> **Last updated:** 2026-12-11
 
 This document is the editable source of truth for Investment Tinesty game
 design. Change this document before changing an implemented rule. Released
@@ -27,6 +27,11 @@ the most valuable dynasty present on the board when the game ends.
 - **Online:** asynchronous, turn-based play for two to four human players.
 - **Offline:** pass-around play for one or more local human players, optionally
   mixed with computer-controlled players, with two to four total players.
+- Each offline computer seat uses one unique approved Tinesty opponent and an
+  independent Beginner, Intermediate, or Expert difficulty. Difficulty changes
+  only legal strategy: Beginner favors lower-cost shares, Intermediate balances
+  existing ownership and dynasty growth, and Expert also evaluates shareholder
+  control. It never changes cash, tile draws, prices, or hidden information.
 - Players may participate in multiple online games at the same time.
 - Only online play allows a dynasty to persist beyond the game in which it
   appeared.
@@ -91,7 +96,8 @@ before it begins.
 2. Select online or offline play.
 3. For offline play, select how many seats are local humans. Remaining seats
    are computer controlled. Assign each human a unique animal name. Human
-   turns use a pass-the-device handoff screen.
+   turns use a pass-the-device handoff screen. Assign every computer a unique
+   approved opponent and difficulty; Intermediate is the default.
 4. Select starting capital; the default is $10,000 per player.
 5. For online games above $10,000, verify and commit each accepting player's
    required persistent-bankroll contribution.

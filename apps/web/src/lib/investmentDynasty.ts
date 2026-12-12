@@ -1,9 +1,17 @@
 import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
-import { getAiOpponentForSeat } from "./aiRoster.ts";
+import {
+  defaultAiSeatConfigurations,
+  getAiOpponent,
+  isAiDifficulty,
+  validateAiSeatConfigurations,
+  type AiDifficulty,
+  type AiOpponentId,
+  type AiSeatConfiguration,
+} from "./aiRoster.ts";
 import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const INVESTMENT_DYNASTY_RULES = {
-  version: "investment-dynasty-draft-18",
+  version: "investment-dynasty-draft-19",
   columns: ["A", "B", "C", "D", "E", "F", "G", "H"],
   rowCount: 12,
   startingHandSize: 5,
@@ -26,6 +34,8 @@ export type InvestmentDynastyPlayer = {
   id: string;
   name: string;
   kind: InvestmentDynastyPlayerKind;
+  aiOpponentId: AiOpponentId | null;
+  aiDifficulty: AiDifficulty | null;
   bank: number;
   hand: Coordinate[];
   shares: Record<string, number>;
@@ -333,15 +343,27 @@ export function validateInvestmentDynastyGameState(value: unknown): InvestmentDy
       || typeof player.id !== "string" || !player.id || playerIds.has(player.id)
       || typeof player.name !== "string" || !player.name
       || !["human", "computer", "invited"].includes(String(player.kind))
+      || !(player.aiOpponentId === null || typeof player.aiOpponentId === "string")
+      || !(player.aiDifficulty === null || typeof player.aiDifficulty === "string")
       || typeof player.bank !== "number" || !Number.isInteger(player.bank)
       || !isCoordinateArray(player.hand) || player.hand.length > INVESTMENT_DYNASTY_RULES.startingHandSize
       || !hasUniqueValues(player.hand)
       || !isRecord(player.shares)
       || !Object.values(player.shares).every((count) => isWholeNumber(count))) return invalid();
+    const opponent = player.kind === "computer" && typeof player.aiOpponentId === "string"
+      ? getAiOpponent(player.aiOpponentId as AiOpponentId)
+      : undefined;
+    if (player.kind === "computer"
+      ? !opponent || player.name !== opponent.name || !isAiDifficulty(player.aiDifficulty)
+      : player.aiOpponentId !== null || player.aiDifficulty !== null) return invalid();
     playerIds.add(player.id);
     handCoordinates.push(...player.hand);
   }
+  const computerOpponentIds = players
+    .filter((player) => player.kind === "computer")
+    .map((player) => player.aiOpponentId);
   if (!hasUniqueValues(handCoordinates)
+    || !hasUniqueValues(computerOpponentIds)
     || value.turnOrder.length !== players.length
     || !hasUniqueValues(value.turnOrder)
     || !value.turnOrder.every((id) => playerIds.has(id))
@@ -1639,6 +1661,33 @@ export function selectComputerSharePurchase(
     const price = dynastySharePrice(dynasty.baseSharePrice, dynasty.tiles.length);
     return player.bank - price >= debtFloor;
   });
+  if (player.aiDifficulty === "beginner") {
+    eligible.sort((left, right) => {
+      const priceDifference = dynastySharePrice(left.baseSharePrice, left.tiles.length)
+        - dynastySharePrice(right.baseSharePrice, right.tiles.length);
+      if (priceDifference !== 0) return priceDifference;
+      return right.tiles.length - left.tiles.length || left.id.localeCompare(right.id);
+    });
+    return eligible[0]?.id ?? null;
+  }
+  if (player.aiDifficulty === "expert") {
+    const controlMargin = (dynasty: InvestmentDynasty) => {
+      const owned = player.shares[dynasty.id] ?? 0;
+      const strongestOpponent = Math.max(0, ...state.players
+        .filter((candidate) => candidate.id !== player.id)
+        .map((candidate) => candidate.shares[dynasty.id] ?? 0));
+      return owned - strongestOpponent;
+    };
+    eligible.sort((left, right) => {
+      const controlDifference = controlMargin(right) - controlMargin(left);
+      if (controlDifference !== 0) return controlDifference;
+      const sizeDifference = right.tiles.length - left.tiles.length;
+      if (sizeDifference !== 0) return sizeDifference;
+      return dynastySharePrice(right.baseSharePrice, right.tiles.length)
+        - dynastySharePrice(left.baseSharePrice, left.tiles.length);
+    });
+    return eligible[0]?.id ?? null;
+  }
   eligible.sort((left, right) => {
     const ownershipDifference = (player.shares[right.id] ?? 0) - (player.shares[left.id] ?? 0);
     if (ownershipDifference !== 0) return ownershipDifference;
@@ -1762,7 +1811,19 @@ export function simulateInvestmentDynastyGame(options: {
     humanPlayerCount: 1,
     humanPlayerNames: ["Brave Bear"],
   }, random));
-  state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
+  state = {
+    ...state,
+    players: state.players.map((player, index) => {
+      const ai = defaultAiSeatConfigurations(state.players.length)[index]!;
+      return {
+        ...player,
+        kind: "computer" as const,
+        name: getAiOpponent(ai.opponentId)!.name,
+        aiOpponentId: ai.opponentId,
+        aiDifficulty: ai.difficulty,
+      };
+    }),
+  };
   const decisionLimit = options.decisionLimit ?? 100_000;
   let decisions = 0;
   while (!state.gameResult && decisions < decisionLimit) {
@@ -1875,6 +1936,7 @@ export function createInvestmentDynastySetup(
     playerCount: number;
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
+    aiPlayers?: readonly AiSeatConfiguration[];
     startingCapital?: number;
   },
   random: () => number = Math.random,
@@ -1896,6 +1958,9 @@ export function createInvestmentDynastySetup(
     || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
     throw new Error("Each human player must have a different generated adjective + animal name and avatar");
   }
+  const aiPlayers = options.mode === "offline"
+    ? validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanPlayerCount)
+    : [];
 
   const startingCapital = options.startingCapital ?? INVESTMENT_DYNASTY_RULES.defaultStartingCapital;
   if (!Number.isInteger(startingCapital) || startingCapital < INVESTMENT_DYNASTY_RULES.defaultStartingCapital) {
@@ -1911,6 +1976,7 @@ export function createInvestmentDynastySetup(
       : options.mode === "offline"
         ? "computer"
         : "invited";
+    const ai = kind === "computer" ? aiPlayers[index - humanPlayerCount]! : null;
     const hand: Coordinate[] = [];
     while (hand.length < INVESTMENT_DYNASTY_RULES.startingHandSize) {
       const coordinate = drawInvestmentDynastyCoordinate(dealtCoordinates, random, dealtCoordinates);
@@ -1920,9 +1986,11 @@ export function createInvestmentDynastySetup(
     players.push({
       id: index === 0 ? "local-player" : `${kind}-${playerNumber}`,
       name: options.mode === "offline"
-        ? kind === "human" ? humanPlayerNames[index]! : getAiOpponentForSeat(index - humanPlayerCount).name
+        ? kind === "human" ? humanPlayerNames[index]! : getAiOpponent(ai!.opponentId)!.name
         : index === 0 ? "You" : `Invited player ${playerNumber}`,
       kind,
+      aiOpponentId: ai?.opponentId ?? null,
+      aiDifficulty: ai?.difficulty ?? null,
       bank: startingCapital,
       shares: {},
       hand,

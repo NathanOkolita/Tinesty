@@ -162,6 +162,36 @@ test("creates a mixed pass-around offline game with multiple humans", () => {
   ]);
 });
 
+test("Investment Tinesty persists unique selected computer opponents and difficulty", () => {
+  const setup = createInvestmentDynastySetup({
+    mode: "offline",
+    playerCount: 4,
+    humanPlayerCount: 2,
+    humanPlayerNames: ["Brave Fox", "Calm Otter"],
+    aiPlayers: [
+      { opponentId: "betsey-trotwood", difficulty: "beginner" },
+      { opponentId: "thomas-gradgrind", difficulty: "expert" },
+    ],
+  }, () => 0);
+  assert.deepEqual(setup.players.slice(2).map(({ name, aiOpponentId, aiDifficulty }) => ({
+    name,
+    aiOpponentId,
+    aiDifficulty,
+  })), [
+    { name: "Betsey Trotwood", aiOpponentId: "betsey-trotwood", aiDifficulty: "beginner" },
+    { name: "Thomas Gradgrind", aiOpponentId: "thomas-gradgrind", aiDifficulty: "expert" },
+  ]);
+  assert.throws(() => createInvestmentDynastySetup({
+    mode: "offline",
+    playerCount: 3,
+    humanPlayerCount: 1,
+    aiPlayers: [
+      { opponentId: "betsey-trotwood", difficulty: "beginner" },
+      { opponentId: "betsey-trotwood", difficulty: "expert" },
+    ],
+  }), /different approved opponents/);
+});
+
 test("rejects duplicate animal names in a pass-around game", () => {
   assert.throws(
     () => createInvestmentDynastySetup({
@@ -571,6 +601,36 @@ test("computer share selection favors an active dynasty it already owns", () => 
   };
 
   assert.equal(selectComputerSharePurchase(state, computer.id), "owned");
+});
+
+test("Investment Tinesty difficulty changes only legal share-purchase strategy", () => {
+  const setup = createInvestmentDynastySetup({
+    mode: "offline",
+    playerCount: 2,
+    humanPlayerCount: 1,
+    aiPlayers: [{ opponentId: "betsey-trotwood", difficulty: "beginner" }],
+  }, () => 0);
+  const started = startInvestmentDynastyGame(setup);
+  const computer = started.players.find((player) => player.kind === "computer")!;
+  const dynasties = [
+    { id: "cheap", name: "Denver-CHEP", color: "violet" as const, baseSharePrice: 200 as const, tiles: ["A1", "A2"] as Coordinate[], availableShares: 25, active: true },
+    { id: "control", name: "Boston-CTRL", color: "blue" as const, baseSharePrice: 400 as const, tiles: ["C1", "C2", "C3"] as Coordinate[], availableShares: 22, active: true },
+  ];
+  const beginnerState = {
+    ...started,
+    dynasties,
+    players: started.players.map((player) => player.id === computer.id
+      ? { ...player, shares: { control: 3 } }
+      : player),
+  };
+  assert.equal(selectComputerSharePurchase(beginnerState, computer.id), "cheap");
+  const expertState = {
+    ...beginnerState,
+    players: beginnerState.players.map((player) => player.id === computer.id
+      ? { ...player, aiDifficulty: "expert" as const }
+      : player),
+  };
+  assert.equal(selectComputerSharePurchase(expertState, computer.id), "control");
 });
 
 test("requires a player choice for tied split groups and blocks a seventh dynasty", () => {

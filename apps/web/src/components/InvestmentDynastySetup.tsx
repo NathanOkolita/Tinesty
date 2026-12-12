@@ -37,9 +37,12 @@ import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
+import { AiOpponentSetup } from "@/components/AiOpponentSetup";
+import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
+import { defaultAiSeatConfigurations, reconcileAiSeatConfigurations } from "@/lib/aiRoster";
 
 const GUIDED_PROMPTS_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedPrompts;
 const GUIDED_INTRO_SEEN_STORAGE_KEY = LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen;
@@ -196,6 +199,7 @@ export function InvestmentDynastySetupScreen() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(2);
   const [humanPlayerNames, setHumanPlayerNames] = useState<string[]>(() => generatePlayerNames(4, () => 0));
+  const [aiPlayers, setAiPlayers] = useState(() => defaultAiSeatConfigurations(0));
   const [startingCapital, setStartingCapital] = useState<number>(
     INVESTMENT_DYNASTY_RULES.defaultStartingCapital,
   );
@@ -242,6 +246,7 @@ export function InvestmentDynastySetupScreen() {
   const currentPlayer = setup
     ? setup.players.find((player) => player.id === setup.turnOrder[setup.currentTurnIndex]) ?? null
     : null;
+  const computerPlayers = reconcileAiSeatConfigurations(aiPlayers, playerCount - humanPlayerCount);
   const mergerDecisionPlayerId = setup?.pendingMerger?.currentAbsorbedId
     ? setup.pendingMerger.shareholderIds[setup.pendingMerger.currentShareholderIndex] ?? null
     : setup?.pendingMerger?.initiatorId ?? null;
@@ -336,6 +341,7 @@ export function InvestmentDynastySetupScreen() {
         playerCount,
         humanPlayerCount: mode === "offline" ? humanPlayerCount : 1,
         humanPlayerNames: mode === "offline" ? humanPlayerNames.slice(0, humanPlayerCount) : undefined,
+        aiPlayers: mode === "offline" ? computerPlayers : undefined,
         startingCapital,
       }),
     ));
@@ -664,6 +670,7 @@ export function InvestmentDynastySetupScreen() {
                   <div className="mt-5"><LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanPlayerCount} computerDescription="Choose how many people will pass this device around. Remaining seats are computers." /></div>
 
                   <GeneratedPlayerAvatars count={humanPlayerCount} names={humanPlayerNames} onChange={setHumanPlayerNames} />
+                  <AiOpponentSetup configurations={computerPlayers} onChange={setAiPlayers} />
                 </>
               )}
 
@@ -742,6 +749,7 @@ export function InvestmentDynastySetupScreen() {
                 <h1 className="text-lg font-black text-zinc-100">
                   <TinestyGameName prefix="Investment" />
                 </h1>
+                {currentPlayer?.kind === "computer" && <AiOpponentBadge opponentId={currentPlayer.aiOpponentId} difficulty={currentPlayer.aiDifficulty} className="mt-1" />}
               </div>
               <div className="text-right">
                 <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Bank</p>
@@ -803,7 +811,9 @@ export function InvestmentDynastySetupScreen() {
                         aria-label={`View ${player.name}'s bank, tiles, and shares`}
                       >
                         <span className="text-sm font-bold text-zinc-200 underline decoration-zinc-600 underline-offset-4">{index + 1}. {player.name}</span>
-                        <span className="text-xs capitalize text-zinc-500">{player.kind}</span>
+                        {player.kind === "computer"
+                          ? <AiOpponentBadge opponentId={player.aiOpponentId} difficulty={player.aiDifficulty} />
+                          : <span className="text-xs capitalize text-zinc-500">{player.kind}</span>}
                       </button>
                     </li>
                   );
@@ -1366,6 +1376,7 @@ export function InvestmentDynastySetupScreen() {
               <section className="w-full max-w-sm rounded-3xl border border-violet-500/50 bg-zinc-900 p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">Player details</p>
                 <h2 className="mt-1 text-2xl font-black text-white">{inspectedPlayer.name}</h2>
+                {inspectedPlayer.kind === "computer" && <AiOpponentBadge opponentId={inspectedPlayer.aiOpponentId} difficulty={inspectedPlayer.aiDifficulty} className="mt-2" />}
                 <p className="mt-3 text-sm text-zinc-400">Bank</p>
                 <p className="text-2xl font-black text-emerald-300">{money(inspectedPlayer.bank)}</p>
 
