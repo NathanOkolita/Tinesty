@@ -2,7 +2,7 @@
 
 Date: 2026-12-12
 
-Status: Verified in automated checks; native installation pending.
+Status: Verified and installed on Android and iPad.
 
 ## Outcome
 
@@ -32,3 +32,6 @@ merger phases produce new keys and remain advanceable.
 - Web lint and the 19-route production build pass.
 - No gameplay rule, persisted state, dependency, API, infrastructure, or
   deployment changed.
+
+The synchronized debug/signed build was installed data-preservingly and
+launched on the connected Android phone and iPad.
