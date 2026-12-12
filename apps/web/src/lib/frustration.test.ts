@@ -9,6 +9,7 @@ import {
   drawFrustrationTile,
   endFrustrationTurnWithLastTile,
   extendFrustrationMeld,
+  frustrationCurrentHandTileIds,
   findFrustrationInitialStage,
   FRUSTRATION_STAGES,
   frustrationTileConservation,
@@ -341,6 +342,14 @@ test("qualified players may extend a table run only at its endpoints", () => {
       : candidate),
   };
   assert.throws(() => extendFrustrationMeld(invalid, player.id, "run-1", [middle.id]), /overlap|middle/);
+});
+
+test("stale selections are removed after tiles leave the current hand", () => {
+  const hand = [tile("current-1", "5"), tile("current-2", "7")];
+  assert.deepEqual(
+    frustrationCurrentHandTileIds(hand, ["already-placed", "current-2", "current-2"]),
+    ["current-2"],
+  );
 });
 
 test("the next round rotates the starter, redeals all tiles, and retains stages and scores", () => {

@@ -18,6 +18,7 @@ import {
   drawFrustrationTile,
   endFrustrationTurnWithLastTile,
   extendFrustrationMeld,
+  frustrationCurrentHandTileIds,
   FRUSTRATION_COLORS,
   FRUSTRATION_RANKS,
   FRUSTRATION_RULES,
@@ -116,7 +117,14 @@ export function FrustrationGame() {
     activePlayerIsHuman: activePlayer?.kind === "human",
     acknowledged: readyTurn === game.turnNumber,
   }));
-  const selectedTiles = useMemo(() => activePlayer?.hand.filter(({ id }) => selected.includes(id)) ?? [], [activePlayer, selected]);
+  const selectedIds = useMemo(
+    () => frustrationCurrentHandTileIds(activePlayer?.hand ?? [], selected),
+    [activePlayer, selected],
+  );
+  const selectedTiles = useMemo(
+    () => activePlayer?.hand.filter(({ id }) => selectedIds.includes(id)) ?? [],
+    [activePlayer, selectedIds],
+  );
 
   const resetDraft = () => {
     setGroups([]);
@@ -165,8 +173,9 @@ export function FrustrationGame() {
     try {
       const next = action();
       setGame(next);
-      setActionError(null);
-      if (next.turnNumber !== game?.turnNumber || next.status !== "playing") resetDraft();
+      // A successful action may change the hand. Never carry tile IDs from
+      // the previous hand snapshot into the next placement or discard.
+      resetDraft();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "That action is not valid.");
     }
@@ -211,7 +220,7 @@ export function FrustrationGame() {
       {actionError && <p role="alert" className="mt-3 rounded-lg bg-rose-950/70 p-3 text-sm text-rose-200">{actionError}</p>}
       {game.phase === "initial" && <div className="mt-5 grid grid-cols-2 gap-2"><button type="button" onClick={() => apply(() => skipFrustrationInitialPlacement(game, activePlayer!.id))} className="rounded-xl bg-zinc-800 px-3 py-3 font-bold text-zinc-200">Draw first</button><button type="button" onClick={() => apply(() => commitFrustrationInitialStage(game, activePlayer!.id, requirements.map((requirement, index): FrustrationMeldInput => ({ kind: requirement.kind, tileIds: groups[index] ?? [], wildAssignments: wilds }))))} className="rounded-xl bg-emerald-600 px-3 py-3 font-black text-white">Place full stage</button></div>}
       {game.phase === "draw" && <div className="mt-5 grid grid-cols-2 gap-2"><button type="button" disabled={game.stock.length === 0 && game.discardPile.length <= 1} onClick={() => apply(() => drawFrustrationTile(game, activePlayer!.id, "stock"))} className="rounded-xl bg-violet-600 px-3 py-3 font-black text-white disabled:opacity-35">Draw stock ({game.stock.length})</button><button type="button" disabled={game.discardPile.length === 0} onClick={() => apply(() => drawFrustrationTile(game, activePlayer!.id, "discard"))} className="rounded-xl bg-cyan-700 px-3 py-3 font-black text-white disabled:opacity-35">Take {game.discardPile.at(-1)?.rank ?? "discard"}</button></div>}
-      {game.phase === "play" && <div className="mt-5 grid grid-cols-2 gap-2">{activePlayer!.qualifiedThisRound && <button type="button" disabled={selected.length === 0} onClick={() => apply(() => target === "new-set" || target === "new-run" ? placeFrustrationExtraMeld(game, activePlayer!.id, { kind: target === "new-set" ? "set" : "run", tileIds: selected, wildAssignments: wilds }) : extendFrustrationMeld(game, activePlayer!.id, target, selected, wilds))} className="rounded-xl bg-emerald-700 px-3 py-3 font-black text-white disabled:opacity-35">Place selected</button>}{activePlayer!.hand.length === 1 ? <button type="button" onClick={() => apply(() => endFrustrationTurnWithLastTile(game, activePlayer!.id))} className="rounded-xl bg-zinc-700 px-3 py-3 font-black text-white">Retain last tile</button> : <button type="button" disabled={selected.length !== 1} onClick={() => apply(() => discardFrustrationTile(game, activePlayer!.id, selected[0]!))} className="rounded-xl bg-rose-700 px-3 py-3 font-black text-white disabled:opacity-35">Discard selected</button>}</div>}
+      {game.phase === "play" && <div className="mt-5 grid grid-cols-2 gap-2">{activePlayer!.qualifiedThisRound && <button type="button" disabled={selectedIds.length === 0} onClick={() => apply(() => target === "new-set" || target === "new-run" ? placeFrustrationExtraMeld(game, activePlayer!.id, { kind: target === "new-set" ? "set" : "run", tileIds: selectedIds, wildAssignments: wilds }) : extendFrustrationMeld(game, activePlayer!.id, target, selectedIds, wilds))} className="rounded-xl bg-emerald-700 px-3 py-3 font-black text-white disabled:opacity-35">Place selected</button>}{activePlayer!.hand.length === 1 ? <button type="button" onClick={() => apply(() => endFrustrationTurnWithLastTile(game, activePlayer!.id))} className="rounded-xl bg-zinc-700 px-3 py-3 font-black text-white">Retain last tile</button> : <button type="button" disabled={selectedIds.length !== 1} onClick={() => apply(() => discardFrustrationTile(game, activePlayer!.id, selectedIds[0]!))} className="rounded-xl bg-rose-700 px-3 py-3 font-black text-white disabled:opacity-35">Discard selected</button>}</div>}
     </section>
     <CollapsiblePanel title="Rules and how to play" className="mt-4"><RulesReference /></CollapsiblePanel>
     <CollapsiblePanel title={`Turn history (${game.events.length})`} className="mt-3"><ol className="space-y-2 text-sm text-zinc-400">{[...game.events].reverse().map((item, index) => <li key={`${item.turn}-${index}`}><b className="text-zinc-300">Turn {item.turn}:</b> {item.message}</li>)}</ol></CollapsiblePanel>

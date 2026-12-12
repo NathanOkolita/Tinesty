@@ -24,6 +24,14 @@ export type FrustrationTile = Readonly<{
   rank: FrustrationRank;
 }>;
 
+export function frustrationCurrentHandTileIds(
+  hand: readonly FrustrationTile[],
+  candidateIds: readonly string[],
+): string[] {
+  const handIds = new Set(hand.map(({ id }) => id));
+  return [...new Set(candidateIds)].filter((id) => handIds.has(id));
+}
+
 export type FrustrationWildAssignment = Readonly<{
   rank: FrustrationNaturalRank;
   color: FrustrationColor;
