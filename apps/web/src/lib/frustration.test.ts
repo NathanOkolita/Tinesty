@@ -184,6 +184,16 @@ test("deterministic stage search finds a valid layout for every approved stage",
   }
 });
 
+test("stage search never returns an invalid all-wild run candidate", () => {
+  const hand = [
+    tile("v2", "2"), tile("v3", "3"), tile("v4", "4"), tile("v5", "5"),
+    tile("a1", "A"), tile("a2", "A", "cyan"), tile("j1", "JOKER"), tile("j2", "JOKER"),
+  ];
+  const found = findFrustrationInitialStage(hand, 3);
+  assert.ok(found);
+  assert.doesNotThrow(() => validateFrustrationInitialStage(hand, 3, found));
+});
+
 test("computer policy completes a legal turn without losing physical tiles", () => {
   const random = deterministicRandom();
   const game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 0 }, random);

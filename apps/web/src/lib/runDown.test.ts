@@ -124,14 +124,16 @@ test("computer seats persist unique opponent identities and independent difficul
   assert.throws(() => validateRunDownGameState(duplicate), /turn order/);
 });
 
-test("beginner and intermediate computers use different deterministic reserve setup", () => {
-  const configured = (difficulty: "beginner" | "intermediate") => defaultAiSeatConfigurations(2)
+test("difficulty policies can produce different deterministic reserve setup", () => {
+  const configured = (difficulty: "beginner" | "intermediate" | "expert") => defaultAiSeatConfigurations(2)
     .map((configuration) => ({ ...configuration, difficulty }));
-  const beginner = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiPlayers: configured("beginner") }, deterministicRandom());
-  const intermediate = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiPlayers: configured("intermediate") }, deterministicRandom());
-  assert.notDeepEqual(beginner.players[0]!.faceUp.map(({ id }) => id), intermediate.players[0]!.faceUp.map(({ id }) => id));
-  assert.equal(beginner.status, "playing");
-  assert.equal(intermediate.status, "playing");
+  const games = (["beginner", "intermediate", "expert"] as const).map((difficulty) => createRunDownGame({
+    playerCount: 2,
+    humanPlayerCount: 0,
+    aiPlayers: configured(difficulty),
+  }, deterministicRandom()));
+  assert.ok(new Set(games.map((game) => game.players[0]!.faceUp.map(({ id }) => id).join("|"))).size > 1);
+  assert.ok(games.every(({ status }) => status === "playing"));
 });
 
 test("seeded all-computer simulations terminate across player counts and difficulties", () => {

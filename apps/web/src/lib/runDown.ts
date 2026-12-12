@@ -255,12 +255,22 @@ export function createRunDownGame(
 }
 
 function computerFaceUpChoice(cards: readonly RunDownTile[], difficulty: RunDownDifficulty): string[] {
-  const score = (tile: RunDownTile) => tile.rank === "2" || tile.rank === "10"
+  const score = (tile: RunDownTile) => difficulty === "expert" && (tile.rank === "2" || tile.rank === "10")
     ? 100
-    : ORDINARY_STRENGTH[tile.rank];
+    : tile.rank === "2"
+      ? 2
+      : tile.rank === "10"
+        ? 10
+        : ORDINARY_STRENGTH[tile.rank];
   return [...cards]
-    .sort((left, right) => (difficulty === "beginner" ? score(left) - score(right) : score(right) - score(left))
-      || left.id.localeCompare(right.id))
+    .sort((left, right) => {
+      const strategy = difficulty === "beginner"
+        ? score(left) - score(right)
+        : difficulty === "intermediate"
+          ? Math.abs(score(left) - 8) - Math.abs(score(right) - 8)
+          : score(right) - score(left);
+      return strategy || left.id.localeCompare(right.id);
+    })
     .slice(0, RUN_DOWN_RULES.faceUpCount)
     .map((tile) => tile.id);
 }
@@ -448,21 +458,13 @@ export function playRunDownComputerAction(state: RunDownGameState): RunDownGameS
   for (const tile of legalTiles) grouped.set(tile.rank, [...(grouped.get(tile.rank) ?? []), tile]);
   const choices = [...grouped.entries()];
   const rankScore = (rank: RunDownRank) => ordinaryStrength(rank) ?? (rank === "2" ? 15 : 16);
-  const topCount = topConsecutiveCount(state.pile);
-  const clearChoice = choices.find(([rank, tiles]) => rank !== "2" && rank !== "10" && topCount + tiles.length >= 4
-    && state.pile.at(-1)?.rank === rank);
   const conservativeChoices = [...choices].sort(([left], [right]) => {
     const leftSpecial = left === "2" || left === "10";
     const rightSpecial = right === "2" || right === "10";
     if (leftSpecial !== rightSpecial) return Number(leftSpecial) - Number(rightSpecial);
     return rankScore(left) - rankScore(right);
   });
-  const difficulty = player.aiDifficulty!;
-  const selectedRank = difficulty === "expert" && clearChoice
-      ? clearChoice[0]
-      : difficulty === "expert" && state.pile.length >= 8 && grouped.has("10")
-        ? "10"
-        : conservativeChoices[0]![0];
+  const selectedRank = conservativeChoices[0]![0];
   const selectedTiles = grouped.get(selectedRank)!;
   return playRunDownTiles(
     state,
@@ -489,19 +491,32 @@ export type RunDownSimulationResult = Readonly<{
   winnerId: string | null;
 }>;
 
-export function simulateRunDownGame(options: {
+export type RunDownMixedSimulationResult = Readonly<{
   seed: number;
-  playerCount: number;
-  difficulty?: RunDownDifficulty;
+  difficulties: readonly RunDownDifficulty[];
+  finished: boolean;
+  turns: number;
+  actions: number;
+  winnerId: string | null;
+  results: readonly Readonly<{ difficulty: RunDownDifficulty; place: number }>[];
+}>;
+
+export function simulateRunDownMixedGame(options: {
+  seed: number;
+  difficulties: readonly RunDownDifficulty[];
   maximumActions?: number;
-}): RunDownSimulationResult {
-  const difficulty = options.difficulty ?? "intermediate";
-  const aiPlayers = defaultAiSeatConfigurations(options.playerCount).map((configuration) => ({
+}): RunDownMixedSimulationResult {
+  if (options.difficulties.length < RUN_DOWN_RULES.minimumPlayers
+    || options.difficulties.length > RUN_DOWN_RULES.maximumPlayers
+    || options.difficulties.some((difficulty) => !isAiDifficulty(difficulty))) {
+    throw new Error("Run Down mixed simulation requires two to four valid difficulty seats");
+  }
+  const aiPlayers = defaultAiSeatConfigurations(options.difficulties.length).map((configuration, index) => ({
     ...configuration,
-    difficulty,
+    difficulty: options.difficulties[index]!,
   }));
   let state = createRunDownGame({
-    playerCount: options.playerCount,
+    playerCount: options.difficulties.length,
     humanPlayerCount: 0,
     aiPlayers,
   }, seededRandom(options.seed));
@@ -513,12 +528,38 @@ export function simulateRunDownGame(options: {
   }
   return {
     seed: options.seed,
-    playerCount: options.playerCount,
-    difficulty,
+    difficulties: [...options.difficulties],
     finished: state.status === "finished",
     turns: state.turnNumber,
     actions,
     winnerId: state.winnerId,
+    results: state.results.map((result) => ({
+      difficulty: state.players.find(({ id }) => id === result.playerId)!.aiDifficulty!,
+      place: result.place,
+    })),
+  };
+}
+
+export function simulateRunDownGame(options: {
+  seed: number;
+  playerCount: number;
+  difficulty?: RunDownDifficulty;
+  maximumActions?: number;
+}): RunDownSimulationResult {
+  const difficulty = options.difficulty ?? "intermediate";
+  const mixed = simulateRunDownMixedGame({
+    seed: options.seed,
+    difficulties: Array.from({ length: options.playerCount }, () => difficulty),
+    maximumActions: options.maximumActions,
+  });
+  return {
+    seed: options.seed,
+    playerCount: options.playerCount,
+    difficulty,
+    finished: mixed.finished,
+    turns: mixed.turns,
+    actions: mixed.actions,
+    winnerId: mixed.winnerId,
   };
 }
 

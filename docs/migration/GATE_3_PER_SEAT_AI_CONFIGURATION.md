@@ -8,7 +8,9 @@ Run Down and Frustration local setup now configure every computer seat independe
 
 Opponent identity and difficulty are persisted on the computer player rather than inferred from seat order or stored as a game-wide setting. Human players carry explicit null AI fields. Strict save validation rejects unknown opponents, mismatched names, invalid difficulties, duplicate opponents, and human/computer field leakage.
 
-Run Down now reads the active computer's own difficulty for private reserve setup and play decisions. Frustration reads the active computer's own difficulty: Beginner uses a deliberately simpler discard policy and at most one optional table action, Intermediate retains the existing stage-aware policy with a bounded table-action allowance, and Expert uses the full existing action search. All levels use only legal engine commands and the same visible/hidden information.
+Run Down now reads the active computer's own difficulty for private reserve setup and play decisions. Beginner reserves low tiles, Intermediate favors flexible middle values, and Expert preserves high/special endgame tiles; all use the proven terminating conservative play policy. Frustration reads the active computer's own difficulty: Beginner draws conservatively and makes at most one optional table action, Intermediate takes a discard only when it immediately completes the stage and makes up to four table actions, and Expert also recognizes usable qualified-table discards and uses the full legal action search. All levels use only legal engine commands and the same visible/hidden information.
+
+The game screens now show a shared difficulty/personality badge for computer players, including while the active computer is thinking. This is presentation only and does not expose a private hand.
 
 ## Compatibility
 
@@ -21,13 +23,13 @@ Run Down now reads the active computer's own difficulty for private reserve setu
 
 - Shared roster tests cover unique defaults, strict validation, and seat-count reconciliation.
 - Game tests cover independent per-seat persistence and duplicate-opponent rejection.
-- The complete TypeScript suite passes with 222 tests.
+- The complete TypeScript suite passes with 224 tests.
 - Lint and the 19-route production build pass.
 - The 240-game deterministic local verification reports zero Run Down, Busted, or Investment failures; Frustration completes or reaches its declared bounded limit without an engine failure.
+- `npm run evaluate:ai --workspace @tinesty/web -- 25 500` rotates all three levels through all three seats for 75 games per engine. Run Down recorded 18/23/34 wins and average places 2.13/2.00/1.83 for Beginner/Intermediate/Expert. Frustration recorded 0/21/32 wins, 3.08/8.77/8.91 completed stages, and 599/302.8/257.6 average penalty points; 53 games finished and 22 reached the declared 500-action evaluation boundary. These are repeatable directional calibration results, not statistical proof or a promise that the stronger level wins every game.
+- The expanded simulation found an invalid all-wild run candidate in Frustration's internal search. Candidate generation now excludes a run without its required natural anchor, with direct regression coverage.
 
 ## Remaining AI work
 
-- Add outcome metrics that compare mixed difficulty seats under identical seeded deals; termination alone is not a strength claim.
-- Tune policies only from repeatable metrics and legal information.
 - Add game-specific personality behavior independently from difficulty.
 - Approved original portrait artwork remains unimplemented.

@@ -319,6 +319,10 @@ function candidateRunMelds(
       ) => {
         if (results.length >= 512) return;
         if (index === sequence.length) {
+          // A run may use wilds, but the rules require at least one natural
+          // tile to anchor its permanent color. Do not emit a candidate that
+          // the public meld validator will necessarily reject.
+          if (!tiles.some((tile) => !isFrustrationWild(tile, stage))) return;
           results.push({
             kind: "run",
             tileIds: tiles.map(({ id }) => id),
@@ -814,13 +818,7 @@ function computerPrefersDiscard(state: FrustrationGameState, player: Frustration
   const top = state.discardPile.at(-1);
   if (!top) return false;
   if (!player.qualifiedThisRound) {
-    if (findFrustrationInitialStage([...player.hand, top], player.stage) !== null) return true;
-    const weakest = [...player.hand]
-      .sort((left, right) => computerTileRetention(left, player.hand, player.stage)
-        - computerTileRetention(right, player.hand, player.stage))[0];
-    return Boolean(weakest)
-      && computerTileRetention(top, [...player.hand, top], player.stage)
-        > computerTileRetention(weakest!, [...player.hand, top], player.stage);
+    return findFrustrationInitialStage([...player.hand, top], player.stage) !== null;
   }
   const preview = {
     ...state,
@@ -830,6 +828,19 @@ function computerPrefersDiscard(state: FrustrationGameState, player: Frustration
     phase: "play" as const,
   };
   return tryComputerTablePlay(preview, player.id) !== null;
+}
+
+function computerDrawSource(state: FrustrationGameState, player: FrustrationPlayer): "stock" | "discard" {
+  if (state.stock.length === 0) return "discard";
+  if (player.aiDifficulty === "beginner") return "stock";
+  if (player.aiDifficulty === "intermediate") {
+    const top = state.discardPile.at(-1);
+    return top && !player.qualifiedThisRound
+      && findFrustrationInitialStage([...player.hand, top], player.stage) !== null
+      ? "discard"
+      : "stock";
+  }
+  return computerPrefersDiscard(state, player) ? "discard" : "stock";
 }
 
 function computerTileRetention(
@@ -871,13 +882,13 @@ export function playFrustrationComputerTurn(
       : skipFrustrationInitialPlacement(next, player.id);
   }
   if (next.phase === "draw") {
-    const source = computerPrefersDiscard(next, currentPlayer(next)) ? "discard" : "stock";
+    const source = computerDrawSource(next, currentPlayer(next));
     if (source === "stock" && next.stock.length === 0 && next.discardPile.length <= 1) {
       throw new Error("Frustration cannot continue until the empty-stock stalemate rule is approved");
     }
     next = drawFrustrationTile(next, player.id, source, random);
   }
-  const maximumTableActions = player.aiDifficulty === "beginner" ? 1 : player.aiDifficulty === "intermediate" ? 8 : 20;
+  const maximumTableActions = player.aiDifficulty === "beginner" ? 1 : player.aiDifficulty === "intermediate" ? 4 : 20;
   for (let actions = 0; actions < maximumTableActions && next.status === "playing" && next.phase === "play"; actions += 1) {
     const active = currentPlayer(next);
     if (!active.qualifiedThisRound) break;
@@ -909,6 +920,7 @@ export type FrustrationSimulationResult = {
   state: FrustrationGameState;
   actions: number;
   rounds: number;
+  stageCompletions: Readonly<Record<string, number>>;
   stopped: "finished" | "stalemate" | "limit";
 };
 
@@ -916,6 +928,7 @@ export function simulateFrustrationCampaign(options: {
   seed: number;
   playerCount: 2 | 3 | 4;
   difficulty?: AiDifficulty;
+  difficulties?: readonly AiDifficulty[];
   actionLimit?: number;
 }): FrustrationSimulationResult {
   let randomState = options.seed >>> 0;
@@ -923,9 +936,18 @@ export function simulateFrustrationCampaign(options: {
     randomState = (Math.imul(randomState, 1_664_525) + 1_013_904_223) >>> 0;
     return randomState / 2 ** 32;
   };
-  const difficulty = options.difficulty ?? "intermediate";
-  const aiPlayers = validateAiSeatConfigurations(undefined, options.playerCount).map((configuration) => ({ ...configuration, difficulty }));
+  if (options.difficulties && (options.difficulties.length !== options.playerCount
+    || options.difficulties.some((difficulty) => !isAiDifficulty(difficulty)))) {
+    throw new Error("Frustration mixed simulation requires one valid difficulty per seat");
+  }
+  const difficulties = options.difficulties
+    ?? Array.from({ length: options.playerCount }, () => options.difficulty ?? "intermediate");
+  const aiPlayers = validateAiSeatConfigurations(undefined, options.playerCount).map((configuration, index) => ({
+    ...configuration,
+    difficulty: difficulties[index]!,
+  }));
   let state = createFrustrationGame({ playerCount: options.playerCount, humanPlayerCount: 0, aiPlayers }, random);
+  const stageCompletions = Object.fromEntries(state.players.map(({ id }) => [id, 0]));
   const actionLimit = options.actionLimit ?? 10_000;
   let actions = 0;
   while (actions < actionLimit && state.status !== "game-finished") {
@@ -933,10 +955,16 @@ export function simulateFrustrationCampaign(options: {
       state = startNextFrustrationRound(state, random);
     }
     try {
+      const activePlayer = currentPlayer(state);
+      const hadCompletedStage = activePlayer.completedStageThisRound;
       state = playFrustrationComputerTurn(state, random);
+      const updatedPlayer = state.players.find(({ id }) => id === activePlayer.id)!;
+      if (!hadCompletedStage && updatedPlayer.completedStageThisRound) {
+        stageCompletions[activePlayer.id] = (stageCompletions[activePlayer.id] ?? 0) + 1;
+      }
     } catch (error) {
       if (!(error instanceof Error) || !/stalemate rule/u.test(error.message)) throw error;
-      return { state, actions, rounds: state.roundNumber, stopped: "stalemate" };
+      return { state, actions, rounds: state.roundNumber, stageCompletions, stopped: "stalemate" };
     }
     const conservedTiles = frustrationTileConservation(state);
     if (conservedTiles !== FRUSTRATION_RULES.tileCount) {
@@ -952,6 +980,7 @@ export function simulateFrustrationCampaign(options: {
     state,
     actions,
     rounds: state.roundNumber,
+    stageCompletions,
     stopped: state.status === "game-finished" ? "finished" : "limit",
   };
 }
