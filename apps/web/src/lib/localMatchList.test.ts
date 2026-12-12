@@ -28,3 +28,16 @@ test("local match list includes only resumable registered games in recent order"
     { saveId: "older", gameName: "Run Down", href: "/games/run-down" },
   ]);
 });
+
+test("Word Slide mode save keys resume the correct route", () => {
+  const entries = buildLocalMatchList([
+    summary({ id: "word-slide-standard:local-1", gameId: "word-slide" }),
+    summary({ id: "word-slide-lightning:local-1", gameId: "word-slide", updatedAt: "2026-12-10T13:00:00.000Z" }),
+    summary({ id: "word-slide-waterfall:local-1", gameId: "word-slide", updatedAt: "2026-12-10T14:00:00.000Z" }),
+  ]);
+  assert.deepEqual(entries.map(({ gameName, href }) => ({ gameName, href })), [
+    { gameName: "Word Slide — Waterfall", href: "/game/waterfall" },
+    { gameName: "Word Slide — Lightning", href: "/game/lightning" },
+    { gameName: "Word Slide", href: "/game" },
+  ]);
+});

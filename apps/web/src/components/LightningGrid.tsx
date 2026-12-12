@@ -12,8 +12,17 @@ import {
 } from "@/lib/wordDefinitions";
 import { InterstitialAdPlaceholder } from "@/components/InterstitialAdPlaceholder";
 import { GamePaceToggle, type GamePace } from "@/components/GamePaceToggle";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { triggerWordHaptic } from "@/lib/haptics";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
+import {
+  resumeWordSlideLightningSession,
+  validateWordSlideLightningSession,
+  WORD_SLIDE_LIGHTNING_RULES_VERSION,
+  WORD_SLIDE_LIGHTNING_SAVE_KEY,
+  wordSlideLightningSaveStatus,
+  type WordSlideLightningSession,
+} from "@/lib/wordSlideLightningSession";
 import {
   type CSSProperties,
   useCallback,
@@ -174,6 +183,7 @@ export function LightningGrid() {
   const [selected, setSelected] = useState<Position | null>(null);
   const [moves, setMoves] = useState<LightningMove[]>([]);
   const [remaining, setRemaining] = useState(ROUND_MS);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [score, setScore] = useState(0);
   const [completedWords, setCompletedWords] = useState<CompletedWord[]>([]);
   const [postingEligible, setPostingEligible] = useState(true);
@@ -189,9 +199,50 @@ export function LightningGrid() {
   const [phrase, setPhrase] = useState("Good job");
   const [boardId, setBoardId] = useState<string | null>(null);
   const [message, setMessage] = useState("Loading dictionary…");
+  const [recordedStats, setRecordedStats] = useState(false);
   const elapsedRef = useRef(0),
     recordedRef = useRef(false);
   const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+
+  const lightningSession = useMemo<WordSlideLightningSession | null>(() => {
+    const started = playing || wasStopped || moves.length > 0 || elapsedMs > 0;
+    if (!started || stages.length !== 10 || popup) return null;
+    const finished = completed === 10 || (pace === "timed" && remaining === 0);
+    return {
+      rulesVersion: WORD_SLIDE_LIGHTNING_RULES_VERSION,
+      pace,
+      stages: stages.map((item) => ({ word: item.word, initialBoard: clone(item.initialBoard) })),
+      stage,
+      completed,
+      board: clone(board),
+      moves: moves.map((move) => ({ ...move, from: { ...move.from }, to: { ...move.to } })),
+      remainingMs: remaining,
+      elapsedMs,
+      score,
+      completedWords: completedWords.map((item) => ({ ...item })),
+      status: finished ? "completed" : playing ? "playing" : "stopped",
+      recordedStats,
+      postingEligible,
+      attemptId,
+      boardId,
+    };
+  }, [attemptId, board, boardId, completed, completedWords, elapsedMs, moves, pace, playing, popup, postingEligible, recordedStats, remaining, score, stage, stages, wasStopped]);
+  const {
+    savedGame: savedLightningSession,
+    ready: lightningSaveReady,
+    error: lightningSaveError,
+  } = useLocalGameSession({
+    gameId: "word-slide",
+    saveKey: WORD_SLIDE_LIGHTNING_SAVE_KEY,
+    rulesVersion: WORD_SLIDE_LIGHTNING_RULES_VERSION,
+    game: lightningSession,
+    validate: validateWordSlideLightningSession,
+    status: wordSlideLightningSaveStatus,
+  });
+  const hasResumableLightningSession = lightningSaveReady
+    && savedLightningSession !== null
+    && savedLightningSession.status !== "completed"
+    && lightningSession === null;
 
   useEffect(() => {
     let cancelled = false;
@@ -210,6 +261,7 @@ export function LightningGrid() {
     if (!playing || popup) return;
     const timer = window.setInterval(() => {
       elapsedRef.current += 100;
+      setElapsedMs(elapsedRef.current);
       if (pace === "casual") return;
       elapsedRef.current = Math.min(ROUND_MS, elapsedRef.current);
       const next = ROUND_MS - elapsedRef.current;
@@ -253,6 +305,7 @@ export function LightningGrid() {
   useEffect(() => {
     if (!showScore || recordedRef.current || !postingEligible || !attemptId) return;
     recordedRef.current = true;
+    setRecordedStats(true);
     const longestWord = completedWords.reduce(
       (longest, item) => item.word.length > longest.length ? item.word : longest,
       "",
@@ -297,6 +350,8 @@ export function LightningGrid() {
 
   const startGame = async (forceNew = false) => {
     if (!words) return;
+    if (!forceNew && hasResumableLightningSession
+      && !window.confirm("Start a new Lightning game and replace the saved session on this device?")) return;
     const next =
       !forceNew && boardId && stages.length === 10 ? stages : generateStages(words, definitions);
     setPreparingGame(true);
@@ -323,7 +378,9 @@ export function LightningGrid() {
     setAttemptId(reserved);
     setPostingEligible(Boolean(reserved));
     elapsedRef.current = 0;
+    setElapsedMs(0);
     recordedRef.current = false;
+    setRecordedStats(false);
     setPlaying(true);
     setWasStopped(false);
     setMessage(
@@ -356,6 +413,34 @@ export function LightningGrid() {
       setWasStopped(false);
       setMessage("Game resumed.");
     }
+  };
+  const resumeSavedGame = () => {
+    if (!savedLightningSession || savedLightningSession.status === "completed") return;
+    const resumed = resumeWordSlideLightningSession(savedLightningSession);
+    void invalidateGameAttempt(apiBase, savedLightningSession.attemptId);
+    setPace(resumed.pace);
+    setStages(resumed.stages.map((item) => ({ word: item.word, initialBoard: clone(item.initialBoard) })));
+    setStage(resumed.stage);
+    setCompleted(resumed.completed);
+    setBoard(clone(resumed.board));
+    setSelected(null);
+    setMoves(resumed.moves.map((move) => ({ ...move, from: { ...move.from }, to: { ...move.to } })));
+    setRemaining(resumed.remainingMs);
+    elapsedRef.current = resumed.elapsedMs;
+    setElapsedMs(resumed.elapsedMs);
+    setScore(resumed.score);
+    setCompletedWords(resumed.completedWords.map((item) => ({ ...item })));
+    setPostingEligible(false);
+    setAttemptId(null);
+    setPlaying(false);
+    setWasStopped(true);
+    setPopup(null);
+    setCelebrating(false);
+    setShowScore(false);
+    recordedRef.current = resumed.recordedStats;
+    setRecordedStats(resumed.recordedStats);
+    setBoardId(resumed.boardId);
+    setMessage("Saved game restored. Restored games cannot be posted.");
   };
   const moveTile = (row: number, col: number) => {
     if (!playing || popup) return;
@@ -541,6 +626,21 @@ export function LightningGrid() {
             Complete one word at each stage, beginning with a 2-letter word and increasing through 11 letters. Move letters through open spaces; completing a stage pauses the timer briefly and advances to the next word. Finish all 10 stages before time runs out for the completion bonus.
           </p>
         </details>
+      )}
+
+      {!maximized && !showScore && hasResumableLightningSession && savedLightningSession && (
+        <section className="mb-4 rounded-xl bg-cyan-950/35 p-3 ring-1 ring-cyan-700/60">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-cyan-100">Saved Lightning game</p>
+              <p className="mt-0.5 text-xs text-cyan-200/70">Stage {savedLightningSession.stage + 1} of 10 · {savedLightningSession.moves.length} moves</p>
+            </div>
+            <button type="button" onClick={resumeSavedGame} className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-bold text-white ring-1 ring-cyan-400">Resume</button>
+          </div>
+        </section>
+      )}
+      {!maximized && lightningSaveError && (
+        <p className="mb-4 rounded-xl bg-rose-950/55 px-3 py-2 text-xs font-semibold text-rose-200 ring-1 ring-rose-800">{lightningSaveError}</p>
       )}
 
       {!showScore && (

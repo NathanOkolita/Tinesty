@@ -15,6 +15,15 @@ import { InterstitialAdPlaceholder } from "@/components/InterstitialAdPlaceholde
 import { triggerWordHaptic } from "@/lib/haptics";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { GamePaceToggle, type GamePace } from "@/components/GamePaceToggle";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
+import {
+  resumeWordSlideStandardSession,
+  validateWordSlideStandardSession,
+  WORD_SLIDE_STANDARD_RULES_VERSION,
+  WORD_SLIDE_STANDARD_SAVE_KEY,
+  wordSlideStandardSaveStatus,
+  type WordSlideStandardSession,
+} from "@/lib/wordSlideStandardSession";
 import {
   advanceWordMilestones,
   WORD_MILESTONE_THRESHOLDS,
@@ -331,6 +340,9 @@ export function LetterGrid() {
   const [boardCompleted, setBoardCompleted] = useState(false);
   const [roundSnapshotLocked, setRoundSnapshotLocked] = useState(false);
   const [moves, setMoves] = useState<RecordedMove[]>([]);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [discoveredWordRuns, setDiscoveredWordRuns] = useState<string[]>([]);
+  const [recordedStats, setRecordedStats] = useState(false);
   const [isReplaying, setIsReplaying] = useState(false);
   const [milestonesEarned, setMilestonesEarned] = useState(0);
   const [postedBoardId, setPostedBoardId] = useState<string | null>(null);
@@ -357,6 +369,49 @@ export function LetterGrid() {
   const recordedStatsRef = useRef(false);
   const discoveredWordRunsRef = useRef<Set<string>>(new Set());
   const celebratedRoundRef = useRef(false);
+
+  const standardSession = useMemo<WordSlideStandardSession | null>(() => {
+    if (difficulty === "kids" || !roundSnapshotLocked) return null;
+    const completed = boardCompleted || (pace === "timed" && remainingMs === 0);
+    return {
+      rulesVersion: WORD_SLIDE_STANDARD_RULES_VERSION,
+      difficulty,
+      pace,
+      grid: cloneGrid(grid),
+      initialGrid: cloneGrid(snapshot),
+      moves: moves.map((move) => ({
+        from: { ...move.from },
+        to: { ...move.to },
+        elapsedMs: move.elapsedMs,
+      })),
+      remainingMs,
+      elapsedMs,
+      milestonesEarned,
+      discoveredWordRuns: [...discoveredWordRuns].sort(),
+      status: completed ? "completed" : isPlaying ? "playing" : "stopped",
+      boardCompleted,
+      recordedStats,
+      postingEligible,
+      attemptId,
+      postedBoardId,
+    };
+  }, [attemptId, boardCompleted, difficulty, discoveredWordRuns, elapsedMs, grid, isPlaying, milestonesEarned, moves, pace, postedBoardId, postingEligible, recordedStats, remainingMs, roundSnapshotLocked, snapshot]);
+  const {
+    savedGame: savedStandardSession,
+    ready: standardSaveReady,
+    error: standardSaveError,
+  } = useLocalGameSession({
+    gameId: "word-slide",
+    saveKey: WORD_SLIDE_STANDARD_SAVE_KEY,
+    rulesVersion: WORD_SLIDE_STANDARD_RULES_VERSION,
+    game: standardSession,
+    validate: validateWordSlideStandardSession,
+    status: wordSlideStandardSaveStatus,
+  });
+  const hasResumableStandardSession = standardSaveReady
+    && savedStandardSession !== null
+    && savedStandardSession.status !== "completed"
+    && standardSession === null;
 
   const canMove = isPlaying && (pace === "casual" || remainingMs > 0) && !isReplaying;
 
@@ -471,8 +526,11 @@ export function LetterGrid() {
         discoveredWordRunsRef.current = wordSet
           ? new Set(computeGameScore(next, wordSet).runs.map(runKey))
           : new Set();
+        setDiscoveredWordRuns([...discoveredWordRunsRef.current]);
         elapsedMsRef.current = 0;
+        setElapsedMs(0);
         recordedStatsRef.current = false;
+        setRecordedStats(false);
         celebratedRoundRef.current = false;
         setPostedBoardId(null);
         setPublishedBoard(null);
@@ -492,6 +550,7 @@ export function LetterGrid() {
     if (!isPlaying) return;
     const id = window.setInterval(() => {
       elapsedMsRef.current += 1000;
+      setElapsedMs(elapsedMsRef.current);
       if (pace === "timed") setRemainingMs((current) => {
         const next = current <= 1000 ? 0 : current - 1000;
         if (next === 0) {
@@ -510,7 +569,9 @@ export function LetterGrid() {
     setMilestonesEarned(0);
     milestonesRef.current = 0;
     discoveredWordRunsRef.current = new Set();
+    setDiscoveredWordRuns([]);
     elapsedMsRef.current = 0;
+    setElapsedMs(0);
     setBoardCompleted(false);
     setWordCelebration(null);
     setPostingEligible(false);
@@ -530,8 +591,11 @@ export function LetterGrid() {
     setMilestonesEarned(0);
     milestonesRef.current = 0;
     discoveredWordRunsRef.current = new Set();
+    setDiscoveredWordRuns([]);
     elapsedMsRef.current = 0;
+    setElapsedMs(0);
     recordedStatsRef.current = false;
+    setRecordedStats(false);
     celebratedRoundRef.current = false;
     setEndCelebrationKey(0);
     setPostedBoardId(null);
@@ -560,8 +624,11 @@ export function LetterGrid() {
     discoveredWordRunsRef.current = nextDifficulty === "kids" && wordSet
       ? new Set(computeGameScore(next, wordSet).runs.map(runKey))
       : new Set();
+    setDiscoveredWordRuns([...discoveredWordRunsRef.current]);
     elapsedMsRef.current = 0;
+    setElapsedMs(0);
     recordedStatsRef.current = false;
+    setRecordedStats(false);
     celebratedRoundRef.current = false;
     setEndCelebrationKey(0);
     setPostedBoardId(null);
@@ -594,6 +661,8 @@ export function LetterGrid() {
 
   const handleStart = useCallback(async () => {
     if (isPlaying) return;
+    if (hasResumableStandardSession
+      && !window.confirm("Start a new Standard Word Slide game and replace the saved session on this device?")) return;
     const roundFinished = remainingMs <= 0 || boardCompleted;
     const startingGrid = roundFinished ? snapshot : grid;
     if (roundFinished) {
@@ -608,8 +677,11 @@ export function LetterGrid() {
       setMilestonesEarned(0);
       milestonesRef.current = 0;
       discoveredWordRunsRef.current = new Set();
+      setDiscoveredWordRuns([]);
       elapsedMsRef.current = 0;
+      setElapsedMs(0);
       recordedStatsRef.current = false;
+      setRecordedStats(false);
       celebratedRoundRef.current = false;
       setEndCelebrationKey(0);
       setPublishedBoard(null);
@@ -630,10 +702,11 @@ export function LetterGrid() {
         computeGameScore(startingGrid, wordSet).runs.map(runKey),
       );
       discoveredWordRunsRef.current = new Set(startingRuns);
+      setDiscoveredWordRuns([...startingRuns]);
     }
     setIsPlaying(true);
     setWasStopped(false);
-  }, [boardCompleted, difficulty, grid, isPlaying, postedBoardId, remainingMs, roundSnapshotLocked, snapshot, wordSet]);
+  }, [boardCompleted, difficulty, grid, hasResumableStandardSession, isPlaying, postedBoardId, remainingMs, roundSnapshotLocked, snapshot, wordSet]);
 
   const handleStop = useCallback(() => {
     void invalidateGameAttempt(apiBase, attemptId);
@@ -665,8 +738,11 @@ export function LetterGrid() {
     discoveredWordRunsRef.current = wordSet
       ? new Set(computeGameScore(next, wordSet).runs.map(runKey))
       : new Set();
+    setDiscoveredWordRuns([...discoveredWordRunsRef.current]);
     elapsedMsRef.current = 0;
+    setElapsedMs(0);
     recordedStatsRef.current = false;
+    setRecordedStats(false);
     celebratedRoundRef.current = false;
     setEndCelebrationKey(0);
     setPostedBoardId(null);
@@ -680,6 +756,45 @@ export function LetterGrid() {
     setIsPlaying(true);
     setWasStopped(false);
   }, [difficulty, wordSet]);
+
+  const handleResumeSavedSession = useCallback(() => {
+    if (!savedStandardSession || savedStandardSession.status === "completed") return;
+    const resumed = resumeWordSlideStandardSession(savedStandardSession);
+    void invalidateGameAttempt(apiBase, savedStandardSession.attemptId);
+    setDifficulty(resumed.difficulty);
+    setPace(resumed.pace);
+    setGrid(cloneGrid(resumed.grid));
+    setSnapshot(cloneGrid(resumed.initialGrid));
+    setRemainingMs(resumed.remainingMs);
+    setBoardCompleted(resumed.boardCompleted);
+    setWordCelebration(null);
+    setIsPlaying(false);
+    setWasStopped(true);
+    setRoundSnapshotLocked(true);
+    setSelected(null);
+    setMoves(resumed.moves.map((move) => ({
+      from: { ...move.from },
+      to: { ...move.to },
+      elapsedMs: move.elapsedMs,
+    })));
+    setMilestonesEarned(resumed.milestonesEarned);
+    milestonesRef.current = resumed.milestonesEarned;
+    discoveredWordRunsRef.current = new Set(resumed.discoveredWordRuns);
+    setDiscoveredWordRuns([...resumed.discoveredWordRuns]);
+    elapsedMsRef.current = resumed.elapsedMs;
+    setElapsedMs(resumed.elapsedMs);
+    recordedStatsRef.current = resumed.recordedStats;
+    setRecordedStats(resumed.recordedStats);
+    celebratedRoundRef.current = false;
+    setEndCelebrationKey(0);
+    setPostedBoardId(resumed.postedBoardId);
+    setPublishedBoard(null);
+    setNewRecords([]);
+    setLeaderboard([]);
+    setAttemptId(null);
+    setPostingEligible(false);
+    setBoardMessage("Saved game restored. Restored games cannot be posted.");
+  }, [savedStandardSession]);
 
   const commitMove = useCallback(
     (next: Cell[][], from: Position, to: Position) => {
@@ -704,6 +819,7 @@ export function LetterGrid() {
           setWordCelebration(newlyDiscovered.map((key) => key.split(":", 1)[0]!.toUpperCase()).join(" · "));
         }
         newlyDiscovered.forEach((key) => discoveredWordRunsRef.current.add(key));
+        setDiscoveredWordRuns([...discoveredWordRunsRef.current]);
         const milestoneProgress = advanceWordMilestones(
           milestonesRef.current,
           score.wordCount,
@@ -889,8 +1005,11 @@ export function LetterGrid() {
       setMilestonesEarned(0);
       milestonesRef.current = 0;
       discoveredWordRunsRef.current = new Set();
+      setDiscoveredWordRuns([]);
       elapsedMsRef.current = 0;
+      setElapsedMs(0);
       recordedStatsRef.current = false;
+      setRecordedStats(false);
       celebratedRoundRef.current = false;
       setEndCelebrationKey(0);
       setPublishedBoard(null);
@@ -987,6 +1106,7 @@ export function LetterGrid() {
       !attemptId
     ) return;
     recordedStatsRef.current = true;
+    setRecordedStats(true);
     if (difficulty === "kids") return;
     const records: string[] = [];
     if (roundScore.finalScore > stats.bestScore) records.push("New all-time best score");
@@ -1112,6 +1232,24 @@ export function LetterGrid() {
       )}
       {!boardMaximized && difficulty === "kids" && boardPotential && <section className="rounded-xl bg-sky-950/60 p-3 ring-1 ring-sky-800"><h2 className="text-sm font-semibold text-white">Possible words</h2><div className="mt-3 flex max-h-32 flex-wrap gap-2 overflow-y-auto">{boardPotential.possibleWords.map((word) => <span key={word} className="rounded-full bg-sky-900 px-2.5 py-1 text-sm font-medium uppercase text-sky-100">{word}</span>)}</div></section>}
       </div></details>}
+      {!boardMaximized && hasResumableStandardSession && (
+        <section className="mb-4 rounded-xl bg-cyan-950/35 p-3 ring-1 ring-cyan-700/60">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-cyan-100">Saved Standard game</p>
+              <p className="mt-0.5 text-xs text-cyan-200/70">{savedStandardSession.difficulty} · {savedStandardSession.pace} · {savedStandardSession.moves.length} moves</p>
+            </div>
+            <button type="button" onClick={handleResumeSavedSession} className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-bold text-white ring-1 ring-cyan-400">
+              Resume
+            </button>
+          </div>
+        </section>
+      )}
+      {!boardMaximized && standardSaveError && (
+        <p className="mb-4 rounded-xl bg-rose-950/55 px-3 py-2 text-xs font-semibold text-rose-200 ring-1 ring-rose-800">
+          {standardSaveError}
+        </p>
+      )}
       <div
         className={[
           "shrink-0 items-center justify-center transition-[margin,padding,gap] duration-300 ease-out motion-reduce:transition-none",

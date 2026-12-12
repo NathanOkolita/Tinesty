@@ -8,9 +8,18 @@ import { invalidateGameAttempt, reserveGameAttempt } from "@/lib/gameAttempts";
 import { recordCompletedGameForInterstitial } from "@/lib/interstitialAds";
 import { InterstitialAdPlaceholder } from "@/components/InterstitialAdPlaceholder";
 import { GamePaceToggle } from "@/components/GamePaceToggle";
+import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { findValidWordRuns, scoreWordLength } from "@/lib/wordHighlight";
 import { triggerWordHaptic } from "@/lib/haptics";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
+import {
+  resumeWordSlideWaterfallSession,
+  validateWordSlideWaterfallSession,
+  WORD_SLIDE_WATERFALL_RULES_VERSION,
+  WORD_SLIDE_WATERFALL_SAVE_KEY,
+  wordSlideWaterfallSaveStatus,
+  type WordSlideWaterfallSession,
+} from "@/lib/wordSlideWaterfallSession";
 
 const ROWS = 11,
   COLS = 7,
@@ -119,6 +128,9 @@ export function WaterfallGrid() {
   const foundRef = useRef(new Set<string>());
   const [selected, setSelected] = useState<Position | null>(null);
   const [remaining, setRemaining] = useState(BASE_MS);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [nextDrop, setNextDrop] = useState(0);
+  const [milestonesEarned, setMilestonesEarned] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [wasStopped, setWasStopped] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -131,6 +143,7 @@ export function WaterfallGrid() {
   const [postingEligible, setPostingEligible] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [message, setMessage] = useState("Loading dictionary…");
+  const [recordedStats, setRecordedStats] = useState(false);
   const elapsedRef = useRef(0),
     nextDropRef = useRef(0),
     milestoneRef = useRef(0),
@@ -140,6 +153,42 @@ export function WaterfallGrid() {
     () => foundWords.reduce((sum, item) => sum + item.points, 0),
     [foundWords],
   );
+  const waterfallSession = useMemo<WordSlideWaterfallSession | null>(() => {
+    const started = playing || wasStopped || moves.length > 0 || elapsedMs > 0;
+    if (!started || schedule.length !== 24 || nextDrop < 1) return null;
+    return {
+      rulesVersion: WORD_SLIDE_WATERFALL_RULES_VERSION,
+      schedule: schedule.map((batch) => ({ letters: batch.letters, columns: [...batch.columns] })),
+      board: clone(board),
+      moves: moves.map((move) => ({ ...move, from: { ...move.from }, to: { ...move.to } })),
+      foundWords: foundWords.map((word) => ({ ...word })),
+      remainingMs: remaining,
+      elapsedMs,
+      nextDrop,
+      milestonesEarned,
+      status: finished ? "completed" : playing ? "playing" : "stopped",
+      recordedStats,
+      postingEligible,
+      attemptId,
+      boardId,
+    };
+  }, [attemptId, board, boardId, elapsedMs, finished, foundWords, milestonesEarned, moves, nextDrop, playing, postingEligible, recordedStats, remaining, schedule, wasStopped]);
+  const {
+    savedGame: savedWaterfallSession,
+    ready: waterfallSaveReady,
+    error: waterfallSaveError,
+  } = useLocalGameSession({
+    gameId: "word-slide",
+    saveKey: WORD_SLIDE_WATERFALL_SAVE_KEY,
+    rulesVersion: WORD_SLIDE_WATERFALL_RULES_VERSION,
+    game: waterfallSession,
+    validate: validateWordSlideWaterfallSession,
+    status: wordSlideWaterfallSaveStatus,
+  });
+  const hasResumableWaterfallSession = waterfallSaveReady
+    && savedWaterfallSession !== null
+    && savedWaterfallSession.status !== "completed"
+    && waterfallSession === null;
 
   useEffect(() => {
     let cancelled = false;
@@ -163,6 +212,7 @@ export function WaterfallGrid() {
   useEffect(() => {
     if (finished && !recordedRef.current && postingEligible && attemptId) {
       recordedRef.current = true;
+      setRecordedStats(true);
       const longestWord = foundWords.reduce(
         (longest, item) => item.word.length > longest.length ? item.word : longest,
         "",
@@ -201,6 +251,7 @@ export function WaterfallGrid() {
       if (reached > milestoneRef.current) {
         const earned = reached - milestoneRef.current;
         milestoneRef.current = reached;
+        setMilestonesEarned(reached);
         setRemaining((value) => value + earned * BONUS_MS);
         setMessage(
           `+${earned * 20} seconds for ${foundRef.current.size} unique words!`,
@@ -214,12 +265,14 @@ export function WaterfallGrid() {
     if (!playing || !schedule.length) return;
     const timer = window.setInterval(() => {
       elapsedRef.current += 100;
+      setElapsedMs(elapsedRef.current);
       let next = boardRef.current;
       while (
         nextDropRef.current * DROP_MS <= elapsedRef.current
       ) {
         next = drop(next, schedule[nextDropRef.current]);
         nextDropRef.current++;
+        setNextDrop(nextDropRef.current);
       }
       if (next !== boardRef.current) {
         boardRef.current = next;
@@ -279,6 +332,8 @@ export function WaterfallGrid() {
 
   const startGame = async (forceNew = false) => {
     if (!words || preparing) return;
+    if (!forceNew && hasResumableWaterfallSession
+      && !window.confirm("Start a new Waterfall game and replace the saved session on this device?")) return;
     const replayBoardId = forceNew ? null : boardId;
     const nextSchedule =
       replayBoardId && schedule.length === 24 ? schedule : generateSchedule();
@@ -298,14 +353,18 @@ export function WaterfallGrid() {
     boardRef.current = initial;
     setBoard(initial);
     nextDropRef.current = 1;
+    setNextDrop(1);
     foundRef.current = new Set();
     setFoundWords([]);
     setMoves([]);
     setSelected(null);
     setRemaining(BASE_MS);
     elapsedRef.current = 0;
+    setElapsedMs(0);
     milestoneRef.current = 0;
+    setMilestonesEarned(0);
     recordedRef.current = false;
+    setRecordedStats(false);
     setFinished(false);
     setCelebrating(false);
     setPlaying(true);
@@ -325,6 +384,35 @@ export function WaterfallGrid() {
     setPostingEligible(false);
     setAttemptId(null);
     setMessage("Game stopped. Resumed games cannot be posted. Resume or start a new game.");
+  };
+  const resumeSavedGame = () => {
+    if (!savedWaterfallSession || savedWaterfallSession.status === "completed") return;
+    const resumed = resumeWordSlideWaterfallSession(savedWaterfallSession);
+    void invalidateGameAttempt(apiBase, savedWaterfallSession.attemptId);
+    setSchedule(resumed.schedule.map((batch) => ({ letters: batch.letters, columns: [...batch.columns] })));
+    boardRef.current = clone(resumed.board);
+    setBoard(clone(resumed.board));
+    setMoves(resumed.moves.map((move) => ({ ...move, from: { ...move.from }, to: { ...move.to } })));
+    setFoundWords(resumed.foundWords.map((word) => ({ ...word })));
+    foundRef.current = new Set(resumed.foundWords.map(({ word }) => word));
+    setSelected(null);
+    setRemaining(resumed.remainingMs);
+    elapsedRef.current = resumed.elapsedMs;
+    setElapsedMs(resumed.elapsedMs);
+    nextDropRef.current = resumed.nextDrop;
+    setNextDrop(resumed.nextDrop);
+    milestoneRef.current = resumed.milestonesEarned;
+    setMilestonesEarned(resumed.milestonesEarned);
+    setPlaying(false);
+    setWasStopped(true);
+    setFinished(false);
+    setCelebrating(false);
+    setBoardId(resumed.boardId);
+    setAttemptId(null);
+    setPostingEligible(false);
+    recordedRef.current = resumed.recordedStats;
+    setRecordedStats(resumed.recordedStats);
+    setMessage("Saved game restored. Restored games cannot be posted.");
   };
   const moveTile = (row: number, col: number) => {
     if (!playing) return;
@@ -467,6 +555,20 @@ export function WaterfallGrid() {
             Three new letters enter the top row every 10 seconds while the board shifts down. Slide letters through open spaces to form words across or down. Each unique word scores once and remains counted after it falls away; every 10 unique words adds 20 seconds. The fixed supply contains 72 letters.
           </p>
         </details>
+      )}
+      {!maximized && !finished && hasResumableWaterfallSession && savedWaterfallSession && (
+        <section className="mb-4 rounded-xl bg-cyan-950/35 p-3 ring-1 ring-cyan-700/60">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-cyan-100">Saved Waterfall game</p>
+              <p className="mt-0.5 text-xs text-cyan-200/70">{savedWaterfallSession.foundWords.length} words · {savedWaterfallSession.moves.length} moves</p>
+            </div>
+            <button type="button" onClick={resumeSavedGame} className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-bold text-white ring-1 ring-cyan-400">Resume</button>
+          </div>
+        </section>
+      )}
+      {!maximized && waterfallSaveError && (
+        <p className="mb-4 rounded-xl bg-rose-950/55 px-3 py-2 text-xs font-semibold text-rose-200 ring-1 ring-rose-800">{waterfallSaveError}</p>
       )}
       {celebrating && (
         <div className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center">

@@ -10,14 +10,15 @@ import {
 
 export function useLocalGameSession<T>(options: {
   gameId: string;
+  saveKey?: string;
   rulesVersion: string;
   game: T | null;
   validate: (value: unknown) => T;
   status: (game: T) => LocalGameStatus;
 }) {
-  const { gameId, rulesVersion, game, validate, status } = options;
+  const { gameId, saveKey = gameId, rulesVersion, game, validate, status } = options;
   const { activePlayer } = useLocalProfiles();
-  const saveId = `${gameId}:${activePlayer.id}`;
+  const saveId = `${saveKey}:${activePlayer.id}`;
   const [savedGame, setSavedGame] = useState<T | null>(null);
   const [loadedSaveId, setLoadedSaveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
