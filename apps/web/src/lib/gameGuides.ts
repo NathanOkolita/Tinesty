@@ -187,7 +187,7 @@ export const GAME_GUIDES: readonly GameGuide[] = [
         title: "Turn sequence",
         paragraphs: [
           "Before drawing, optionally place the complete current stage using only tiles already in hand. Then draw exactly one tile from the concealed stock or the top discard.",
-          "After drawing, a stage-qualified player may extend table melds or create an extra set or run of at least three. Discard one tile to end the turn; with exactly one tile left, retain it and end without discarding.",
+          "After drawing, a stage-qualified player may extend table melds or create an extra set or run of at least three. Discard one tile to end the turn; discarding your final tile ends the round.",
         ],
       },
       {

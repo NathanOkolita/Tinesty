@@ -2,7 +2,7 @@ import { getAiOpponentForSeat } from "./aiRoster.ts";
 import { generatePlayerNames, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const FRUSTRATION_RULES = {
-  version: "frustration-local-1",
+  version: "frustration-local-2",
   minimumPlayers: 2,
   maximumPlayers: 4,
   handSize: 13,
@@ -703,7 +703,6 @@ function advanceTurn(state: FrustrationGameState, message: string): FrustrationG
 export function discardFrustrationTile(state: FrustrationGameState, playerId: string, tileId: string): FrustrationGameState {
   if (state.status !== "playing" || state.phase !== "play" || currentPlayer(state).id !== playerId) return state;
   const player = currentPlayer(state);
-  if (player.hand.length <= 1) throw new Error("Retain the last tile and end the turn without discarding");
   const tile = player.hand.find(({ id }) => id === tileId);
   if (!tile) throw new Error("Discard a tile from the current hand");
   const next = {
@@ -713,14 +712,8 @@ export function discardFrustrationTile(state: FrustrationGameState, playerId: st
       : candidate),
     discardPile: [...state.discardPile, tile],
   };
+  if (player.hand.length === 1) return settleRound(next, playerId);
   return advanceTurn(next, `${player.name} discarded ${tile.rank}.`);
-}
-
-export function endFrustrationTurnWithLastTile(state: FrustrationGameState, playerId: string): FrustrationGameState {
-  if (state.status !== "playing" || state.phase !== "play" || currentPlayer(state).id !== playerId) return state;
-  const player = currentPlayer(state);
-  if (player.hand.length !== 1) throw new Error("Only a single retained tile ends a turn without a discard");
-  return advanceTurn(state, `${player.name} retained the final tile and ended the turn.`);
 }
 
 export function startNextFrustrationRound(
@@ -886,7 +879,6 @@ export function playFrustrationComputerTurn(
   }
   if (next.status !== "playing" || next.phase !== "play") return next;
   const active = currentPlayer(next);
-  if (active.hand.length === 1) return endFrustrationTurnWithLastTile(next, active.id);
   const discard = [...active.hand]
     .sort((left, right) => computerTileRetention(left, active.hand, active.stage)
       - computerTileRetention(right, active.hand, active.stage)

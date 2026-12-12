@@ -7,10 +7,10 @@ import {
   currentFrustrationPlayer,
   discardFrustrationTile,
   drawFrustrationTile,
-  endFrustrationTurnWithLastTile,
   extendFrustrationMeld,
   frustrationCurrentHandTileIds,
   findFrustrationInitialStage,
+  FRUSTRATION_RULES,
   FRUSTRATION_STAGES,
   frustrationTileConservation,
   placeFrustrationExtraMeld,
@@ -281,20 +281,28 @@ test("skipping placement, drawing, and discarding advances one turn", () => {
   assert.notEqual(currentFrustrationPlayer(game).id, player.id);
 });
 
-test("a single remaining tile is retained and ends the turn without discard", () => {
+test("discarding the final tile places it on the discard pile and settles the round", () => {
   let game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
   const player = currentFrustrationPlayer(game);
+  const returnedTiles = player.hand.slice(1);
   game = {
     ...game,
+    stock: [...game.stock, ...returnedTiles],
     phase: "play",
     players: game.players.map((candidate) => candidate.id === player.id
       ? { ...candidate, hand: [candidate.hand[0]!] }
       : candidate),
   };
   const discardCount = game.discardPile.length;
-  game = endFrustrationTurnWithLastTile(game, player.id);
-  assert.equal(game.discardPile.length, discardCount);
-  assert.equal(game.turnNumber, 2);
+  const finalTile = currentFrustrationPlayer(game).hand[0]!;
+  game = discardFrustrationTile(game, player.id, finalTile.id);
+  assert.equal(game.discardPile.length, discardCount + 1);
+  assert.equal(game.discardPile.at(-1)?.id, finalTile.id);
+  assert.equal(game.status, "round-finished");
+  assert.equal(game.phase, "finished");
+  assert.equal(game.roundWinnerId, player.id);
+  assert.equal(game.players.find(({ id }) => id === player.id)?.hand.length, 0);
+  assert.equal(frustrationTileConservation(game), FRUSTRATION_RULES.tileCount);
 });
 
 test("stock recycling retains the top discard and shuffles every older discard", () => {

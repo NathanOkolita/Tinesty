@@ -8,7 +8,7 @@ Frustration local games now support a mix of one to four human players and deter
 
 The engine adds a reusable stage-search function that discovers legal, disjoint meld groups for every approved stage. It prefers natural tiles before wilds, assigns permanent represented ranks and colors to wilds, and validates the complete result through the same rule functions used for human play.
 
-On a computer turn the policy can place the full pre-draw stage, choose a discard that makes a future stage or immediate table play possible, draw, extend existing sets/runs, form extra melds, and discard or retain the final tile. Computer hands remain hidden in the UI. Every action uses the public game-engine commands rather than mutating state around validation.
+On a computer turn the policy can place the full pre-draw stage, choose a discard that makes a future stage or immediate table play possible, draw, extend existing sets/runs, form extra melds, and discard. The later 2026-12-11 owner decision permits a final-tile discard to go out and supersedes the retain-final-tile behavior that existed at this checkpoint. Computer hands remain hidden in the UI. Every action uses the public game-engine commands rather than mutating state around validation.
 
 Computer-turn presentation uses the shared AI speed preference (1×, 2×, 4×, or instant), consistent with Run Down. This changes only UI pacing; the deterministic engine policy and committed state are identical at every speed.
 
