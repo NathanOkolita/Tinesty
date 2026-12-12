@@ -32,5 +32,8 @@ Completed sessions remain available to the retention policy but are not offered 
 
 - The web suite includes validator, corruption, completion, and forced-unpostable-resume coverage for all three modes.
 - Matches routing covers Standard, Lightning, and Waterfall save identities.
+- Production-export browser acceptance starts, stops, lists, restores paused,
+  and explicitly resumes all three modes in portrait phone and tablet
+  emulation. See `GATE_4_WORD_SLIDE_BROWSER_ACCEPTANCE.md`.
 - Repository lint and the production static build pass.
-- Device installation and interaction acceptance remain governed by `LOCAL_GAME_ACCEPTANCE_MATRIX.md`.
+- Physical-device interaction acceptance remains governed by `LOCAL_GAME_ACCEPTANCE_MATRIX.md`.
