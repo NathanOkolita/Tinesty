@@ -6,10 +6,12 @@ import { aiPresentationDelay } from "@/lib/aiPresentation";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
+import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
+import { defaultAiSeatConfigurations, reconcileAiSeatConfigurations } from "@/lib/aiRoster";
 import {
   confirmRunDownFaceUp,
   createRunDownGame,
@@ -23,7 +25,6 @@ import {
   runDownPlayerStage,
   validateRunDownGameState,
   type RunDownColor,
-  type RunDownDifficulty,
   type RunDownGameState,
   type RunDownPlayer,
   type RunDownTile,
@@ -117,7 +118,7 @@ export function RunDownGame() {
   const { aiAnimationSpeed } = useAppState();
   const [playerCount, setPlayerCount] = useState(2);
   const [humanCount, setHumanCount] = useState(1);
-  const [aiDifficulty, setAiDifficulty] = useState<RunDownDifficulty>("intermediate");
+  const [aiPlayers, setAiPlayers] = useState(() => defaultAiSeatConfigurations(1));
   const [names, setNames] = useState<string[]>(() => generatePlayerNames(4, () => 0));
   const [game, setGame] = useState<RunDownGameState | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
@@ -144,6 +145,7 @@ export function RunDownGame() {
   const stage = game && activePlayer ? runDownPlayerStage(activePlayer, game.drawPile.length) : null;
   const legalIds = useMemo(() => game && activePlayer ? legalRunDownTileIds(game, activePlayer.id) : [], [game, activePlayer]);
   const mustPickUp = Boolean(game && activePlayer && mustPickUpRunDownPile(game, activePlayer.id));
+  const computerPlayers = reconcileAiSeatConfigurations(aiPlayers, playerCount - humanCount);
 
   useEffect(() => {
     if (!game || game.status !== "playing" || activePlayer?.kind !== "computer") return;
@@ -162,7 +164,7 @@ export function RunDownGame() {
       playerCount,
       humanPlayerCount: humanCount,
       humanPlayerNames: names.slice(0, humanCount),
-      aiDifficulty,
+      aiPlayers: computerPlayers,
     }));
   };
 
@@ -200,7 +202,7 @@ export function RunDownGame() {
           {saveReady && saveError && <p role="alert" className="mb-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
           {saveReady && savedGame && !saveError && <button type="button" onClick={() => { setSelected([]); setReadyTurn(0); setGame(savedGame); }} className="mb-5 w-full rounded-xl bg-cyan-700 px-4 py-3 font-black text-white">{savedGame.status === "finished" ? "View last result" : `Resume turn ${savedGame.turnNumber}`}</button>}
           <LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanCount} onTotalPlayersChange={setPlayerCount} onHumanPlayersChange={setHumanCount} />
-          {humanCount < playerCount && <label className="mt-5 block text-sm font-bold text-zinc-300">Computer difficulty<select value={aiDifficulty} onChange={(event) => setAiDifficulty(event.target.value as RunDownDifficulty)} className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-white"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="expert">Expert</option></select></label>}
+          <AiOpponentSetup configurations={computerPlayers} onChange={setAiPlayers} />
           <GeneratedPlayerAvatars count={humanCount} names={names} onChange={setNames} />
           <button type="button" onClick={startGame} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Start local game</button>
         </section>

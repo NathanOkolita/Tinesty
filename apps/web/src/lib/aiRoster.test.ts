@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AI_OPPONENTS, getAiOpponent, getAiOpponentForSeat } from "./aiRoster.ts";
+import { AI_OPPONENTS, defaultAiSeatConfigurations, getAiOpponent, getAiOpponentForSeat, reconcileAiSeatConfigurations, validateAiSeatConfigurations } from "./aiRoster.ts";
 
 test("shared roster contains the twelve approved Dickens opponents in stable order", () => {
   assert.deepEqual(
@@ -29,4 +29,23 @@ test("stable lookup and seat assignment are deterministic", () => {
   assert.equal(getAiOpponentForSeat(0).id, "herbert-pocket");
   assert.equal(getAiOpponentForSeat(12).id, "herbert-pocket");
   assert.throws(() => getAiOpponentForSeat(-1), /non-negative integer/);
+});
+
+test("computer seat configurations default uniquely and validate difficulty", () => {
+  const configurations = defaultAiSeatConfigurations(4);
+  assert.equal(new Set(configurations.map(({ opponentId }) => opponentId)).size, 4);
+  assert.equal(configurations.every(({ difficulty }) => difficulty === "intermediate"), true);
+  assert.deepEqual(validateAiSeatConfigurations(configurations, 4), configurations);
+  assert.throws(() => validateAiSeatConfigurations([configurations[0]!, configurations[0]!], 2), /different approved/);
+});
+
+test("computer seat reconciliation preserves choices and repairs duplicate opponents", () => {
+  const first = defaultAiSeatConfigurations(2);
+  const expanded = reconcileAiSeatConfigurations([
+    { ...first[1]!, difficulty: "expert" },
+    { ...first[1]!, difficulty: "beginner" },
+  ], 3);
+  assert.equal(expanded[0]!.opponentId, first[1]!.opponentId);
+  assert.equal(expanded[0]!.difficulty, "expert");
+  assert.equal(new Set(expanded.map(({ opponentId }) => opponentId)).size, 3);
 });

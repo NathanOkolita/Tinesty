@@ -1,8 +1,8 @@
-import { getAiOpponentForSeat } from "./aiRoster.ts";
+import { getAiOpponent, isAiDifficulty, validateAiSeatConfigurations, type AiDifficulty, type AiOpponentId, type AiSeatConfiguration } from "./aiRoster.ts";
 import { generatePlayerNames, playerIdentityFromName } from "./playerAnimals.ts";
 
 export const FRUSTRATION_RULES = {
-  version: "frustration-local-2",
+  version: "frustration-local-3",
   minimumPlayers: 2,
   maximumPlayers: 4,
   handSize: 13,
@@ -72,6 +72,8 @@ export type FrustrationPlayer = {
   id: string;
   name: string;
   kind: "human" | "computer";
+  aiOpponentId: AiOpponentId | null;
+  aiDifficulty: AiDifficulty | null;
   teamId: "team-1" | "team-2" | null;
   stage: number;
   score: number;
@@ -399,6 +401,7 @@ export function createFrustrationGame(
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
     teamMode?: boolean;
+    aiPlayers?: readonly AiSeatConfiguration[];
   },
   random: () => number = Math.random,
 ): FrustrationGameState {
@@ -408,7 +411,7 @@ export function createFrustrationGame(
     throw new Error("Frustration requires two to four players");
   }
   const humanCount = options.humanPlayerCount ?? 1;
-  if (!Number.isInteger(humanCount) || humanCount < 1 || humanCount > options.playerCount) {
+  if (!Number.isInteger(humanCount) || humanCount < 0 || humanCount > options.playerCount) {
     throw new Error("Human player count must fit within the selected seats");
   }
   if (options.teamMode && options.playerCount !== 4) {
@@ -423,13 +426,17 @@ export function createFrustrationGame(
     || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
     throw new Error("Human players must use different generated adjective + animal names and avatars");
   }
+  const aiPlayers = validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanCount);
   const deck = shuffled(createFrustrationTiles(), random);
   const players: FrustrationPlayer[] = Array.from({ length: options.playerCount }, (_, index) => {
     const kind = index < humanCount ? "human" as const : "computer" as const;
+    const ai = kind === "computer" ? aiPlayers[index - humanCount]! : null;
     return {
       id: kind === "human" ? `local-${index + 1}` : `computer-${index + 1}`,
-      name: kind === "human" ? humanPlayerNames[index]! : getAiOpponentForSeat(index - humanCount).name,
+      name: kind === "human" ? humanPlayerNames[index]! : getAiOpponent(ai!.opponentId)!.name,
       kind,
+      aiOpponentId: ai?.opponentId ?? null,
+      aiDifficulty: ai?.difficulty ?? null,
       teamId: options.teamMode ? (index % 2 === 0 ? "team-1" : "team-2") : null,
       stage: 1,
       score: 0,
@@ -870,7 +877,8 @@ export function playFrustrationComputerTurn(
     }
     next = drawFrustrationTile(next, player.id, source, random);
   }
-  for (let actions = 0; actions < 20 && next.status === "playing" && next.phase === "play"; actions += 1) {
+  const maximumTableActions = player.aiDifficulty === "beginner" ? 1 : player.aiDifficulty === "intermediate" ? 8 : 20;
+  for (let actions = 0; actions < maximumTableActions && next.status === "playing" && next.phase === "play"; actions += 1) {
     const active = currentPlayer(next);
     if (!active.qualifiedThisRound) break;
     const played = tryComputerTablePlay(next, active.id);
@@ -880,10 +888,12 @@ export function playFrustrationComputerTurn(
   if (next.status !== "playing" || next.phase !== "play") return next;
   const active = currentPlayer(next);
   const discard = [...active.hand]
-    .sort((left, right) => computerTileRetention(left, active.hand, active.stage)
-      - computerTileRetention(right, active.hand, active.stage)
-      || tilePoints(right) - tilePoints(left)
-      || right.id.localeCompare(left.id))[0];
+    .sort((left, right) => active.aiDifficulty === "beginner"
+      ? tilePoints(right) - tilePoints(left) || right.id.localeCompare(left.id)
+      : computerTileRetention(left, active.hand, active.stage)
+        - computerTileRetention(right, active.hand, active.stage)
+        || tilePoints(right) - tilePoints(left)
+        || right.id.localeCompare(left.id))[0];
   if (!discard) throw new Error("Frustration computer has no tile to discard");
   return discardFrustrationTile(next, active.id, discard.id);
 }
@@ -905,6 +915,7 @@ export type FrustrationSimulationResult = {
 export function simulateFrustrationCampaign(options: {
   seed: number;
   playerCount: 2 | 3 | 4;
+  difficulty?: AiDifficulty;
   actionLimit?: number;
 }): FrustrationSimulationResult {
   let randomState = options.seed >>> 0;
@@ -912,14 +923,14 @@ export function simulateFrustrationCampaign(options: {
     randomState = (Math.imul(randomState, 1_664_525) + 1_013_904_223) >>> 0;
     return randomState / 2 ** 32;
   };
-  let state = createFrustrationGame({ playerCount: options.playerCount, humanPlayerCount: 1 }, random);
-  state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
+  const difficulty = options.difficulty ?? "intermediate";
+  const aiPlayers = validateAiSeatConfigurations(undefined, options.playerCount).map((configuration) => ({ ...configuration, difficulty }));
+  let state = createFrustrationGame({ playerCount: options.playerCount, humanPlayerCount: 0, aiPlayers }, random);
   const actionLimit = options.actionLimit ?? 10_000;
   let actions = 0;
   while (actions < actionLimit && state.status !== "game-finished") {
     if (state.status === "round-finished") {
       state = startNextFrustrationRound(state, random);
-      state = { ...state, players: state.players.map((player) => ({ ...player, kind: "computer" as const })) };
     }
     try {
       state = playFrustrationComputerTurn(state, random);
@@ -1039,6 +1050,11 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
       || typeof candidate.id !== "string" || !candidate.id
       || typeof candidate.name !== "string" || !candidate.name
       || (candidate.kind !== "human" && candidate.kind !== "computer")
+      || !((candidate.kind === "human" && candidate.aiOpponentId === null && candidate.aiDifficulty === null)
+        || (candidate.kind === "computer" && typeof candidate.aiOpponentId === "string"
+          && getAiOpponent(candidate.aiOpponentId as AiOpponentId)
+          && getAiOpponent(candidate.aiOpponentId as AiOpponentId)!.name === candidate.name
+          && isAiDifficulty(candidate.aiDifficulty)))
       || !(candidate.teamId === null || candidate.teamId === "team-1" || candidate.teamId === "team-2")
       || !Number.isInteger(candidate.stage) || (candidate.stage as number) < 1 || (candidate.stage as number) > 9
       || !Number.isInteger(candidate.score) || (candidate.score as number) < 0
@@ -1050,6 +1066,8 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
       id: candidate.id,
       name: candidate.name,
       kind: candidate.kind,
+      aiOpponentId: candidate.aiOpponentId as AiOpponentId | null,
+      aiDifficulty: candidate.aiDifficulty as AiDifficulty | null,
       teamId: candidate.teamId,
       stage: candidate.stage as number,
       score: candidate.score as number,
@@ -1066,7 +1084,9 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
     || (value.currentTurnIndex as number) < 0 || (value.currentTurnIndex as number) >= players.length
     || (value.starterIndex as number) < 0 || (value.starterIndex as number) >= players.length
     || (value.teamMode && (players.length !== 4 || players.some(({ teamId }) => teamId === null)))
-    || (!value.teamMode && players.some(({ teamId }) => teamId !== null))) {
+    || (!value.teamMode && players.some(({ teamId }) => teamId !== null))
+    || new Set(players.filter(({ kind }) => kind === "computer").map(({ aiOpponentId }) => aiOpponentId)).size
+      !== players.filter(({ kind }) => kind === "computer").length) {
     throw new Error("Saved Frustration game has an invalid turn or team configuration");
   }
   const stock = validateTileList(value.stock);

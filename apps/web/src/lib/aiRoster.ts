@@ -35,6 +35,11 @@ export const AI_OPPONENTS = [
 ] as const satisfies readonly AiOpponent[];
 
 export type AiOpponentId = (typeof AI_OPPONENTS)[number]["id"];
+export type AiDifficulty = "beginner" | "intermediate" | "expert";
+export type AiSeatConfiguration = Readonly<{
+  opponentId: AiOpponentId;
+  difficulty: AiDifficulty;
+}>;
 
 const AI_OPPONENTS_BY_ID = new Map<AiOpponentId, (typeof AI_OPPONENTS)[number]>(
   AI_OPPONENTS.map((opponent) => [opponent.id, opponent]),
@@ -49,4 +54,47 @@ export function getAiOpponentForSeat(computerSeatIndex: number) {
     throw new Error("Computer seat index must be a non-negative integer");
   }
   return AI_OPPONENTS[computerSeatIndex % AI_OPPONENTS.length]!;
+}
+
+export function isAiDifficulty(value: unknown): value is AiDifficulty {
+  return value === "beginner" || value === "intermediate" || value === "expert";
+}
+
+export function defaultAiSeatConfigurations(count: number): AiSeatConfiguration[] {
+  if (!Number.isInteger(count) || count < 0 || count > AI_OPPONENTS.length) {
+    throw new Error("Computer seat count is outside the available opponent roster");
+  }
+  return Array.from({ length: count }, (_, index) => ({
+    opponentId: getAiOpponentForSeat(index).id,
+    difficulty: "intermediate",
+  }));
+}
+
+export function validateAiSeatConfigurations(
+  value: readonly AiSeatConfiguration[] | undefined,
+  count: number,
+): AiSeatConfiguration[] {
+  const configurations = value ?? defaultAiSeatConfigurations(count);
+  if (configurations.length !== count
+    || configurations.some(({ opponentId, difficulty }) => !getAiOpponent(opponentId) || !isAiDifficulty(difficulty))
+    || new Set(configurations.map(({ opponentId }) => opponentId)).size !== configurations.length) {
+    throw new Error("Computer players must use different approved opponents and valid difficulties");
+  }
+  return configurations.map((configuration) => ({ ...configuration }));
+}
+
+export function reconcileAiSeatConfigurations(
+  current: readonly AiSeatConfiguration[],
+  count: number,
+): AiSeatConfiguration[] {
+  const defaults = defaultAiSeatConfigurations(count);
+  const used = new Set<AiOpponentId>();
+  return defaults.map((fallback, index) => {
+    const candidate = current[index];
+    const opponentId = candidate && !used.has(candidate.opponentId)
+      ? candidate.opponentId
+      : defaults.find(({ opponentId: id }) => !used.has(id))?.opponentId ?? fallback.opponentId;
+    used.add(opponentId);
+    return { opponentId, difficulty: candidate?.difficulty ?? fallback.difficulty };
+  });
 }

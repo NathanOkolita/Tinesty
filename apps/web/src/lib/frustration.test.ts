@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { defaultAiSeatConfigurations } from "./aiRoster.ts";
 import {
   commitFrustrationInitialStage,
   createFrustrationGame,
@@ -60,6 +61,23 @@ test("human seats always use distinct generated avatar names", () => {
     humanPlayerCount: 2,
     humanPlayerNames: ["Player 1", "Brave Bear"],
   }), /generated adjective \+ animal names/);
+});
+
+test("computer seats persist unique opponent identities and independent difficulties", () => {
+  const aiPlayers = defaultAiSeatConfigurations(2).map((configuration, index) => ({
+    ...configuration,
+    difficulty: index === 0 ? "beginner" as const : "expert" as const,
+  }));
+  const game = createFrustrationGame({ playerCount: 3, humanPlayerCount: 1, aiPlayers }, deterministicRandom());
+  assert.deepEqual(game.players.slice(1).map(({ aiOpponentId, aiDifficulty }) => ({
+    opponentId: aiOpponentId,
+    difficulty: aiDifficulty,
+  })), aiPlayers);
+  validateFrustrationGameState(JSON.parse(JSON.stringify(game)));
+  const duplicate = structuredClone(game);
+  duplicate.players[2]!.aiOpponentId = duplicate.players[1]!.aiOpponentId;
+  duplicate.players[2]!.name = duplicate.players[1]!.name;
+  assert.throws(() => validateFrustrationGameState(duplicate), /turn or team/);
 });
 
 test("strictly validates serialized games and rejects duplicate physical tiles", () => {
@@ -168,17 +186,11 @@ test("deterministic stage search finds a valid layout for every approved stage",
 
 test("computer policy completes a legal turn without losing physical tiles", () => {
   const random = deterministicRandom();
-  const created = createFrustrationGame({ playerCount: 2, humanPlayerCount: 1 }, random);
-  const game = {
-    ...created,
-    players: created.players.map((player, index) => index === created.currentTurnIndex
-      ? { ...player, kind: "computer" as const }
-      : player),
-  };
+  const game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 0 }, random);
   const next = playFrustrationComputerTurn(game, random);
   assert.equal(frustrationTileConservation(next), 108);
   assert.equal(next.status === "round-finished" || next.turnNumber === game.turnNumber + 1, true);
-  assert.match(next.message, /discarded|retained|round/i);
+  assert.match(next.message, /discarded|round/i);
 });
 
 test("seeded computer campaigns preserve valid state until completion or the explicit stalemate boundary", () => {
@@ -189,13 +201,11 @@ test("seeded computer campaigns preserve valid state until completion or the exp
         seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
         return seed / 2 ** 32;
       };
-      let game = createFrustrationGame({ playerCount, humanPlayerCount: 1 }, random);
-      game = { ...game, players: game.players.map((player) => ({ ...player, kind: "computer" as const })) };
+      let game = createFrustrationGame({ playerCount, humanPlayerCount: 0 }, random);
       let actions = 0;
       while (actions < 80 && game.status !== "game-finished") {
         if (game.status === "round-finished") {
           game = startNextFrustrationRound(game, random);
-          game = { ...game, players: game.players.map((player) => ({ ...player, kind: "computer" as const })) };
         }
         try {
           game = playFrustrationComputerTurn(game, random);

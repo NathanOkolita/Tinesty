@@ -6,10 +6,12 @@ import { aiPresentationDelay } from "@/lib/aiPresentation";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
+import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
+import { defaultAiSeatConfigurations, reconcileAiSeatConfigurations } from "@/lib/aiRoster";
 import {
   commitFrustrationInitialStage,
   createFrustrationGame,
@@ -88,6 +90,7 @@ export function FrustrationGame() {
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(1);
   const [teamMode, setTeamMode] = useState(false);
+  const [aiPlayers, setAiPlayers] = useState(() => defaultAiSeatConfigurations(1));
   const [names, setNames] = useState<string[]>(() => generatePlayerNames(4, () => 0));
   const [game, setGame] = useState<FrustrationGameState | null>(null);
   const [readyTurn, setReadyTurn] = useState(0);
@@ -124,6 +127,7 @@ export function FrustrationGame() {
     () => activePlayer?.hand.filter(({ id }) => selectedIds.includes(id)) ?? [],
     [activePlayer, selectedIds],
   );
+  const computerPlayers = reconcileAiSeatConfigurations(aiPlayers, playerCount - humanPlayerCount);
 
   const resetDraft = () => {
     setGroups([]);
@@ -143,6 +147,7 @@ export function FrustrationGame() {
       humanPlayerCount,
       humanPlayerNames: names.slice(0, humanPlayerCount),
       teamMode,
+      aiPlayers: computerPlayers,
     }));
   };
 
@@ -191,6 +196,7 @@ export function FrustrationGame() {
       {saveReady && saveError && <p role="alert" className="mb-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
       {saveReady && savedGame && !saveError && <button type="button" onClick={() => { resetDraft(); setReadyTurn(0); setGame(savedGame); }} className="mb-5 w-full rounded-xl bg-cyan-700 px-4 py-3 font-black text-white">{savedGame.status === "game-finished" ? "View last result" : `Resume round ${savedGame.roundNumber}, turn ${savedGame.turnNumber}`}</button>}
       <LocalSeatSetup totalOptions={[2, 3, 4]} totalPlayers={playerCount} humanPlayers={humanPlayerCount} onTotalPlayersChange={(count) => { setPlayerCount(count); if (count !== 4) setTeamMode(false); }} onHumanPlayersChange={setHumanPlayerCount} computerDescription="Remaining seats use deterministic computer opponents." />
+      <AiOpponentSetup configurations={computerPlayers} onChange={setAiPlayers} />
       {playerCount === 4 && <label className="mt-4 flex items-center justify-between rounded-xl bg-zinc-950 p-3 text-sm font-bold text-zinc-300"><span>Opposite-seat teams</span><input type="checkbox" checked={teamMode} onChange={(event) => setTeamMode(event.target.checked)} className="size-5 accent-violet-500" /></label>}
       <GeneratedPlayerAvatars count={humanPlayerCount} names={names} onChange={setNames} />
       <button type="button" onClick={start} className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Start local game</button>

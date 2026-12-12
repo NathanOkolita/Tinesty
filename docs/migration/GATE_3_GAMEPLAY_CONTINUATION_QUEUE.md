@@ -7,7 +7,7 @@ This queue records the next game-first work after the autonomous unification blo
 ## Decision-free implementation queue
 
 1. **Completed:** new Standard, Lightning, and Waterfall sessions use independent strict contracts in the shared local-game repository as recorded in `GATE_3_WORD_SLIDE_SHARED_SESSIONS.md`. Current-version data is not migrated, and app-restored play is permanently unpostable.
-2. Add bounded strength metrics to the Run Down and Frustration simulators so Beginner/Intermediate/Expert policies can be tuned against repeatable outcomes rather than UI play alone. Difficulty changes may affect decision quality, never hidden information or game rules.
+2. **In progress:** Run Down and Frustration now persist independent Beginner/Intermediate/Expert settings per unique Dickens opponent, and Frustration has distinct legal Beginner/Intermediate/Expert policy bounds. Add mixed-difficulty seeded outcome metrics before claiming or tuning relative strength. Difficulty changes may affect decision quality, never hidden information or game rules.
 3. Extend the shared Matches metadata contract only when a stable, privacy-safe summary is available from each engine (for example turn/round label). Do not deserialize private hands merely to render the list.
 4. Continue extracting presentation-only contracts shared by two or more games—pass-around privacy, AI review/skip, and result actions—without forcing distinct rules into one generic engine.
 5. Add browser interaction tests for starting, leaving, and resuming each shared-session game against `LOCAL_GAME_ACCEPTANCE_MATRIX.md`, followed by device acceptance when devices are convenient. Device availability does not block engine work.

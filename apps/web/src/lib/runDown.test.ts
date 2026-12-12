@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { defaultAiSeatConfigurations } from "./aiRoster.ts";
 import {
   confirmRunDownFaceUp,
   createRunDownGame,
@@ -106,9 +107,28 @@ test("computer players choose their private face-up tiles before play", () => {
   assert.equal(state.status, "setup");
 });
 
+test("computer seats persist unique opponent identities and independent difficulties", () => {
+  const aiPlayers = defaultAiSeatConfigurations(2).map((configuration, index) => ({
+    ...configuration,
+    difficulty: index === 0 ? "beginner" as const : "expert" as const,
+  }));
+  const game = createRunDownGame({ playerCount: 3, humanPlayerCount: 1, aiPlayers }, deterministicRandom());
+  assert.deepEqual(game.players.slice(1).map(({ aiOpponentId, aiDifficulty }) => ({
+    opponentId: aiOpponentId,
+    difficulty: aiDifficulty,
+  })), aiPlayers);
+  validateRunDownGameState(JSON.parse(JSON.stringify(game)));
+  const duplicate = structuredClone(game);
+  duplicate.players[2]!.aiOpponentId = duplicate.players[1]!.aiOpponentId;
+  duplicate.players[2]!.name = duplicate.players[1]!.name;
+  assert.throws(() => validateRunDownGameState(duplicate), /turn order/);
+});
+
 test("beginner and intermediate computers use different deterministic reserve setup", () => {
-  const beginner = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiDifficulty: "beginner" }, deterministicRandom());
-  const intermediate = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiDifficulty: "intermediate" }, deterministicRandom());
+  const configured = (difficulty: "beginner" | "intermediate") => defaultAiSeatConfigurations(2)
+    .map((configuration) => ({ ...configuration, difficulty }));
+  const beginner = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiPlayers: configured("beginner") }, deterministicRandom());
+  const intermediate = createRunDownGame({ playerCount: 2, humanPlayerCount: 0, aiPlayers: configured("intermediate") }, deterministicRandom());
   assert.notDeepEqual(beginner.players[0]!.faceUp.map(({ id }) => id), intermediate.players[0]!.faceUp.map(({ id }) => id));
   assert.equal(beginner.status, "playing");
   assert.equal(intermediate.status, "playing");
