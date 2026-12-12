@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAppState } from "@/components/AppState";
 import { aiPresentationDelay } from "@/lib/aiPresentation";
+import { useAiTurnAdvance } from "@/lib/aiTurnAdvance";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
@@ -153,7 +154,7 @@ export function FrustrationGame() {
     }));
   };
 
-  const advanceComputer = useCallback(() => {
+  const performComputerTurn = useCallback(() => {
     if (!game || game.status !== "playing" || currentFrustrationPlayer(game).kind !== "computer") return;
     try {
       setGame(playFrustrationComputerTurn(game));
@@ -168,14 +169,14 @@ export function FrustrationGame() {
       setActionError(error instanceof Error ? error.message : "The computer turn could not be completed.");
     }
   }, [game]);
-
-  useEffect(() => {
-    if (!game || game.status !== "playing") return;
-    const player = currentFrustrationPlayer(game);
-    if (player.kind !== "computer") return;
-    const timer = window.setTimeout(advanceComputer, aiPresentationDelay(aiAnimationSpeed));
-    return () => window.clearTimeout(timer);
-  }, [advanceComputer, aiAnimationSpeed, game]);
+  const advanceComputer = useAiTurnAdvance({
+    enabled: Boolean(game?.status === "playing" && activePlayer?.kind === "computer"),
+    turnKey: game && activePlayer
+      ? `${game.rulesVersion}:${game.roundNumber}:${game.turnNumber}:${activePlayer.id}`
+      : "",
+    delayMs: aiPresentationDelay(aiAnimationSpeed),
+    onAdvance: performComputerTurn,
+  });
 
   const apply = (action: () => FrustrationGameState) => {
     try {

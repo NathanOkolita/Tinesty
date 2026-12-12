@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAppState } from "@/components/AppState";
 import { aiPresentationDelay } from "@/lib/aiPresentation";
+import { useAiTurnAdvance } from "@/lib/aiTurnAdvance";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
@@ -150,16 +151,16 @@ export function RunDownGame() {
   const mustPickUp = Boolean(game && activePlayer && mustPickUpRunDownPile(game, activePlayer.id));
   const computerPlayers = reconcileAiSeatConfigurations(aiPlayers, playerCount - humanCount);
 
-  const advanceComputer = useCallback(() => {
+  const performComputerTurn = useCallback(() => {
     setSelected([]);
     setGame((current) => current ? playRunDownComputerAction(current) : current);
   }, []);
-
-  useEffect(() => {
-    if (!game || game.status !== "playing" || activePlayer?.kind !== "computer") return;
-    const timer = window.setTimeout(advanceComputer, aiPresentationDelay(aiAnimationSpeed));
-    return () => window.clearTimeout(timer);
-  }, [activePlayer?.id, activePlayer?.kind, advanceComputer, aiAnimationSpeed, game]);
+  const advanceComputer = useAiTurnAdvance({
+    enabled: Boolean(game?.status === "playing" && activePlayer?.kind === "computer"),
+    turnKey: game && activePlayer ? `${game.rulesVersion}:${game.turnNumber}:${activePlayer.id}` : "",
+    delayMs: aiPresentationDelay(aiAnimationSpeed),
+    onAdvance: performComputerTurn,
+  });
 
   const startGame = () => {
     if (saveReady && savedGame && savedGame.status !== "finished" && !window.confirm("Start a new game and replace the saved Run Down session?")) return;

@@ -6,13 +6,13 @@ Date: 2026-12-11
 
 Run Down and Frustration now use one computer-turn presentation card. It shows the configured opponent name, difficulty, and personality without revealing the private hand. The existing shared AI presentation-speed preference still advances the turn automatically.
 
-Players may select **Play now** to skip only the presentation delay. The button invokes the same deterministic engine command as the timer; it does not change the AI decision, game rules, random source, or persisted state shape. React effect cleanup prevents the superseded timer from performing a second action after manual advancement.
+Players may select **Play now** to skip only the presentation delay. The button invokes the same deterministic engine command as the timer; it does not change the AI decision, game rules, random source, or persisted state shape. A shared turn-keyed gate lets the timer or any number of rapid taps claim a turn exactly once, and React effect cleanup cancels the superseded timer.
 
 The games keep their distinct surrounding layouts: Run Down embeds the card beside the public pile, while Frustration retains a full privacy handoff surface.
 
 ## Evidence
 
-- The complete 224-test TypeScript suite passes.
+- The complete 226-test TypeScript suite passes, including direct timer/tap claim and empty-key guard coverage.
 - Repository lint passes.
 - The 19-route production web build passes.
 - No dependency, rule version, persistence contract, API, provider, infrastructure, deployment, resource, or cost changed.
