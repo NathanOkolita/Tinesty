@@ -2,6 +2,9 @@
 
 Date: 2026-12-12
 
+Status: Automated acceptance passed; synchronized build installed and launched
+on Android and iPad.
+
 ## Outcome
 
 Tinesty now has a real-browser acceptance layer for the four shared-session
@@ -71,5 +74,8 @@ moderate glob/minimatch findings and one high `tar` finding under
 advisory. The existing Capacitor CLI finding remains the previously documented
 incompatible-toolchain exception; it is not shipped in the runtime bundle.
 
-No gameplay rule, random stream, save version, API, AWS resource, deployment,
-publication, or physical device changed in this checkpoint.
+After the full 24-scenario suite passed, the same static artifact was
+synchronized into Capacitor. Android and signed iPad builds completed, were
+installed over the existing apps with local data preserved, and launched on
+both connected devices. No gameplay rule, random stream, save version,
+dependency, API, AWS resource, deployment, publication, or cost changed.
