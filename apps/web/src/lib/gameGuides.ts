@@ -128,7 +128,7 @@ export const GAME_GUIDES: readonly GameGuide[] = [
       {
         title: "Carry over",
         paragraphs: [
-          "A player already on the board may continue the previous player's non-busting session with its remaining tiles. A player who has not yet banked the required 60 points must start fresh.",
+          "A player already on the board may continue the previous player's non-busting session with its remaining tiles, but must roll at least once before banking the inherited points. A player who has not yet banked the required 60 points must start fresh.",
         ],
       },
     ],

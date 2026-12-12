@@ -70,7 +70,7 @@ function rulesReference() {
       <section><h3 className="font-black text-white">Reveal and keep</h3><p>Press every available tile to reveal a number from 1 through 6. Then select a valid scoring combination to keep. Continue with the remaining tiles or bank the session.</p></section>
       <section><h3 className="font-black text-white">Basic scoring</h3><p>Each 1 scores 10 and each 5 scores 5. Three 1s score 100; three of another number score ten times that number. Special six-tile combinations have reduced Busted values.</p></section>
       <section><h3 className="font-black text-white">Getting on the board</h3><p>Your first bank must be at least {HIGH_ROLLER_RULES.entryScore} points earned in one session. After that, you may bank any positive session score—even before rolling your last available tile.</p></section>
-      <section><h3 className="font-black text-white">Carry over</h3><p>A player already on the board may continue a previous player&apos;s non-busting session using its remaining tiles. The previous player keeps what they banked.</p></section>
+      <section><h3 className="font-black text-white">Carry over</h3><p>A player already on the board may continue a previous player&apos;s non-busting session using its remaining tiles. The continuing player must roll at least once before banking. The previous player keeps what they banked.</p></section>
       <p className="rounded-xl bg-amber-400/10 p-3 text-xs text-amber-200 ring-1 ring-amber-500/30">Draft rules {HIGH_ROLLER_RULES.version}. Scoring values will be tuned through playtesting.</p>
     </div>
   );

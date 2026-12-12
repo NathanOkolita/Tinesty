@@ -1,8 +1,10 @@
 # Busted rules
 
-> **Status:** Draft for implementation and playtesting  
-> **Rules version:** `high-roller-draft-2`  
-> **Last updated:** 2026-12-04
+> **Status:** Draft for implementation and playtesting
+>
+> **Rules version:** `high-roller-draft-3`
+>
+> **Last updated:** 2026-12-11
 
 This document is the editable source of truth for Busted game design.
 Change this document before changing an implemented rule. Released online
@@ -109,6 +111,9 @@ combination. Non-scoring tiles cannot be kept.
 - The previous player keeps the points they banked regardless of the next
   player's choice or result.
 - Only a player already on the board may accept the carry-over offer.
+- A player who accepts a carry-over offer must roll the available tiles at
+  least once before banking. The inherited score cannot be banked without a
+  new roll.
 - Declining starts a normal turn with six blank tiles and zero session points.
 - Accepting and then busting awards no new points to the accepting player.
 

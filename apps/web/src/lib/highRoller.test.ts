@@ -6,10 +6,14 @@ import {
   bankHighRollerTurn,
   canBankHighRollerTurn,
   bestHighRollerSelection,
+  chooseHighRollerCarry,
   createHighRollerGame,
   HIGH_ROLLER_RULES,
+  keepHighRollerTiles,
+  revealAllHighRollerTiles,
   scoreHighRollerSelection,
   simulateHighRollerGame,
+  toggleHighRollerTile,
   validateHighRollerGameState,
 } from "./highRoller.ts";
 
@@ -111,6 +115,32 @@ test("offers carry-over when the next player has already banked their entry scor
   };
   const banked = bankHighRollerTurn(state, playerId);
   assert.equal(banked.carryOffer?.score, 60);
+});
+
+test("requires a continuing player to roll before banking carried points", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "normal", playerCount: 2 }, () => 0);
+  const firstPlayerId = game.turnOrder[0]!;
+  const continuingPlayerId = game.turnOrder[1]!;
+  const completedTurn = {
+    ...game,
+    players: game.players.map((player) => player.id === continuingPlayerId ? { ...player, score: 60 } : player),
+    turnScore: 60,
+    tiles: game.tiles.map((tile, index) => index < 3 ? { ...tile, kept: true, value: 1 as const } : tile),
+  };
+  const offered = bankHighRollerTurn(completedTurn, firstPlayerId);
+  const continued = chooseHighRollerCarry(offered, continuingPlayerId, true);
+
+  assert.equal(continued.carryRollRequired, true);
+  assert.equal(canBankHighRollerTurn(continued, continuingPlayerId), false);
+  assert.match(bankHighRollerTurn(continued, continuingPlayerId).message ?? "", /roll at least one die/i);
+
+  let rolled = revealAllHighRollerTiles(continued, continuingPlayerId, () => 0);
+  assert.equal(rolled.carryRollRequired, false);
+  for (const tile of rolled.tiles.filter((candidate) => !candidate.kept)) {
+    rolled = toggleHighRollerTile(rolled, continuingPlayerId, tile.id);
+  }
+  const kept = keepHighRollerTiles(rolled, continuingPlayerId);
+  assert.equal(canBankHighRollerTurn(kept, continuingPlayerId), true);
 });
 
 test("computer players deliberately bust when every scoring choice exceeds the exact target", () => {

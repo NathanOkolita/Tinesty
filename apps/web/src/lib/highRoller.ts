@@ -4,7 +4,7 @@ import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from
 export const HIGH_ROLLER_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
 
 export const HIGH_ROLLER_RULES = {
-  version: "high-roller-draft-2",
+  version: "high-roller-draft-3",
   tileCount: 6,
   entryScore: 60,
   minimumPlayers: 2,
@@ -77,6 +77,7 @@ export type HighRollerGameState = {
   turnKeeps: HighRollerFace[][];
   tiles: HighRollerTile[];
   carryOffer: HighRollerCarryOffer | null;
+  carryRollRequired: boolean;
   status: "playing" | "finished";
   winnerId: string | null;
   message: string | null;
@@ -171,6 +172,7 @@ export function createHighRollerGame(
     turnKeeps: [],
     tiles: blankTiles(),
     carryOffer: null,
+    carryRollRequired: false,
     status: "playing",
     winnerId: null,
     message: null,
@@ -251,6 +253,7 @@ function advanceTurn(
     turnKeeps: [],
     tiles: blankTiles(),
     carryOffer,
+    carryRollRequired: false,
     message,
     pendingBust: false,
     lastTurnSummary: {
@@ -272,11 +275,12 @@ export function chooseHighRollerCarry(
   const player = currentHighRollerPlayer(state);
   const canAccept = player.score > 0;
   if (!accept || !canAccept) {
-    return { ...state, carryOffer: null, tiles: blankTiles(), turnScore: 0, turnRolls: [], turnKeeps: [], message: null, pendingBust: false };
+    return { ...state, carryOffer: null, carryRollRequired: false, tiles: blankTiles(), turnScore: 0, turnRolls: [], turnKeeps: [], message: null, pendingBust: false };
   }
   return {
     ...state,
     carryOffer: null,
+    carryRollRequired: true,
     tiles: cloneTiles(state.carryOffer.tiles).map((tile) => tile.kept ? tile : { ...tile, value: null }),
     turnScore: state.carryOffer.score,
     turnRolls: [],
@@ -307,11 +311,12 @@ export function revealHighRollerTile(
       ...state,
       tiles,
       turnRolls,
+      carryRollRequired: false,
       pendingBust: true,
       message: "Busted!",
     };
   }
-  return { ...state, tiles, turnRolls, message: null };
+  return { ...state, tiles, turnRolls, carryRollRequired: false, message: null };
 }
 
 export function revealAllHighRollerTiles(
@@ -368,6 +373,9 @@ export function keepHighRollerTiles(state: HighRollerGameState, playerId: string
 export function bankHighRollerTurn(state: HighRollerGameState, playerId: string): HighRollerGameState {
   const player = currentHighRollerPlayer(state);
   if (player.id !== playerId || state.pendingBust || state.turnScore <= 0) return state;
+  if (state.carryRollRequired) {
+    return { ...state, message: "Roll at least one die before banking carried points." };
+  }
   if (state.tiles.some((tile) => !tile.kept && tile.value != null)) {
     return { ...state, message: "Keep a scoring selection before banking." };
   }
@@ -392,7 +400,7 @@ export function bankHighRollerTurn(state: HighRollerGameState, playerId: string)
 
 export function canBankHighRollerTurn(state: HighRollerGameState, playerId: string): boolean {
   const player = currentHighRollerPlayer(state);
-  if (state.status !== "playing" || player.id !== playerId || state.pendingBust || state.carryOffer != null || state.turnScore <= 0) return false;
+  if (state.status !== "playing" || player.id !== playerId || state.pendingBust || state.carryOffer != null || state.carryRollRequired || state.turnScore <= 0) return false;
   if (state.tiles.some((tile) => !tile.kept && tile.value != null)) return false;
   return player.score > 0 || state.turnScore >= HIGH_ROLLER_RULES.entryScore;
 }
@@ -601,6 +609,7 @@ export function validateHighRollerGameState(value: unknown): HighRollerGameState
     || !Number.isInteger(value.turnScore) || (value.turnScore as number) < 0
     || (value.status !== "playing" && value.status !== "finished")
     || typeof value.pendingBust !== "boolean"
+    || typeof value.carryRollRequired !== "boolean"
     || !(value.message === null || typeof value.message === "string")) {
     throw new Error("Saved Busted game is incompatible or invalid");
   }
@@ -635,10 +644,18 @@ export function validateHighRollerGameState(value: unknown): HighRollerGameState
       tiles: validateTiles(value.carryOffer.tiles),
     };
   }
+  const tiles = validateTiles(value.tiles);
   if (!(value.winnerId === null || (typeof value.winnerId === "string" && playerIds.includes(value.winnerId)))
     || (value.status === "finished") !== (value.winnerId !== null)
     || (value.winnerId !== null && players.find(({ id }) => id === value.winnerId)?.score !== value.targetScore)) {
     throw new Error("Saved Busted game has an inconsistent winner");
+  }
+  if (value.carryRollRequired
+    && (value.status !== "playing"
+      || carryOffer !== null
+      || (value.turnScore as number) <= 0
+      || !tiles.some((tile) => !tile.kept && tile.value === null))) {
+    throw new Error("Saved Busted game has an inconsistent carry-over roll requirement");
   }
   return {
     rulesVersion: value.rulesVersion,
@@ -652,8 +669,9 @@ export function validateHighRollerGameState(value: unknown): HighRollerGameState
     turnScore: value.turnScore as number,
     turnRolls: validateFaceGroups(value.turnRolls),
     turnKeeps: validateFaceGroups(value.turnKeeps),
-    tiles: validateTiles(value.tiles),
+    tiles,
     carryOffer,
+    carryRollRequired: value.carryRollRequired,
     status: value.status,
     winnerId: value.winnerId as string | null,
     message: value.message,
