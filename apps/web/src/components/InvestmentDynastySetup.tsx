@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppState } from "@/components/AppState";
+import { aiPresentationDelay } from "@/lib/aiPresentation";
+import { useAiTurnAdvance } from "@/lib/aiTurnAdvance";
 import {
   acknowledgeInvestmentDynastyMergerResult,
   advanceInvestmentDynastyComputer,
@@ -18,6 +21,7 @@ import {
   INVESTMENT_DYNASTY_COLORS,
   INVESTMENT_DYNASTY_RULES,
   isInvestmentDynastyTilePlayable,
+  investmentDynastyComputerActionKey,
   playInvestmentDynastyTile,
   resolveInvestmentDynastyMerger,
   resolveInvestmentDynastyMergerShares,
@@ -39,6 +43,7 @@ import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
 import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { AiOpponentBadge } from "@/components/AiOpponentBadge";
+import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
@@ -195,6 +200,7 @@ function InvestmentDynastyBoard({ board, dynasties, playableCoordinates, exchang
 }
 
 export function InvestmentDynastySetupScreen() {
+  const { aiAnimationSpeed } = useAppState();
   const [mode, setMode] = useState<InvestmentDynastyMode>("offline");
   const [playerCount, setPlayerCount] = useState(2);
   const [humanPlayerCount, setHumanPlayerCount] = useState(2);
@@ -309,6 +315,9 @@ export function InvestmentDynastySetupScreen() {
   const inspectedPlayer = setup?.players.find((player) => player.id === inspectedPlayerId) ?? null;
   const inspectedDynasty = setup?.dynasties.find((dynasty) => dynasty.id === inspectedDynastyId) ?? null;
   const mergerDecisionPlayer = setup?.players.find((player) => player.id === mergerDecisionPlayerId) ?? null;
+  const computerInteractionPlayer = setup?.pendingMerger
+    ? mergerDecisionPlayer?.kind === "computer" ? mergerDecisionPlayer : null
+    : currentPlayer?.kind === "computer" ? currentPlayer : null;
   const mergerSurvivor = setup?.dynasties.find(
     (dynasty) => dynasty.id === setup.pendingMerger?.survivorId,
   ) ?? null;
@@ -599,39 +608,18 @@ export function InvestmentDynastySetupScreen() {
     }
   };
 
-  useEffect(() => {
+  const performComputerAction = useCallback(() => {
     if (!setup) return;
-    if (setup.gameResult) return;
-    if (setup.mergerResult && !setup.pendingMerger) return;
-    if (
-      currentPlayer?.kind === "computer"
-      && !setup.pendingFounding
-      && !setup.pendingMerger
-      && !setup.pendingSplit
-      && !setup.pendingPurchase
-      && canEndInvestmentDynastyGame(setup)
-    ) {
-      const timer = window.setTimeout(() => {
-        setShowGameOverCelebration(true);
-        setSetup((currentState) => {
-          if (!currentState) return currentState;
-          const playerId = currentState.turnOrder[currentState.currentTurnIndex]!;
-          return canEndInvestmentDynastyGame(currentState)
-            ? endInvestmentDynastyGame(currentState, playerId)
-            : currentState;
-        });
-      }, 700);
-      return () => window.clearTimeout(timer);
-    }
-    const shouldAutomateMerger = setup.pendingMerger && mergerDecisionPlayer?.kind === "computer";
-    if (!shouldAutomateMerger && currentPlayer?.kind !== "computer") return;
-
-    const timer = window.setTimeout(() => {
-      setSetup((currentState) => currentState ? advanceInvestmentDynastyComputer(currentState).state : currentState);
-    }, 700);
-
-    return () => window.clearTimeout(timer);
-  }, [currentPlayer?.kind, mergerDecisionPlayer?.kind, setup]);
+    const next = advanceInvestmentDynastyComputer(setup).state;
+    if (!setup.gameResult && next.gameResult) setShowGameOverCelebration(true);
+    setSetup(next);
+  }, [setup]);
+  const advanceComputer = useAiTurnAdvance({
+    enabled: Boolean(setup && computerInteractionPlayer && !setup.gameResult && !(setup.mergerResult && !setup.pendingMerger)),
+    turnKey: setup ? investmentDynastyComputerActionKey(setup) : "",
+    delayMs: aiPresentationDelay(aiAnimationSpeed),
+    onAdvance: performComputerAction,
+  });
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-5xl px-3 pb-12 pt-[calc(max(0.75rem,env(safe-area-inset-top))+5rem)] sm:px-5">
@@ -773,6 +761,8 @@ export function InvestmentDynastySetupScreen() {
               </button>
             )}
           </div>
+
+          {computerInteractionPlayer && !setup.gameResult && !(setup.mergerResult && !setup.pendingMerger) && <AiTurnPanel className="!rounded-2xl !p-4" playerName={computerInteractionPlayer.name} opponentId={computerInteractionPlayer.aiOpponentId} difficulty={computerInteractionPlayer.aiDifficulty} description="The computer uses the same visible board, cash, shares, and legal actions." onPlayNow={advanceComputer} />}
 
           <InvestmentDynastyBoard board={setup.board} dynasties={setup.dynasties} playableCoordinates={playableCoordinates} exchangeableCoordinates={setup.exchangedThisTurn ? [] : unplayableHandCoordinates} canPlay={canPlay} onSelect={playSelectedTile} onInspectDynasty={setInspectedDynastyId} compact />
 

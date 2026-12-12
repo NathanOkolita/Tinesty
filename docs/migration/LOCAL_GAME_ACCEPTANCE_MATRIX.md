@@ -12,7 +12,7 @@ Use this matrix after engine verification and before promoting a playable previe
 | Start with multiple pass-around humans | Required | Required | Required | Required |
 | Private hand hidden before human confirmation | Required | Required | Required | Required |
 | Computer turn visibly progresses | Required | Required | Required | Required |
-| 1× / 2× / 4× / instant AI presentation | Pending shared adoption | Pending shared adoption | Required | Required |
+| 1× / 2× / 4× / instant AI presentation | Required | Required | Required | Required |
 | Leave confirms and returns safely | Required | Required | Required | Required |
 | Active save appears in Matches for current profile | Required | Required | Required | Required |
 | Other profile cannot see the save | Required | Required | Required | Required |

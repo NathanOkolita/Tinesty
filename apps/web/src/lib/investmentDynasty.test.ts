@@ -24,6 +24,7 @@ import {
   foundInvestmentDynasty,
   finishInvestmentDynastyPurchases,
   INVESTMENT_DYNASTY_COLORS,
+  investmentDynastyComputerActionKey,
   orthogonalNeighbors,
   playInvestmentDynastyTile,
   reconcileInvestmentDynastyBoard,
@@ -67,6 +68,8 @@ test("computer decisions advance through the engine without React orchestration"
   assert.notEqual(step.action, "ignored");
   assert.notDeepEqual(step.state, state);
   assert.deepEqual(validateInvestmentDynastyGameState(JSON.parse(JSON.stringify(step.state))), step.state);
+  assert.ok(investmentDynastyComputerActionKey(state));
+  assert.notEqual(investmentDynastyComputerActionKey(step.state), investmentDynastyComputerActionKey(state));
 });
 
 test("seeded all-computer Investment Tinesty games reach final settlement", () => {

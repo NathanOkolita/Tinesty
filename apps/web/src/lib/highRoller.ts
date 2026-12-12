@@ -203,6 +203,21 @@ export function currentHighRollerPlayer(state: HighRollerGameState): HighRollerP
   return state.players.find((player) => player.id === id)!;
 }
 
+/** Stable key for exactly one visible computer decision, including extra actions in the same turn. */
+export function highRollerComputerActionKey(state: HighRollerGameState): string {
+  const player = currentHighRollerPlayer(state);
+  if (state.status !== "playing" || player.kind !== "computer") return "";
+  return JSON.stringify({
+    turn: state.turnNumber,
+    player: player.id,
+    score: state.turnScore,
+    carryRollRequired: state.carryRollRequired,
+    bust: state.pendingBust,
+    carry: state.carryOffer,
+    tiles: state.tiles.map(({ id, value, kept, selected }) => [id, value, kept, selected]),
+  });
+}
+
 function countsFor(values: readonly HighRollerFace[]): number[] {
   const counts = Array.from({ length: 7 }, () => 0);
   for (const value of values) counts[value] += 1;

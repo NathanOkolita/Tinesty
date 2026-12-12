@@ -1705,6 +1705,32 @@ export type InvestmentDynastyComputerAction =
   | "restart-dynasty" | "found-dynasty" | "buy-share" | "finish-purchases"
   | "play-tile" | "exchange-tile";
 
+/** Stable key for one visible computer decision, including multi-step mergers and purchases. */
+export function investmentDynastyComputerActionKey(state: InvestmentDynastyGameState): string {
+  if (state.gameResult || (state.mergerResult && !state.pendingMerger)) return "";
+  const merger = state.pendingMerger;
+  const playerId = merger
+    ? merger.survivorId && merger.currentAbsorbedId
+      ? merger.shareholderIds[merger.currentShareholderIndex]
+      : merger.initiatorId
+    : state.turnOrder[state.currentTurnIndex];
+  const player = state.players.find((candidate) => candidate.id === playerId);
+  if (player?.kind !== "computer") return "";
+  return JSON.stringify({
+    turn: state.turnNumber,
+    player: player.id,
+    founding: state.pendingFounding,
+    split: state.pendingSplit,
+    merger: state.pendingMerger,
+    purchase: state.pendingPurchase,
+    history: state.turnHistory.length,
+    hand: player.hand,
+    bank: player.bank,
+    shares: player.shares,
+    dynasties: state.dynasties.map(({ id, active, availableShares, tiles }) => [id, active, availableShares, tiles]),
+  });
+}
+
 /** Advances exactly one UI-independent computer decision. */
 export function advanceInvestmentDynastyComputer(
   state: InvestmentDynastyGameState,

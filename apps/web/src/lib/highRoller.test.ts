@@ -8,6 +8,7 @@ import {
   bestHighRollerSelection,
   chooseHighRollerCarry,
   createHighRollerGame,
+  highRollerComputerActionKey,
   HIGH_ROLLER_RULES,
   keepHighRollerTiles,
   revealAllHighRollerTiles,
@@ -215,6 +216,16 @@ test("Busted difficulty changes computer risk without changing legal play", () =
   };
   assert.equal(advanceHighRollerComputer(makeState("beginner"), () => 0).action, "reveal");
   assert.equal(advanceHighRollerComputer(makeState("expert"), () => 0).action, "bank");
+});
+
+test("each Busted computer micro-action receives a fresh presentation key", () => {
+  const game = createHighRollerGame({ mode: "offline", length: "fast", playerCount: 2 }, () => 0);
+  const computerId = game.players.find(({ kind }) => kind === "computer")!.id;
+  const ready = { ...game, currentTurnIndex: game.turnOrder.indexOf(computerId) };
+  const before = highRollerComputerActionKey(ready);
+  const after = advanceHighRollerComputer(ready, () => 0).state;
+  assert.ok(before);
+  assert.notEqual(highRollerComputerActionKey(after), before);
 });
 
 test("seeded all-computer games reach an exact winner across lengths and player counts", () => {

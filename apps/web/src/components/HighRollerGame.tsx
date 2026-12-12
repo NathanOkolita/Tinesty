@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppState } from "@/components/AppState";
+import { aiPresentationDelay } from "@/lib/aiPresentation";
+import { useAiTurnAdvance } from "@/lib/aiTurnAdvance";
 import {
   advanceHighRollerComputer,
   bankHighRollerTurn,
@@ -9,6 +12,7 @@ import {
   createHighRollerGame,
   currentHighRollerPlayer,
   finishHighRollerBust,
+  highRollerComputerActionKey,
   HIGH_ROLLER_RULES,
   keepHighRollerTiles,
   revealAllHighRollerTiles,
@@ -26,6 +30,7 @@ import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { AiOpponentBadge } from "@/components/AiOpponentBadge";
+import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
@@ -82,6 +87,7 @@ function rulesReference() {
 }
 
 export function HighRollerGame() {
+  const { aiAnimationSpeed } = useAppState();
   const [mode, setMode] = useState<HighRollerMode>("offline");
   const [length, setLength] = useState<HighRollerLength>("normal");
   const [playerCount, setPlayerCount] = useState(2);
@@ -124,6 +130,19 @@ export function HighRollerGame() {
     : [], [game]);
   const computerPlayers = reconcileAiSeatConfigurations(aiPlayers, playerCount - humanPlayerCount);
 
+  const performComputerAction = useCallback(() => {
+    if (!game) return;
+    const step = advanceHighRollerComputer(game);
+    setComputerReview(step.review);
+    setGame(step.state);
+  }, [game]);
+  const advanceComputer = useAiTurnAdvance({
+    enabled: Boolean(game?.status === "playing" && currentPlayer?.kind === "computer" && !computerReview),
+    turnKey: game ? highRollerComputerActionKey(game) : "",
+    delayMs: aiPresentationDelay(aiAnimationSpeed),
+    onAdvance: performComputerAction,
+  });
+
   useEffect(() => {
     if (!computerReview) return;
     const timer = window.setTimeout(() => setComputerReview(null), 15_000);
@@ -141,16 +160,6 @@ export function HighRollerGame() {
     }, 1_500);
     return () => window.clearTimeout(timer);
   }, [currentPlayer?.id, currentPlayer?.kind, game?.pendingBust]);
-
-  useEffect(() => {
-    if (!game || game.status !== "playing" || currentPlayer?.kind !== "computer" || computerReview) return;
-    const timer = window.setTimeout(() => {
-      const step = advanceHighRollerComputer(game);
-      setComputerReview(step.review);
-      setGame(step.state);
-    }, game.pendingBust || allAvailableRevealed ? 1_500 : 650);
-    return () => window.clearTimeout(timer);
-  }, [allAvailableRevealed, computerReview, currentPlayer?.id, currentPlayer?.kind, game]);
 
   function createGame() {
     setError(null);
@@ -251,6 +260,8 @@ export function HighRollerGame() {
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1">{game.turnOrder.map((id) => { const player = game.players.find((candidate) => candidate.id === id)!; return <div key={id} className={`min-w-32 rounded-xl px-3 py-2 ring-1 ${player.id === currentPlayer?.id ? "bg-violet-950/70 ring-violet-500" : "bg-zinc-900 ring-zinc-800"}`}><p className="truncate text-[0.7rem] font-bold text-zinc-300">{player.name}</p><p className="text-lg font-black leading-6 text-white">{player.score}<span className="text-[0.65rem] font-normal text-zinc-500"> / {game.targetScore}</span></p>{player.kind === "computer" && <AiOpponentBadge opponentId={player.aiOpponentId} difficulty={player.aiDifficulty} className="mt-1" />}</div>; })}</div>
+
+        {game.status === "playing" && currentPlayer?.kind === "computer" && !computerReview && <AiTurnPanel className="!rounded-2xl !p-4" playerName={currentPlayer.name} opponentId={currentPlayer.aiOpponentId} difficulty={currentPlayer.aiDifficulty} description="The computer rolls and keeps through the same visible game engine." onPlayNow={advanceComputer} />}
 
         <div className="rounded-3xl border border-zinc-800 bg-zinc-950/80 p-3 sm:p-4">
           <div className="mx-auto grid w-full max-w-sm grid-cols-3 gap-2 sm:gap-3">{displayedTiles.map((tile) => {
