@@ -26,6 +26,7 @@ import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
+import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 
@@ -211,6 +212,28 @@ export function HighRollerGame() {
   }
 
   const winner = game.winnerId ? game.players.find((player) => player.id === game.winnerId) : null;
+  if (winner && !computerReview) {
+    const standings = [...game.players].sort((left, right) => right.score - left.score);
+    return (
+      <LocalGameResultPanel
+        eyebrow="Exact score"
+        headline={`${winner.name} wins!`}
+        tone="violet"
+        celebration
+        actions={<button type="button" onClick={() => setGame(null)} className="w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">New game</button>}
+      >
+        <p className="mt-2 text-zinc-300">Great game. {winner.score} points exactly.</p>
+        <ol className="mt-6 space-y-2 text-left">
+          {standings.map((player, index) => (
+            <li key={player.id} className="flex items-center justify-between rounded-xl bg-zinc-950/55 px-4 py-3">
+              <span className="font-bold text-white">{index + 1}. {player.name}</span>
+              <span className="text-sm font-black text-amber-300">{player.score} points</span>
+            </li>
+          ))}
+        </ol>
+      </LocalGameResultPanel>
+    );
+  }
   return (
     <main className="mx-auto min-h-dvh w-full max-w-4xl px-3 pb-12 pt-[calc(max(0.75rem,env(safe-area-inset-top))+5rem)] sm:px-5">
       <section className="space-y-4">
@@ -244,8 +267,6 @@ export function HighRollerGame() {
       {handoffRequired && !computerReview && <div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-zinc-950/95 p-6"><div className="w-full max-w-md rounded-3xl border border-violet-600 bg-zinc-900 p-6 text-center shadow-2xl"><p className="text-xs font-bold uppercase tracking-[0.22em] text-violet-300">Pass the device</p><h2 className="mt-2 text-3xl font-black text-white">{currentPlayer?.name}&apos;s turn</h2>{game.lastTurnSummary && <details className="mt-5 rounded-xl bg-zinc-950/70 text-left ring-1 ring-zinc-700"><summary className="cursor-pointer select-none px-4 py-3 text-sm font-bold text-zinc-200">Previous turn: {game.lastTurnSummary.playerName}</summary><div className="border-t border-zinc-800 p-4"><p className="text-sm font-bold text-amber-300">{game.lastTurnSummary.result}</p><p className="mt-1 text-xs text-zinc-400">Session total: {game.lastTurnSummary.sessionScore}</p><div className="mt-3 space-y-3">{game.lastTurnSummary.rolls.map((roll, rollIndex) => { const keptIndexes = keptIndexesForRoll(roll, game.lastTurnSummary?.keeps[rollIndex] ?? []); return <div key={rollIndex}><p className="mb-1 text-[0.65rem] font-bold uppercase tracking-wider text-zinc-500">Roll {rollIndex + 1}</p><div className="flex flex-wrap gap-2">{roll.map((face, faceIndex) => <span key={faceIndex} className={`relative grid size-11 place-items-center rounded-lg text-white ring-2 ${keptIndexes.has(faceIndex) ? "bg-emerald-700 ring-emerald-300" : "bg-violet-800 ring-violet-500/50"}`}><DiceFace face={face} compact />{keptIndexes.has(faceIndex) && <span className="absolute -right-1 -top-1 rounded-full bg-emerald-300 px-1 py-0.5 text-[0.5rem] font-black uppercase leading-none text-emerald-950">Kept</span>}</span>)}</div></div>; })}</div></div></details>}<button type="button" onClick={() => setReadyTurnNumber(game.turnNumber)} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">I&apos;m {currentPlayer?.name}</button></div></div>}
 
       {game.carryOffer && currentPlayer?.kind === "human" && currentPlayer.score > 0 && !computerReview && !handoffRequired && <div className="fixed inset-0 z-[110] grid place-items-center bg-zinc-950/90 p-6"><div className="w-full max-w-md rounded-3xl border border-amber-500 bg-zinc-900 p-6 text-center shadow-2xl"><p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Carry-over opportunity</p><h2 className="mt-2 text-2xl font-black text-white">Continue {game.carryOffer.score} points?</h2><p className="mt-2 text-sm text-zinc-400">Use the {game.carryOffer.tiles.filter((tile) => !tile.kept).length} remaining {game.carryOffer.tiles.filter((tile) => !tile.kept).length === 1 ? "die" : "dice"} and build on the last session.</p><div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => setGame((current) => current ? chooseHighRollerCarry(current, currentPlayer.id, false) : current)} className="rounded-xl bg-zinc-700 px-4 py-3 font-bold text-white">Start fresh</button><button type="button" onClick={() => setGame((current) => current ? chooseHighRollerCarry(current, currentPlayer.id, true) : current)} className="rounded-xl bg-amber-400 px-4 py-3 font-black text-zinc-950">Continue</button></div></div></div>}
-
-      {winner && !computerReview && <div className="fixed inset-0 z-[130] grid place-items-center bg-violet-950/95 p-6"><div className="w-full max-w-md rounded-3xl border border-amber-300 bg-zinc-900 p-7 text-center shadow-2xl"><p className="text-5xl">🏆</p><p className="mt-3 text-xs font-bold uppercase tracking-[0.24em] text-amber-300">Exact score</p><h2 className="mt-2 text-3xl font-black text-white">{winner.name} wins!</h2><p className="mt-2 text-zinc-300">Great game. {winner.score} points exactly.</p><button type="button" onClick={() => setGame(null)} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">New game</button></div></div>}
     </main>
   );
 }

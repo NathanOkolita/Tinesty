@@ -35,6 +35,7 @@ import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
+import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
@@ -938,14 +939,14 @@ export function InvestmentDynastySetupScreen() {
 
           {setup.gameResult && !showGameOverCelebration && (
             <div className="fixed inset-0 z-[80] overflow-y-auto bg-zinc-950/90 p-4 backdrop-blur-sm">
-              <section className="mx-auto my-4 w-full max-w-lg rounded-3xl border border-emerald-500/50 bg-zinc-900 p-5 shadow-2xl">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Final results</p>
-                <h2 className="mt-1 text-3xl font-black text-white">
-                  {setup.gameResult.isDraw
-                    ? "The game is a draw"
-                    : `${setup.players.find((player) => player.id === setup.gameResult!.winnerIds[0])?.name ?? "The winner"} wins!`}
-                </h2>
-
+              <LocalGameResultPanel
+                eyebrow="Final results"
+                headline={setup.gameResult.isDraw
+                  ? "The game is a draw"
+                  : `${setup.players.find((player) => player.id === setup.gameResult!.winnerIds[0])?.name ?? "The winner"} wins!`}
+                tone="emerald"
+                actions={<button type="button" onClick={startOver} className="w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">Create a new game</button>}
+              >
                 <ol className="mt-5 space-y-2">
                   {[...setup.gameResult.players]
                     .sort((left, right) => right.finalBank - left.finalBank)
@@ -994,11 +995,7 @@ export function InvestmentDynastySetupScreen() {
                     );
                   })}
                 </div>
-
-                <button type="button" onClick={startOver} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">
-                  Create a new game
-                </button>
-              </section>
+              </LocalGameResultPanel>
             </div>
           )}
 
