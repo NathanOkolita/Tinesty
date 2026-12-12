@@ -198,6 +198,7 @@ test("Run Down Play now advances the visible computer action", async ({ page }) 
 
 test("Back returns from every local game to the library without reopening splash", async ({ page }) => {
   const games = [
+    { name: "Word Slide", path: "/game" },
     { name: "Busted", path: "/games/high-roller" },
     { name: "Investment Tinesty", path: "/games/investment-dynasty" },
     { name: "Run Down", path: "/games/run-down" },
@@ -213,6 +214,23 @@ test("Back returns from every local game to the library without reopening splash
 
     await page.getByRole("button", { name: "Back one screen" }).click();
     await expect(page.getByRole("heading", { name: "Choose a game" })).toBeVisible();
+    await expect(page.locator(".splash-screen")).toHaveCount(0);
+  }
+});
+
+test("Back returns from Word Slide submodes to Standard without reopening splash", async ({ page }) => {
+  for (const mode of [
+    { name: "Lightning", path: "/game/lightning" },
+    { name: "Waterfall", path: "/game/waterfall" },
+  ] as const) {
+    await page.goto("/game.html");
+    await page.getByRole("link", { name: mode.name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${mode.path}/?(?:\\?[^#]*)?$`));
+    await expect(page.locator(".splash-screen")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Back one screen" }).click();
+    await expect(page).toHaveURL(/\/game(?:\.html|\/?)$/);
+    await expect(page.getByRole("group", { name: "Challenge level" })).toBeVisible();
     await expect(page.locator(".splash-screen")).toHaveCount(0);
   }
 });

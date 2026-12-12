@@ -45,8 +45,9 @@ passing browser scenarios across the two portrait viewports.
 A disposable Busted browser save is also replaced with invalid state inside an
 isolated test context. Loading the game must show the explicit recovery message
 and leave the corrupted stored bytes unchanged. This confirms fail-closed,
-read-only recovery behavior through the actual UI. With that scenario in both
-viewports, the suite contains 24 passing browser scenarios.
+read-only recovery behavior through the actual UI. Subsequent shared Back
+coverage also includes Word Slide and its Lightning/Waterfall submode history;
+the local-game file now contains 26 passing browser scenarios.
 
 ## Reproducible tooling
 

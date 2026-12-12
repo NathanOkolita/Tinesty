@@ -25,6 +25,10 @@ Slide — Waterfall**. Their progress metadata remains limited to difficulty and
 pace, stage, or unique-word count. The tests never read a board, move, target
 word, letter schedule, score internals, or posting reservation.
 
+Shared navigation coverage also opens Word Slide from the game library and
+returns one screen without replaying the splash. Lightning and Waterfall each
+return one screen to Standard rather than jumping directly to the library.
+
 ## Fairness boundary
 
 Restoring and resuming are intentionally separate actions. App restoration
@@ -37,7 +41,7 @@ bypassing it for test convenience.
 
 - eight focused scenarios pass: Timed Standard, Casual Standard, Lightning,
   and Waterfall in two portrait viewports;
-- the complete combined suite passes 32 scenarios with the four newer local
+- the complete combined suite passes 34 scenarios with the four newer local
   games included;
 - the tests use the same pinned Playwright tooling and production export as the
   four newer local games; and
