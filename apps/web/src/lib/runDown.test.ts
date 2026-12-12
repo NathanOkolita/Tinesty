@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { defaultAiSeatConfigurations } from "./aiRoster.ts";
+import { createAiTurnGate } from "./aiTurnAdvance.ts";
 import {
   confirmRunDownFaceUp,
   createRunDownGame,
@@ -10,6 +11,7 @@ import {
   legalRunDownTileIds,
   pickUpRunDownPile,
   playRunDownTiles,
+  runDownComputerActionKey,
   runDownPlayerStage,
   runDownTileConservation,
   simulateRunDownGame,
@@ -170,6 +172,24 @@ test("a 10 clears the complete pile and gives the same player another action", (
   assert.equal(currentRunDownPlayer(state).id, player.id);
   assert.equal(state.pile.length, 0);
   assert.equal(state.cleared.length, 3);
+});
+
+test("an extra computer play receives a fresh AI action gate key", () => {
+  let state = withCurrentPlayer(readyGame());
+  const player = currentRunDownPlayer(state);
+  player.kind = "computer";
+  player.hand = [tile("reset-2", "2"), tile("five", "5")];
+  state.pile = [tile("old-8", "8")];
+  state.drawPile = [];
+  const gate = createAiTurnGate();
+  const firstActionKey = runDownComputerActionKey(state);
+
+  assert.equal(gate.claim(firstActionKey), true);
+  state = playRunDownTiles(state, player.id, ["reset-2"]);
+  assert.equal(state.turnNumber, 1);
+  assert.equal(currentRunDownPlayer(state).id, player.id);
+  assert.notEqual(runDownComputerActionKey(state), firstActionKey);
+  assert.equal(gate.claim(runDownComputerActionKey(state)), true);
 });
 
 test("four consecutive matching values clear even across separate plays", () => {

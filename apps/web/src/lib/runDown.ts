@@ -123,6 +123,27 @@ export function currentRunDownPlayer(state: RunDownGameState): RunDownPlayer {
   return currentPlayer(state);
 }
 
+/**
+ * Identifies one computer decision, including extra plays that intentionally
+ * keep the same player and turn number after a 2 or pile clear.
+ */
+export function runDownComputerActionKey(state: RunDownGameState): string {
+  if (state.status !== "playing") return "";
+  const player = currentPlayer(state);
+  const tileIds = (tiles: readonly RunDownTile[]) => tiles.map(({ id }) => id).join(",");
+  return [
+    state.rulesVersion,
+    state.turnNumber,
+    player.id,
+    tileIds(state.drawPile),
+    tileIds(state.pile),
+    tileIds(state.cleared),
+    tileIds(player.hand),
+    tileIds(player.faceUp),
+    tileIds(player.faceDown),
+  ].join(":");
+}
+
 function drawToFive(player: RunDownPlayer, drawPile: RunDownTile[]) {
   const needed = Math.max(0, RUN_DOWN_RULES.drawToCount - player.hand.length);
   if (needed === 0 || drawPile.length === 0) return;

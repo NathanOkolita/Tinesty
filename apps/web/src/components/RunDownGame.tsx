@@ -24,6 +24,7 @@ import {
   pickUpRunDownPile,
   playRunDownComputerAction,
   playRunDownTiles,
+  runDownComputerActionKey,
   RUN_DOWN_RULES,
   runDownPlayerStage,
   validateRunDownGameState,
@@ -157,7 +158,7 @@ export function RunDownGame() {
   }, []);
   const advanceComputer = useAiTurnAdvance({
     enabled: Boolean(game?.status === "playing" && activePlayer?.kind === "computer"),
-    turnKey: game && activePlayer ? `${game.rulesVersion}:${game.turnNumber}:${activePlayer.id}` : "",
+    turnKey: game ? runDownComputerActionKey(game) : "",
     delayMs: aiPresentationDelay(aiAnimationSpeed),
     onAdvance: performComputerTurn,
   });
