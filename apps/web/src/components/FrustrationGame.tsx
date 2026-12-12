@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppState } from "@/components/AppState";
 import { aiPresentationDelay } from "@/lib/aiPresentation";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
@@ -8,6 +8,7 @@ import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { AiOpponentBadge } from "@/components/AiOpponentBadge";
+import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
@@ -152,27 +153,29 @@ export function FrustrationGame() {
     }));
   };
 
+  const advanceComputer = useCallback(() => {
+    if (!game || game.status !== "playing" || currentFrustrationPlayer(game).kind !== "computer") return;
+    try {
+      setGame(playFrustrationComputerTurn(game));
+      setGroups([]);
+      setSelected([]);
+      setWilds({});
+      setActiveGroup(0);
+      setTarget("new-set");
+      setActionError(null);
+      setReadyTurn(0);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "The computer turn could not be completed.");
+    }
+  }, [game]);
+
   useEffect(() => {
     if (!game || game.status !== "playing") return;
     const player = currentFrustrationPlayer(game);
     if (player.kind !== "computer") return;
-    const timer = window.setTimeout(() => {
-      try {
-        const next = playFrustrationComputerTurn(game);
-        setGame(next);
-        setGroups([]);
-        setSelected([]);
-        setWilds({});
-        setActiveGroup(0);
-        setTarget("new-set");
-        setActionError(null);
-        setReadyTurn(0);
-      } catch (error) {
-        setActionError(error instanceof Error ? error.message : "The computer turn could not be completed.");
-      }
-    }, aiPresentationDelay(aiAnimationSpeed));
+    const timer = window.setTimeout(advanceComputer, aiPresentationDelay(aiAnimationSpeed));
     return () => window.clearTimeout(timer);
-  }, [aiAnimationSpeed, game]);
+  }, [advanceComputer, aiAnimationSpeed, game]);
 
   const apply = (action: () => FrustrationGameState) => {
     try {
@@ -207,7 +210,7 @@ export function FrustrationGame() {
 
   if (game.status !== "playing") return <LocalGameResultPanel eyebrow={game.status === "game-finished" ? "Game over" : `Round ${game.roundNumber} complete`} headline={game.message} tone="fuchsia" celebration={game.status === "game-finished"} actions={<>{game.status === "round-finished" && <button type="button" onClick={() => { resetDraft(); setReadyTurn(0); setGame(startNextFrustrationRound(game)); }} className="w-full rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">Deal next round</button>}<button type="button" onClick={() => setGame(null)} className="w-full rounded-xl bg-zinc-900 px-4 py-3 font-bold text-zinc-300">Game setup</button></>}><div className="mt-5 space-y-2">{[...game.players].sort((a, b) => a.score - b.score).map((player) => <div key={player.id} className="flex justify-between rounded-xl bg-zinc-950/55 px-4 py-3 text-sm"><span className="font-bold text-white">{player.name} · Stage {player.stage}</span><span className="text-zinc-300">{player.score} points</span></div>)}</div></LocalGameResultPanel>;
 
-  if (activePlayer?.kind === "computer") return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="w-full rounded-3xl bg-zinc-900 p-7 text-center ring-1 ring-fuchsia-700"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Round {game.roundNumber} · Turn {game.turnNumber}</p><h1 className="mt-2 text-3xl font-black text-white">{activePlayer.name} is playing</h1><AiOpponentBadge opponentId={activePlayer.aiOpponentId} difficulty={activePlayer.aiDifficulty} className="mt-3" /><p className="mt-3 text-sm text-zinc-400">The private hand stays hidden while the computer completes a legal turn.</p>{actionError && <p role="alert" className="mt-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200">{actionError}</p>}</section></main>;
+  if (activePlayer?.kind === "computer") return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><div className="w-full"><AiTurnPanel eyebrow={`Round ${game.roundNumber} · Turn ${game.turnNumber}`} playerName={activePlayer.name} opponentId={activePlayer.aiOpponentId} difficulty={activePlayer.aiDifficulty} description="The private hand stays hidden while the computer completes a legal turn." onPlayNow={advanceComputer} />{actionError && <p role="alert" className="mt-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200">{actionError}</p>}</div></main>;
 
   if (handoffRequired && activePlayer) return <main className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><section className="w-full rounded-3xl bg-zinc-900 p-7 text-center ring-1 ring-zinc-700"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Round {game.roundNumber} · Turn {game.turnNumber}</p><h1 className="mt-2 text-3xl font-black text-white">Pass to {activePlayer.name}</h1><p className="mt-2 text-sm text-zinc-400">Only this player should see the private hand.</p><button type="button" onClick={() => { resetDraft(); setReadyTurn(game.turnNumber); }} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">I&apos;m {activePlayer.name}</button></section></main>;
 
