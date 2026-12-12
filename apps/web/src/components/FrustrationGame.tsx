@@ -11,6 +11,7 @@ import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
+import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
@@ -235,6 +236,6 @@ export function FrustrationGame() {
     <CollapsiblePanel title="Rules and how to play" className="mt-4"><RulesReference /></CollapsiblePanel>
     <CollapsiblePanel title={`Turn history (${game.events.length})`} className="mt-3"><ol className="space-y-2 text-sm text-zinc-400">{[...game.events].reverse().map((item, index) => <li key={`${item.turn}-${index}`}><b className="text-zinc-300">Turn {item.turn}:</b> {item.message}</li>)}</ol></CollapsiblePanel>
     {saveError && <p role="alert" className="mt-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
-    <button type="button" onClick={() => { if (window.confirm(saveError ? "Leave? The latest progress could not be saved." : "Leave this game? You can resume it later.")) setGame(null); }} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-400 ring-1 ring-zinc-800">Leave game</button>
+    <LocalGameLeaveButton onLeave={() => setGame(null)} saveError={saveError} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-400 ring-1 ring-zinc-800" />
   </main>;
 }

@@ -27,6 +27,7 @@ import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
+import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 
@@ -259,7 +260,7 @@ export function HighRollerGame() {
 
         <CollapsiblePanel title="Rules and scoring">{rulesReference()}</CollapsiblePanel>
         {saveError && <p className="rounded-xl bg-rose-950/60 px-4 py-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
-        <button type="button" onClick={() => { if (window.confirm(saveError ? "Leave? The latest progress could not be saved." : "Leave this game? You can resume it later.")) setGame(null); }} className="w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-200 ring-1 ring-zinc-700">Leave game</button>
+        <LocalGameLeaveButton onLeave={() => setGame(null)} saveError={saveError} className="w-full rounded-xl bg-zinc-800 px-4 py-3 font-bold text-zinc-200 ring-1 ring-zinc-700" />
       </section>
 
       {computerReview && <div className="fixed inset-0 z-[125] grid place-items-center overflow-y-auto bg-zinc-950/95 p-5"><div className="w-full max-w-lg rounded-3xl border border-fuchsia-600 bg-zinc-900 p-6 text-center shadow-2xl"><p className="text-xs font-bold uppercase tracking-[0.22em] text-fuchsia-300">Computer turn complete</p><h2 className="mt-2 text-3xl font-black text-white">{computerReview.playerName}</h2><p className="mt-2 text-lg font-bold text-amber-300">{computerReview.result}</p><p className="mt-1 text-sm font-semibold text-zinc-400">Session total: {computerReview.sessionScore}</p><div className="mt-5 space-y-3 text-left">{computerReview.rolls.map((roll, rollIndex) => { const keptIndexes = keptIndexesForRoll(roll, computerReview.keeps[rollIndex] ?? []); return <div key={rollIndex}><p className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-500">Roll {rollIndex + 1}</p><div className="flex flex-wrap gap-2">{roll.map((face, faceIndex) => <span key={faceIndex} className={`relative grid size-12 place-items-center rounded-lg text-white ring-2 ${keptIndexes.has(faceIndex) ? "bg-emerald-700 ring-emerald-300" : "bg-violet-800 ring-violet-500/50"}`}><DiceFace face={face} compact />{keptIndexes.has(faceIndex) && <span className="absolute -right-1 -top-1 rounded-full bg-emerald-300 px-1.5 py-0.5 text-[0.55rem] font-black uppercase leading-none text-emerald-950">Kept</span>}</span>)}</div></div>; })}</div><p className="mt-5 text-sm text-zinc-400">The next turn will appear automatically after 15 seconds.</p><button type="button" onClick={() => setComputerReview(null)} className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-3 font-black text-white">Continue now</button></div></div>}

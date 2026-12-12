@@ -11,6 +11,7 @@ import { AiOpponentSetup } from "@/components/AiOpponentSetup";
 import { AiOpponentBadge } from "@/components/AiOpponentBadge";
 import { AiTurnPanel } from "@/components/AiTurnPanel";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
+import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { generatePlayerNames } from "@/lib/playerAnimals";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
@@ -219,7 +220,7 @@ export function RunDownGame() {
   }
 
   if (game.status === "setup") {
-    return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><SetupSelection key={game.players.filter((player) => player.setupConfirmed).length} game={game} requireHandoff={requiresLocalHumanHandoff({ humanPlayerCount: game.players.filter((player) => player.kind === "human").length, activePlayerIsHuman: true, acknowledged: false })} onConfirm={(playerId, tileIds) => setGame(confirmRunDownFaceUp(game, playerId, tileIds))} /><button type="button" onClick={() => setGame(null)} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-300 ring-1 ring-zinc-700">Leave setup</button></main>;
+    return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]"><SetupSelection key={game.players.filter((player) => player.setupConfirmed).length} game={game} requireHandoff={requiresLocalHumanHandoff({ humanPlayerCount: game.players.filter((player) => player.kind === "human").length, activePlayerIsHuman: true, acknowledged: false })} onConfirm={(playerId, tileIds) => setGame(confirmRunDownFaceUp(game, playerId, tileIds))} /><LocalGameLeaveButton onLeave={() => setGame(null)} saveError={saveError} label="Leave setup" /></main>;
   }
 
   if (game.status === "finished") {
@@ -246,7 +247,7 @@ export function RunDownGame() {
       <CollapsiblePanel title="Rules and how to play" className="mt-4"><RulesReference /></CollapsiblePanel>
       <CollapsiblePanel title={`Turn history (${game.events.length})`} className="mt-3"><ol className="space-y-2 text-sm text-zinc-400">{[...game.events].reverse().map((event, index) => <li key={`${event.turn}-${index}`}><b className="text-zinc-300">Turn {event.turn}:</b> {event.message}</li>)}</ol></CollapsiblePanel>
       {saveError && <p role="alert" className="mt-4 rounded-xl bg-rose-950/70 p-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
-      <button type="button" onClick={() => { if (window.confirm(saveError ? "Leave this game? The latest progress could not be saved." : "Leave this game? You can resume it later.")) setGame(null); }} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-400 ring-1 ring-zinc-800">Leave game</button>
+      <LocalGameLeaveButton onLeave={() => setGame(null)} saveError={saveError} className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-bold text-zinc-400 ring-1 ring-zinc-800" />
     </main>
   );
 }

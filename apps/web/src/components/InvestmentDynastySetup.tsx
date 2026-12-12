@@ -36,6 +36,7 @@ import { useLocalGameSession } from "@/components/useLocalGameSession";
 import { LocalSeatSetup } from "@/components/LocalSeatSetup";
 import { GeneratedPlayerAvatars } from "@/components/GeneratedPlayerAvatars";
 import { LocalGameResultPanel } from "@/components/LocalGameResultPanel";
+import { LocalGameLeaveButton } from "@/components/LocalGameLeaveButton";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { requiresLocalHumanHandoff } from "@/lib/localHumanPlayers";
 import { generatePlayerNames } from "@/lib/playerAnimals";
@@ -361,7 +362,6 @@ export function InvestmentDynastySetupScreen() {
   };
 
   const startOver = () => {
-    if (setup && !setup.gameResult && !window.confirm("Leave this game? You can resume it later.")) return;
     setSetup(null);
     setGameError(null);
     setInspectedPlayerId(null);
@@ -849,9 +849,7 @@ export function InvestmentDynastySetupScreen() {
                 <input type="checkbox" checked={guidedPromptsEnabled} onChange={(event) => setGuidedPrompts(event.target.checked)} className="size-5 accent-violet-500" />
               </label>
 
-              <button type="button" onClick={startOver} className="mt-5 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-bold text-zinc-100 ring-1 ring-zinc-600">
-                Create a different game
-              </button>
+              <LocalGameLeaveButton onLeave={startOver} saveError={saveError} className="mt-5 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-bold text-zinc-100 ring-1 ring-zinc-600" />
               {saveError && <p className="mt-3 rounded-xl bg-rose-950/60 px-4 py-3 text-sm text-rose-200 ring-1 ring-rose-800">{saveError}</p>}
           </CollapsiblePanel>
 
