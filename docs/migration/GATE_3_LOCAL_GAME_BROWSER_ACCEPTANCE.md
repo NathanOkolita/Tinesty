@@ -29,8 +29,10 @@ Run Down also has a deterministic regression for the computer-turn **Play
 now** control. It forces the computer to start, clicks before the presentation
 timer, and requires the visible turn history to advance. This reproduces the
 previously reported unresponsive-button path without relying on a long random
-game. The current suite contains 18 passing browser scenarios across the two
-portrait viewports.
+game. The suite also follows every local game's library link and verifies that
+shared Back navigation returns exactly one screen to the library without
+reopening the splash. The current suite contains 20 passing browser scenarios
+across the two portrait viewports.
 
 ## Reproducible tooling
 

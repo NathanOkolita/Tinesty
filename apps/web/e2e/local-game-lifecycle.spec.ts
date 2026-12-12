@@ -195,3 +195,24 @@ test("Run Down Play now advances the visible computer action", async ({ page }) 
   await playNow.click();
   await expect(page.getByText("Turn history (1)", { exact: true })).toBeVisible();
 });
+
+test("Back returns from every local game to the library without reopening splash", async ({ page }) => {
+  const games = [
+    { name: "Busted", path: "/games/high-roller" },
+    { name: "Investment Tinesty", path: "/games/investment-dynasty" },
+    { name: "Run Down", path: "/games/run-down" },
+    { name: "Frustration", path: "/games/frustration" },
+  ] as const;
+
+  await page.goto("/");
+  for (const game of games) {
+    await page.getByRole("link", { name: new RegExp(game.name) }).first().click();
+    await expect(page).toHaveURL(new RegExp(`${game.path}/?$`));
+    await expect(page.getByRole("button", { name: "Back one screen" })).toBeVisible();
+    await expect(page.locator(".splash-screen")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Back one screen" }).click();
+    await expect(page.getByRole("heading", { name: "Choose a game" })).toBeVisible();
+    await expect(page.locator(".splash-screen")).toHaveCount(0);
+  }
+});
