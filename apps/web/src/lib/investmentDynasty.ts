@@ -1,6 +1,9 @@
 import { INVESTMENT_DYNASTY_CITY_NAMES } from "./investmentDynastyCities.ts";
 import {
+  aiPreferenceKey,
+  configuredAiSeats,
   defaultAiSeatConfigurations,
+  getAiBehaviorProfile,
   getAiOpponent,
   isAiDifficulty,
   validateAiSeatConfigurations,
@@ -8,7 +11,7 @@ import {
   type AiOpponentId,
   type AiSeatConfiguration,
 } from "./aiRoster.ts";
-import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from "./playerAnimals.ts";
+import { generatePlayerIdentities, PLAYER_AVATAR_IDS, validateHumanPlayerIdentity, type HumanPlayerIdentity, type PlayerAvatarBackgroundId, type PlayerAvatarId } from "./playerIdentities.ts";
 
 export const INVESTMENT_DYNASTY_RULES = {
   version: "investment-dynasty-draft-19",
@@ -36,12 +39,14 @@ export type InvestmentDynastyPlayer = {
   kind: InvestmentDynastyPlayerKind;
   aiOpponentId: AiOpponentId | null;
   aiDifficulty: AiDifficulty | null;
+  avatarId: PlayerAvatarId | null;
+  avatarBackground: PlayerAvatarBackgroundId | null;
   bank: number;
   hand: Coordinate[];
   shares: Record<string, number>;
 };
 
-export const INVESTMENT_DYNASTY_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
+export const INVESTMENT_DYNASTY_ANIMAL_NAMES = PLAYER_AVATAR_IDS;
 
 export const INVESTMENT_DYNASTY_COLORS = [
   "violet",
@@ -1661,41 +1666,30 @@ export function selectComputerSharePurchase(
     const price = dynastySharePrice(dynasty.baseSharePrice, dynasty.tiles.length);
     return player.bank - price >= debtFloor;
   });
-  if (player.aiDifficulty === "beginner") {
-    eligible.sort((left, right) => {
-      const priceDifference = dynastySharePrice(left.baseSharePrice, left.tiles.length)
-        - dynastySharePrice(right.baseSharePrice, right.tiles.length);
-      if (priceDifference !== 0) return priceDifference;
-      return right.tiles.length - left.tiles.length || left.id.localeCompare(right.id);
-    });
-    return eligible[0]?.id ?? null;
-  }
-  if (player.aiDifficulty === "expert") {
-    const controlMargin = (dynasty: InvestmentDynasty) => {
-      const owned = player.shares[dynasty.id] ?? 0;
-      const strongestOpponent = Math.max(0, ...state.players
-        .filter((candidate) => candidate.id !== player.id)
-        .map((candidate) => candidate.shares[dynasty.id] ?? 0));
-      return owned - strongestOpponent;
-    };
-    eligible.sort((left, right) => {
-      const controlDifference = controlMargin(right) - controlMargin(left);
-      if (controlDifference !== 0) return controlDifference;
-      const sizeDifference = right.tiles.length - left.tiles.length;
-      if (sizeDifference !== 0) return sizeDifference;
-      return dynastySharePrice(right.baseSharePrice, right.tiles.length)
-        - dynastySharePrice(left.baseSharePrice, left.tiles.length);
-    });
-    return eligible[0]?.id ?? null;
-  }
-  eligible.sort((left, right) => {
-    const ownershipDifference = (player.shares[right.id] ?? 0) - (player.shares[left.id] ?? 0);
-    if (ownershipDifference !== 0) return ownershipDifference;
-    const sizeDifference = right.tiles.length - left.tiles.length;
-    if (sizeDifference !== 0) return sizeDifference;
-    return dynastySharePrice(left.baseSharePrice, left.tiles.length)
-      - dynastySharePrice(right.baseSharePrice, right.tiles.length);
-  });
+  const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+  const controlMargin = (dynasty: InvestmentDynasty) => {
+    const owned = player.shares[dynasty.id] ?? 0;
+    const strongestOpponent = Math.max(0, ...state.players
+      .filter((candidate) => candidate.id !== player.id)
+      .map((candidate) => candidate.shares[dynasty.id] ?? 0));
+    return owned - strongestOpponent;
+  };
+  const score = (dynasty: InvestmentDynasty) => {
+    const price = dynastySharePrice(dynasty.baseSharePrice, dynasty.tiles.length);
+    const owned = player.shares[dynasty.id] ?? 0;
+    const difficultyScore = player.aiDifficulty === "beginner"
+      ? -price + dynasty.tiles.length
+      : player.aiDifficulty === "intermediate"
+        ? owned * 20 + dynasty.tiles.length * 5 - price / 500
+        : controlMargin(dynasty) * 50 + dynasty.tiles.length * 10 + price / 200;
+    return difficultyScore
+      + behavior.risk * (dynasty.tiles.length * 2 + price / 500)
+      + behavior.planning * controlMargin(dynasty) * (player.aiDifficulty === "beginner" ? 0 : player.aiDifficulty === "intermediate" ? 4 : 8)
+      + behavior.opportunism * (dynasty.availableShares <= 3 ? 8 : 0)
+      - behavior.conservation * price / 400;
+  };
+  eligible.sort((left, right) => score(right) - score(left)
+    || aiPreferenceKey(left.id, behavior.preference) - aiPreferenceKey(right.id, behavior.preference));
   return eligible[0]?.id ?? null;
 }
 
@@ -1760,8 +1754,12 @@ export function advanceInvestmentDynastyComputer(
     const owned = shareholder.shares[merger.currentAbsorbedId] ?? 0;
     const survivor = state.dynasties.find((dynasty) => dynasty.id === merger.survivorId)!;
     const exchangeShares = Math.min(Math.floor(owned / 2), survivor.availableShares);
+    const behavior = getAiBehaviorProfile(shareholder.aiOpponentId!);
+    const exchanged = behavior.opportunism > 0 ? exchangeShares : 0;
+    const unexchanged = owned - exchanged * 2;
+    const kept = behavior.conservation >= 2 && behavior.pace < 0 ? unexchanged : 0;
     return {
-      state: resolveInvestmentDynastyMergerShares(state, shareholder.id, 0, owned - exchangeShares * 2, exchangeShares),
+      state: resolveInvestmentDynastyMergerShares(state, shareholder.id, kept, unexchanged - kept, exchanged),
       action: "resolve-merger-shares",
     };
   }
@@ -1778,17 +1776,25 @@ export function advanceInvestmentDynastyComputer(
     }
     const dissolved = state.dynasties.find((dynasty) => !dynasty.active);
     if (dissolved) return { state: restartInvestmentDynastyFromSplit(state, playerId, dissolved.id), action: "restart-split" };
-    const color = INVESTMENT_DYNASTY_COLORS.find((candidate) => !state.dynasties.some((dynasty) => dynasty.color === candidate));
+    const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+    const color = INVESTMENT_DYNASTY_COLORS
+      .filter((candidate) => !state.dynasties.some((dynasty) => dynasty.color === candidate))
+      .sort((left, right) => aiPreferenceKey(left, behavior.preference) - aiPreferenceKey(right, behavior.preference))[0];
+    const baseValue = behavior.risk >= 1 ? 400 : behavior.conservation >= 1 ? 200 : 300;
     return color
-      ? { state: createInvestmentDynastyFromSplit(state, playerId, color, 200), action: "create-split" }
+      ? { state: createInvestmentDynastyFromSplit(state, playerId, color, baseValue), action: "create-split" }
       : { state, action: "ignored" };
   }
   if (state.pendingFounding?.founderId === playerId) {
     const dissolved = state.dynasties.find((dynasty) => !dynasty.active);
     if (dissolved) return { state: restartInvestmentDynasty(state, playerId, dissolved.id), action: "restart-dynasty" };
-    const color = INVESTMENT_DYNASTY_COLORS.find((candidate) => !state.dynasties.some((dynasty) => dynasty.color === candidate));
+    const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+    const color = INVESTMENT_DYNASTY_COLORS
+      .filter((candidate) => !state.dynasties.some((dynasty) => dynasty.color === candidate))
+      .sort((left, right) => aiPreferenceKey(left, behavior.preference) - aiPreferenceKey(right, behavior.preference))[0];
+    const baseValue = behavior.risk >= 1 ? 400 : behavior.conservation >= 1 ? 200 : 300;
     return color
-      ? { state: foundInvestmentDynasty(state, playerId, color, 200), action: "found-dynasty" }
+      ? { state: foundInvestmentDynasty(state, playerId, color, baseValue), action: "found-dynasty" }
       : { state, action: "ignored" };
   }
   if (state.pendingPurchase?.playerId === playerId) {
@@ -1798,7 +1804,8 @@ export function advanceInvestmentDynastyComputer(
     }
     return { state: finishInvestmentDynastyPurchases(state, playerId, random), action: "finish-purchases" };
   }
-  const firstHandIndex = randomIndex(player.hand.length, random);
+  const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+  const firstHandIndex = (randomIndex(player.hand.length, random) + behavior.preference) % player.hand.length;
   for (let offset = 0; offset < player.hand.length; offset += 1) {
     const handIndex = (firstHandIndex + offset) % player.hand.length;
     try {
@@ -1829,6 +1836,7 @@ export function simulateInvestmentDynastyGame(options: {
   seed: number;
   playerCount: 2 | 3 | 4;
   difficulties?: readonly AiDifficulty[];
+  opponentIds?: readonly AiOpponentId[];
   decisionLimit?: number;
 }): { state: InvestmentDynastyGameState; decisions: number; turns: number } {
   const random = seededInvestmentDynastyRandom(options.seed);
@@ -1836,21 +1844,27 @@ export function simulateInvestmentDynastyGame(options: {
     mode: "offline",
     playerCount: options.playerCount,
     humanPlayerCount: 1,
-    humanPlayerNames: ["Brave Bear"],
+    humanPlayerNames: ["Oliver Twist"],
   }, random));
   if (options.difficulties && options.difficulties.length !== state.players.length) {
     throw new Error("Investment Tinesty simulation difficulty count must match the player count");
   }
+  const configuredSeats = configuredAiSeats(state.players.length, {
+    opponentIds: options.opponentIds,
+    difficulties: options.difficulties,
+  });
   state = {
     ...state,
     players: state.players.map((player, index) => {
-      const ai = defaultAiSeatConfigurations(state.players.length)[index]!;
+      const ai = configuredSeats[index]!;
       return {
         ...player,
         kind: "computer" as const,
         name: getAiOpponent(ai.opponentId)!.name,
         aiOpponentId: ai.opponentId,
-        aiDifficulty: options.difficulties?.[index] ?? ai.difficulty,
+        aiDifficulty: ai.difficulty,
+        avatarId: null,
+        avatarBackground: null,
       };
     }),
   };
@@ -1966,6 +1980,7 @@ export function createInvestmentDynastySetup(
     playerCount: number;
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
+    humanPlayerIdentities?: readonly HumanPlayerIdentity[];
     aiPlayers?: readonly AiSeatConfiguration[];
     startingCapital?: number;
   },
@@ -1979,14 +1994,14 @@ export function createInvestmentDynastySetup(
   if (!Number.isInteger(humanPlayerCount) || humanPlayerCount < 1 || humanPlayerCount > options.playerCount) {
     throw new Error("Offline games require between one human and the total number of players");
   }
-  const humanPlayerNames = Array.from({ length: humanPlayerCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanPlayerCount, () => 0)[index]!,
-  );
-  const humanIdentities = humanPlayerNames.map(playerIdentityFromName);
-  if (humanIdentities.some((identity) => identity === null)
-    || new Set(humanPlayerNames).size !== humanPlayerNames.length
-    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
-    throw new Error("Each human player must have a different generated adjective + animal name and avatar");
+  const generated = humanPlayerCount === 0 ? [] : generatePlayerIdentities(humanPlayerCount, () => 0);
+  const humanIdentities = Array.from({ length: humanPlayerCount }, (_, index) => validateHumanPlayerIdentity(
+    options.humanPlayerIdentities?.[index]
+      ?? { ...generated[index]!, displayName: options.humanPlayerNames?.[index]?.trim() || generated[index]!.displayName },
+  ));
+  const humanPlayerNames = humanIdentities.map(({ displayName }) => displayName);
+  if (new Set(humanPlayerNames).size !== humanPlayerNames.length) {
+    throw new Error("Each human player must have a different Dickens character name");
   }
   const aiPlayers = options.mode === "offline"
     ? validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanPlayerCount)
@@ -2021,6 +2036,8 @@ export function createInvestmentDynastySetup(
       kind,
       aiOpponentId: ai?.opponentId ?? null,
       aiDifficulty: ai?.difficulty ?? null,
+      avatarId: kind === "human" ? humanIdentities[index]!.avatarId : null,
+      avatarBackground: kind === "human" ? humanIdentities[index]!.avatarBackground : null,
       bank: startingCapital,
       shares: {},
       hand,

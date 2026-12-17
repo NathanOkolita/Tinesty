@@ -26,6 +26,11 @@ async function acknowledgeHandoffIfPresent(page: Page) {
   }
 }
 
+async function skipTransportTutorialIfPresent(page: Page) {
+  const skip = page.getByRole("button", { name: "Skip tutorial", exact: true });
+  if (await skip.isVisible().catch(() => false)) await skip.click();
+}
+
 async function waitForSavedGame(page: Page, gameId: string) {
   await page.waitForFunction(({ key, expectedGameId }) => {
     const raw = window.localStorage.getItem(key);
@@ -39,7 +44,7 @@ async function waitForSavedGame(page: Page, gameId: string) {
   }, { key: BROWSER_GAME_SAVES, expectedGameId: gameId });
 }
 
-async function leaveAndAccept(page: Page, buttonName: "Leave game" | "Leave setup") {
+async function leaveAndAccept(page: Page, buttonName: "Leave game" | "Leave setup" | "Leave playtest" | "Leave") {
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: buttonName, exact: true }).click();
 }
@@ -130,6 +135,99 @@ test("Frustration starts, protects the active hand, leaves, and resumes", async 
   await expect(page.getByRole("button", { name: "Leave game", exact: true })).toBeVisible();
 });
 
+test("Transport Tinesty starts an approved map session, returns to setup, and resumes", async ({ page }) => {
+  await page.goto("/games/transport-tinesty.html");
+  await chooseTwoHumans(page);
+  await page.getByRole("button", { name: "Start game", exact: true }).click();
+  await skipTransportTutorialIfPresent(page);
+  await acknowledgeHandoffIfPresent(page);
+  await expect(page.getByText("Starting village 1 of 2", { exact: true }).first()).toBeVisible();
+  const viewport = page.getByRole("region", { name: "Transport board viewport" });
+  await expect(viewport).toBeVisible();
+  await page.getByRole("button", { name: "Zoom Transport board in", exact: true }).click();
+  await expect(viewport.getByText("150%", { exact: true })).toBeVisible();
+  await viewport.getByRole("button", { name: "Fit board", exact: true }).click();
+  await expect(viewport.getByText("100%", { exact: true })).toBeVisible();
+  await waitForSavedGame(page, "transport-tinesty");
+
+  await leaveAndAccept(page, "Leave");
+  await expectLocalMatch(page, "Transport Tinesty", /Village 1 of 2/i);
+  await page.goto("/games/transport-tinesty.html");
+  const resume = page.getByRole("button", { name: /^Resume village 1 of 2$/ });
+  await expect(resume).toBeVisible();
+  await resume.click();
+  await acknowledgeHandoffIfPresent(page);
+  await expect(page.getByText("Starting village 1 of 2", { exact: true }).first()).toBeVisible();
+});
+
+test("Transport Merchant setup reaches its private material bank", async ({ page }) => {
+  await page.goto("/games/transport-tinesty.html");
+  await chooseTwoHumans(page);
+  await expect(page.getByText("Current standings use the selected scoring rule.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Automated map audit: every town is reachable", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: /merchant current preview/i }).click();
+  await page.getByRole("button", { name: "Start game", exact: true }).click();
+  await skipTransportTutorialIfPresent(page);
+  await acknowledgeHandoffIfPresent(page);
+  const phaseOneMap = page.locator('[aria-label$="Phase 1 map"]');
+  await phaseOneMap.locator("button:not([disabled])").first().click();
+  await acknowledgeHandoffIfPresent(page);
+  await expect(phaseOneMap.getByRole("button", { name: /selected by player [12], (solid|forward stripes) pattern/ })).toBeVisible();
+  await phaseOneMap.locator("button:not([disabled])").first().click();
+  await acknowledgeHandoffIfPresent(page);
+  await expect(phaseOneMap.getByRole("button", { name: /selected by player 1, solid pattern/ })).toBeVisible();
+  await expect(phaseOneMap.getByRole("button", { name: /selected by player 2, forward stripes pattern/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Center", exact: true })).toBeVisible();
+  await page.getByLabel("Board view", { exact: true }).selectOption("resources");
+  await expect(page.getByText("W wood · S stone · I iron · F food", { exact: true })).toBeVisible();
+  await page.getByLabel("Board view", { exact: true }).selectOption("ownership");
+
+  await page.getByText("More actions", { exact: true }).click();
+  await page.getByText("Materials (0/24)", { exact: true }).click();
+  await page.getByRole("button", { name: "Buy one wood", exact: true }).click();
+  await expect(page.getByText("wood · 1", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Place road at/ }).first().click();
+  await page.getByRole("button", { name: /^Inspect road owned by/ }).click();
+  await expect(page.getByRole("region", { name: "Selected route details" })).toContainText(/→ unfinished · 1 road tile · unfinished/);
+  await page.getByRole("button", { name: "Close route details", exact: true }).click();
+  await page.getByRole("button", { name: "Buy one stone", exact: true }).click();
+  await page.getByRole("button", { name: "Buy one stone", exact: true }).click();
+  await page.getByRole("button", { name: "Buy one iron", exact: true }).click();
+  await page.getByRole("button", { name: "Buy one iron", exact: true }).click();
+  await page.getByRole("button", { name: "Rail", exact: true }).click();
+  await page.getByRole("button", { name: /^Place rail at/ }).first().click();
+  await page.getByRole("button", { name: /^Inspect rail owned by/ }).click();
+  await expect(page.getByRole("region", { name: "Selected route details" })).toContainText(/→ unfinished · 1 rail tile · unfinished/);
+  await page.getByRole("button", { name: "Close route details", exact: true }).click();
+  await page.getByText("Game details", { exact: true }).click();
+  await expect(page.getByText(/→ unfinished · 1 road tile · unfinished/)).toBeVisible();
+  await page.getByRole("button", { name: "End turn", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Review .* turn/ })).toBeVisible();
+  await expect(page.getByText("Projected next-turn net income", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Return to board", exact: true }).click();
+});
+
+test("Transport Merchant draws one private irreversible action card", async ({ page }) => {
+  await page.goto("/games/transport-tinesty.html");
+  await chooseTwoHumans(page);
+  await page.getByRole("button", { name: /merchant current preview/i }).click();
+  await page.getByRole("button", { name: "Start game", exact: true }).click();
+  await skipTransportTutorialIfPresent(page);
+  await acknowledgeHandoffIfPresent(page);
+  const phaseOneMap = page.locator('[aria-label$="Phase 1 map"]');
+  await phaseOneMap.locator("button:not([disabled])").first().click();
+  await acknowledgeHandoffIfPresent(page);
+  await phaseOneMap.locator("button:not([disabled])").first().click();
+  await acknowledgeHandoffIfPresent(page);
+
+  await page.getByText("More actions", { exact: true }).click();
+  await page.getByText("Private action cards (0/3)", { exact: true }).click();
+  const draw = page.getByRole("button", { name: "Draw action card · 45 remaining", exact: true });
+  await draw.click();
+  await expect(page.getByText(/drawn turn 1 · available next turn/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draw action card · 44 remaining", exact: true })).toBeDisabled();
+});
+
 const singleHumanGames = [
   {
     name: "Busted",
@@ -203,6 +301,7 @@ test("Back returns from every local game to the library without reopening splash
     { name: "Investment Tinesty", path: "/games/investment-dynasty" },
     { name: "Run Down", path: "/games/run-down" },
     { name: "Frustration", path: "/games/frustration" },
+    { name: "Transport Tinesty", path: "/games/transport-tinesty" },
   ] as const;
 
   await page.goto("/");
@@ -213,7 +312,7 @@ test("Back returns from every local game to the library without reopening splash
     await expect(page.locator(".splash-screen")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Back one screen" }).click();
-    await expect(page.getByRole("heading", { name: "Choose a game" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Games" })).toBeVisible();
     await expect(page.locator(".splash-screen")).toHaveCount(0);
   }
 });

@@ -33,6 +33,8 @@ const onOffKeys = new Set<CompatibilityStorageKey>([
 const trueFalseKeys = new Set<CompatibilityStorageKey>([
   LOCAL_STORAGE_KEYS.investmentGuidedPrompts,
   LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen,
+  LOCAL_STORAGE_KEYS.transportGuidedTutorial,
+  LOCAL_STORAGE_KEYS.transportGuidedTutorialSeen,
 ]);
 
 const volumeKeys = new Set<CompatibilityStorageKey>([

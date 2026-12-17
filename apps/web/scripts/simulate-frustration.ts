@@ -10,7 +10,6 @@ if (!Number.isInteger(actionLimit) || actionLimit < 1 || actionLimit > 100_000) 
 }
 
 let finished = 0;
-let stalemates = 0;
 let limits = 0;
 let totalActions = 0;
 let maximumActions = 0;
@@ -21,7 +20,6 @@ for (let seed = 1; seed <= requestedSeeds; seed += 1) {
   for (const playerCount of [2, 3, 4] as const) {
     const result = simulateFrustrationCampaign({ seed, playerCount, actionLimit });
     if (result.stopped === "finished") finished += 1;
-    else if (result.stopped === "stalemate") stalemates += 1;
     else limits += 1;
     totalActions += result.actions;
     maximumActions = Math.max(maximumActions, result.actions);
@@ -35,7 +33,6 @@ console.log(JSON.stringify({
   simulations,
   actionLimit,
   finished,
-  explicitStalemates: stalemates,
   limits,
   averageActions: Math.round(totalActions / simulations),
   maximumActions,

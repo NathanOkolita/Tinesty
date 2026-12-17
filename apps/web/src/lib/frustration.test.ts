@@ -9,6 +9,7 @@ import {
   discardFrustrationTile,
   drawFrustrationTile,
   extendFrustrationMeld,
+  frustrationCanonicalPositionFingerprint,
   frustrationCurrentHandTileIds,
   findFrustrationInitialStage,
   FRUSTRATION_RULES,
@@ -53,14 +54,14 @@ test("creates 108 unique physical tiles and conserves them through the initial d
   }
 });
 
-test("human seats always use distinct generated avatar names", () => {
+test("human seats always use distinct Dickens character names", () => {
   const game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
-  assert.deepEqual(game.players.map(({ name }) => name), ["Brave Badger", "Brave Bear"]);
+  assert.deepEqual(game.players.map(({ name }) => name), ["Nathaniel Winkle", "Augustus Snodgrass"]);
   assert.throws(() => createFrustrationGame({
     playerCount: 2,
     humanPlayerCount: 2,
-    humanPlayerNames: ["Player 1", "Brave Bear"],
-  }), /generated adjective \+ animal names/);
+    humanPlayerNames: ["Player 1", "Oliver Twist"],
+  }), /Dickens character/);
 });
 
 test("computer seats persist unique opponent identities and independent difficulties", () => {
@@ -107,9 +108,10 @@ test("stage one treats aces and jokers as natural set values, not substitutions"
   ], "set", 1), /same value/);
 });
 
-test("later-stage sets require a natural anchor and permanent wild assignments", () => {
+test("later-stage sets automatically derive permanent wild assignments from their anchor", () => {
   const cards = [tile("seven-1", "7"), tile("seven-2", "7", "cyan"), tile("j1", "JOKER")];
-  assert.throws(() => validateFrustrationMeld(cards, "set", 2), /assigned/);
+  const automatic = validateFrustrationMeld(cards, "set", 2);
+  assert.equal(automatic[2]!.representedRank, "7");
   const meld = validateFrustrationMeld(cards, "set", 2, {
     j1: { rank: "7", color: "amber" },
   });
@@ -131,12 +133,22 @@ test("runs use one natural color, consecutive represented values, and no duplica
     wild: { rank: "6", color: "violet" },
   });
   assert.deepEqual(meld.map(({ representedRank }) => representedRank), ["4", "5", "6", "7"]);
+  assert.deepEqual(
+    validateFrustrationMeld(cards, "run", 2).map(({ representedRank }) => representedRank),
+    ["4", "5", "6", "7"],
+  );
   assert.throws(() => validateFrustrationMeld(cards, "run", 2, {
     wild: { rank: "5", color: "violet" },
   }), /repeat/);
   assert.throws(() => validateFrustrationMeld([
     tile("v4", "4"), tile("c5", "5", "cyan"), tile("v6", "6"),
   ], "run", 2), /one color/);
+  assert.deepEqual(
+    validateFrustrationMeld([
+      tile("v5", "5"), tile("v6", "6"), tile("ambiguous-wild", "JOKER"),
+    ], "run", 2).map(({ representedRank }) => representedRank),
+    ["4", "5", "6"],
+  );
 });
 
 test("the complete stage is matched simultaneously regardless of group order", () => {
@@ -203,7 +215,7 @@ test("computer policy completes a legal turn without losing physical tiles", () 
   assert.match(next.message, /discarded|round/i);
 });
 
-test("seeded computer campaigns preserve valid state until completion or the explicit stalemate boundary", () => {
+test("seeded computer campaigns preserve valid state through automatic stalemate settlement", () => {
   for (const playerCount of [2, 3, 4]) {
     for (const initialSeed of [17, 91]) {
       let seed = initialSeed;
@@ -217,12 +229,7 @@ test("seeded computer campaigns preserve valid state until completion or the exp
         if (game.status === "round-finished") {
           game = startNextFrustrationRound(game, random);
         }
-        try {
-          game = playFrustrationComputerTurn(game, random);
-        } catch (error) {
-          assert.match(error instanceof Error ? error.message : "", /stalemate rule/);
-          break;
-        }
+        game = playFrustrationComputerTurn(game, random);
         assert.equal(frustrationTileConservation(game), 108);
         validateFrustrationGameState(JSON.parse(JSON.stringify(game)));
         actions += 1;
@@ -235,7 +242,7 @@ test("seeded computer campaigns preserve valid state until completion or the exp
 test("reusable seeded campaigns preserve invariants through a bounded stress run", () => {
   for (const playerCount of [2, 3, 4] as const) {
     const result = simulateFrustrationCampaign({ seed: 500 + playerCount, playerCount, actionLimit: 250 });
-    assert.ok(["finished", "stalemate", "limit"].includes(result.stopped));
+    assert.ok(["finished", "limit"].includes(result.stopped));
     assert.ok(result.actions > 0);
     assert.equal(frustrationTileConservation(result.state), 108);
     validateFrustrationGameState(JSON.parse(JSON.stringify(result.state)));
@@ -375,6 +382,44 @@ test("stock recycling retains the top discard and shuffles every older discard",
   assert.deepEqual(new Set(recycled.stock.map(({ id }) => id)), new Set(["old-1", "old-2"]));
 });
 
+test("an empty stock with only the protected discard settles the round as a stalemate", () => {
+  let game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
+  const player = currentFrustrationPlayer(game);
+  game = skipFrustrationInitialPlacement(game, player.id);
+  const stock = game.stock;
+  game = {
+    ...game,
+    stock: [],
+    players: game.players.map((candidate) => candidate.id === player.id
+      ? { ...candidate, hand: [...candidate.hand, ...stock], stage: 2, completedStageThisRound: true, qualifiedThisRound: true }
+      : candidate),
+  };
+  const settled = drawFrustrationTile(game, player.id, "discard", deterministicRandom());
+  assert.equal(settled.status, "round-finished");
+  assert.equal(settled.roundEndReason, "stalemate");
+  assert.equal(settled.roundWinnerId, null);
+  assert.equal(settled.winnerId, null);
+  assert.equal(settled.players.find(({ id }) => id === player.id)?.stage, 3);
+  assert.match(settled.message, /stalemate/i);
+  assert.equal(frustrationTileConservation(settled), FRUSTRATION_RULES.tileCount);
+  assert.doesNotThrow(() => validateFrustrationGameState(JSON.parse(JSON.stringify(settled))));
+});
+
+test("the third occurrence of a canonical draw position settles a stalemate before drawing", () => {
+  let game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
+  const player = currentFrustrationPlayer(game);
+  game = skipFrustrationInitialPlacement(game, player.id);
+  const fingerprint = frustrationCanonicalPositionFingerprint(game);
+  game = { ...game, positionOccurrences: { [fingerprint]: 2 } };
+  const stockCount = game.stock.length;
+  const settled = drawFrustrationTile(game, player.id, "stock", deterministicRandom());
+  assert.equal(settled.status, "round-finished");
+  assert.equal(settled.roundEndReason, "stalemate");
+  assert.equal(settled.stock.length, stockCount);
+  assert.equal(settled.positionOccurrences[fingerprint], 3);
+  assert.equal(frustrationTileConservation(settled), FRUSTRATION_RULES.tileCount);
+});
+
 test("qualified players may extend a table run only at its endpoints", () => {
   let game = createFrustrationGame({ playerCount: 2, humanPlayerCount: 2 }, deterministicRandom());
   const player = currentFrustrationPlayer(game);
@@ -399,6 +444,16 @@ test("qualified players may extend a table run only at its endpoints", () => {
   };
   game = extendFrustrationMeld(game, player.id, "run-1", [six.id]);
   assert.deepEqual(game.melds[0]!.tiles.map(({ representedRank }) => representedRank), ["6", "7", "8", "9"]);
+
+  const wild = tile("automatic-run-wild", "JOKER");
+  game = {
+    ...game,
+    players: game.players.map((candidate) => candidate.id === player.id
+      ? { ...candidate, hand: [wild, ...candidate.hand] }
+      : candidate),
+  };
+  game = extendFrustrationMeld(game, player.id, "run-1", [wild.id]);
+  assert.deepEqual(game.melds[0]!.tiles.map(({ representedRank }) => representedRank), ["5", "6", "7", "8", "9"]);
 
   const middle = tile("v8b", "8");
   const invalid = {

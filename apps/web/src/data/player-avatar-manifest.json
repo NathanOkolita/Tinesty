@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 2,
+  "transparentBackground": true,
+  "atlas": {
+    "file": "tinesty-player-avatars-atlas.png",
+    "width": 1280,
+    "height": 1536,
+    "columns": 5,
+    "rows": 6,
+    "cellWidth": 256,
+    "cellHeight": 256,
+    "order": "left-to-right, top-to-bottom"
+  },
+  "avatars": [
+    {
+      "id": "victorian_male_01",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_01.png",
+      "profile": "profile/victorian_male_01.png",
+      "atlasIndex": 0,
+      "row": 1,
+      "column": 1
+    },
+    {
+      "id": "victorian_male_02",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_02.png",
+      "profile": "profile/victorian_male_02.png",
+      "atlasIndex": 1,
+      "row": 1,
+      "column": 2
+    },
+    {
+      "id": "victorian_male_03",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_03.png",
+      "profile": "profile/victorian_male_03.png",
+      "atlasIndex": 2,
+      "row": 1,
+      "column": 3
+    },
+    {
+      "id": "victorian_male_04",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_04.png",
+      "profile": "profile/victorian_male_04.png",
+      "atlasIndex": 3,
+      "row": 1,
+      "column": 4
+    },
+    {
+      "id": "victorian_male_05",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_05.png",
+      "profile": "profile/victorian_male_05.png",
+      "atlasIndex": 4,
+      "row": 1,
+      "column": 5
+    },
+    {
+      "id": "victorian_male_06",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_06.png",
+      "profile": "profile/victorian_male_06.png",
+      "atlasIndex": 5,
+      "row": 2,
+      "column": 1
+    },
+    {
+      "id": "victorian_male_07",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_07.png",
+      "profile": "profile/victorian_male_07.png",
+      "atlasIndex": 6,
+      "row": 2,
+      "column": 2
+    },
+    {
+      "id": "victorian_male_08",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_08.png",
+      "profile": "profile/victorian_male_08.png",
+      "atlasIndex": 7,
+      "row": 2,
+      "column": 3
+    },
+    {
+      "id": "victorian_male_09",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_09.png",
+      "profile": "profile/victorian_male_09.png",
+      "atlasIndex": 8,
+      "row": 2,
+      "column": 4
+    },
+    {
+      "id": "victorian_male_10",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_10.png",
+      "profile": "profile/victorian_male_10.png",
+      "atlasIndex": 9,
+      "row": 2,
+      "column": 5
+    },
+    {
+      "id": "victorian_male_11",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_11.png",
+      "profile": "profile/victorian_male_11.png",
+      "atlasIndex": 10,
+      "row": 3,
+      "column": 1
+    },
+    {
+      "id": "victorian_male_12",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_12.png",
+      "profile": "profile/victorian_male_12.png",
+      "atlasIndex": 11,
+      "row": 3,
+      "column": 2
+    },
+    {
+      "id": "victorian_male_13",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_13.png",
+      "profile": "profile/victorian_male_13.png",
+      "atlasIndex": 12,
+      "row": 3,
+      "column": 3
+    },
+    {
+      "id": "victorian_male_14",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_14.png",
+      "profile": "profile/victorian_male_14.png",
+      "atlasIndex": 13,
+      "row": 3,
+      "column": 4
+    },
+    {
+      "id": "victorian_male_15",
+      "gender": "male",
+      "fullBody": "full_body/victorian_male_15.png",
+      "profile": "profile/victorian_male_15.png",
+      "atlasIndex": 14,
+      "row": 3,
+      "column": 5
+    },
+    {
+      "id": "victorian_female_01",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_01.png",
+      "profile": "profile/victorian_female_01.png",
+      "atlasIndex": 15,
+      "row": 4,
+      "column": 1
+    },
+    {
+      "id": "victorian_female_02",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_02.png",
+      "profile": "profile/victorian_female_02.png",
+      "atlasIndex": 16,
+      "row": 4,
+      "column": 2
+    },
+    {
+      "id": "victorian_female_03",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_03.png",
+      "profile": "profile/victorian_female_03.png",
+      "atlasIndex": 17,
+      "row": 4,
+      "column": 3
+    },
+    {
+      "id": "victorian_female_04",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_04.png",
+      "profile": "profile/victorian_female_04.png",
+      "atlasIndex": 18,
+      "row": 4,
+      "column": 4
+    },
+    {
+      "id": "victorian_female_05",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_05.png",
+      "profile": "profile/victorian_female_05.png",
+      "atlasIndex": 19,
+      "row": 4,
+      "column": 5
+    },
+    {
+      "id": "victorian_female_06",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_06.png",
+      "profile": "profile/victorian_female_06.png",
+      "atlasIndex": 20,
+      "row": 5,
+      "column": 1
+    },
+    {
+      "id": "victorian_female_07",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_07.png",
+      "profile": "profile/victorian_female_07.png",
+      "atlasIndex": 21,
+      "row": 5,
+      "column": 2
+    },
+    {
+      "id": "victorian_female_08",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_08.png",
+      "profile": "profile/victorian_female_08.png",
+      "atlasIndex": 22,
+      "row": 5,
+      "column": 3
+    },
+    {
+      "id": "victorian_female_09",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_09.png",
+      "profile": "profile/victorian_female_09.png",
+      "atlasIndex": 23,
+      "row": 5,
+      "column": 4
+    },
+    {
+      "id": "victorian_female_10",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_10.png",
+      "profile": "profile/victorian_female_10.png",
+      "atlasIndex": 24,
+      "row": 5,
+      "column": 5
+    },
+    {
+      "id": "victorian_female_11",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_11.png",
+      "profile": "profile/victorian_female_11.png",
+      "atlasIndex": 25,
+      "row": 6,
+      "column": 1
+    },
+    {
+      "id": "victorian_female_12",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_12.png",
+      "profile": "profile/victorian_female_12.png",
+      "atlasIndex": 26,
+      "row": 6,
+      "column": 2
+    },
+    {
+      "id": "victorian_female_13",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_13.png",
+      "profile": "profile/victorian_female_13.png",
+      "atlasIndex": 27,
+      "row": 6,
+      "column": 3
+    },
+    {
+      "id": "victorian_female_14",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_14.png",
+      "profile": "profile/victorian_female_14.png",
+      "atlasIndex": 28,
+      "row": 6,
+      "column": 4
+    },
+    {
+      "id": "victorian_female_15",
+      "gender": "female",
+      "fullBody": "full_body/victorian_female_15.png",
+      "profile": "profile/victorian_female_15.png",
+      "atlasIndex": 29,
+      "row": 6,
+      "column": 5
+    }
+  ]
+}

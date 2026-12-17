@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { type AccomplishmentMode, useAppState } from "@/components/AppState";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
+import { LocalCareerDashboard } from "@/components/LocalCareerDashboard";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const shareBase = process.env.NEXT_PUBLIC_SHARE_BASE_URL?.replace(/\/$/, "");
@@ -264,7 +265,7 @@ export default function LeaderboardPage() {
   const localAverageWords = localStats.gamesPlayed ? localStats.totalWords / localStats.gamesPlayed : 0;
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-8 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
+    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-[var(--tinesty-navigation-offset)] pt-[max(1rem,env(safe-area-inset-top))]">
       <h1 className="mb-5 text-2xl font-semibold text-white">Statistics & leaderboards</h1>
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800 sm:grid-cols-5">
         {(
@@ -293,6 +294,8 @@ export default function LeaderboardPage() {
       )}
       {tab === "local" && (
         <section>
+          <LocalCareerDashboard />
+          <h2 className="mb-3 font-semibold text-white">Word Slide statistics</h2>
           <div className="mb-3 grid grid-cols-5 gap-1.5" role="tablist" aria-label="Local statistics mode">
             {(["easy", "medium", "hard", "lightning", "waterfall"] as AccomplishmentMode[]).map((mode) => (
               <button key={mode} type="button" role="tab" aria-selected={localMode === mode} onClick={() => setLocalMode(mode)} className={`rounded-lg px-1 py-2 text-xs font-medium capitalize ring-1 ${localMode === mode ? "bg-violet-600 text-white ring-violet-400" : "bg-zinc-900 text-zinc-400 ring-zinc-700"}`}>{mode}</button>

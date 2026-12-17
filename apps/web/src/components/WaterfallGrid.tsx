@@ -542,7 +542,7 @@ export function WaterfallGrid() {
   );
   return (
     <div
-      className={`mx-auto w-full rounded-xl ring-1 ring-zinc-800 ${maximized ? "fixed inset-0 z-50 flex flex-col overflow-hidden rounded-none bg-[#0a0a0f] px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-[calc(max(.5rem,env(safe-area-inset-top))+4.25rem)]" : "p-3"}`}
+      className={`mx-auto w-full rounded-xl ring-1 ring-zinc-800 ${maximized ? "fixed inset-0 z-50 flex flex-col overflow-hidden rounded-none bg-[#0a0a0f] px-2 pb-[var(--tinesty-navigation-offset)] pt-[max(.5rem,env(safe-area-inset-top))]" : "p-3"}`}
     >
       <InterstitialAdPlaceholder open={showInterstitial} onClose={() => setShowInterstitial(false)} />
       {!maximized && <GamePaceToggle pace="timed" onChange={() => {}} timedOnly />}
@@ -661,7 +661,10 @@ export function WaterfallGrid() {
               key={key}
               disabled={!playing}
               onClick={() => moveTile(r, c)}
-              className={`flex min-h-0 min-w-0 items-center justify-center rounded-md text-sm font-semibold transition-all ${cell ? validWordCells.has(key) ? "bg-emerald-600 text-white" : `bg-zinc-800 text-white ${selected?.r === r && selected.c === c ? "" : "theme-game-tile"}` : reachable ? "bg-violet-500/30 ring-2 ring-violet-400" : "bg-zinc-900/80 ring-1 ring-dashed ring-zinc-700"} ${selected?.r === r && selected.c === c ? "relative z-10 scale-110 bg-violet-600 ring-2 ring-violet-300" : ""} ${celebrating && validWordCells.has(key) ? "end-rainbow-word-tile" : ""} ${rainbow ? "end-rainbow-active-tile" : ""}`}
+              aria-label={cell ? `Letter ${cell}` : "Empty"}
+              aria-pressed={cell ? selected?.r === r && selected.c === c : undefined}
+              data-selected={cell ? selected?.r === r && selected.c === c : undefined}
+              className={`flex min-h-0 min-w-0 items-center justify-center rounded-md text-sm font-semibold transition-all ${cell ? `tinesty-raised-tile tinesty-tile-button ${validWordCells.has(key) ? "bg-emerald-600 text-white" : `bg-zinc-800 text-white ${selected?.r === r && selected.c === c ? "" : "theme-game-tile"}`}` : reachable ? "bg-violet-500/30 ring-2 ring-violet-400" : "bg-zinc-900/80 ring-1 ring-dashed ring-zinc-700"} ${selected?.r === r && selected.c === c ? "relative z-10 bg-violet-600 ring-2 ring-violet-300" : ""} ${celebrating && validWordCells.has(key) ? "end-rainbow-word-tile" : ""} ${rainbow ? "end-rainbow-active-tile" : ""}`}
               style={rainbow ? ({ "--rainbow-hue": `${(6 - distance) * 51}` } as CSSProperties) : undefined}
             >
               {cell}

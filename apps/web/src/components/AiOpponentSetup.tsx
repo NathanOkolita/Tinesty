@@ -7,6 +7,7 @@ import {
   type AiOpponentId,
   type AiSeatConfiguration,
 } from "@/lib/aiRoster";
+import { AiOpponentAvatar } from "@/components/PlayerAvatar";
 
 export { reconcileAiSeatConfigurations };
 
@@ -39,7 +40,9 @@ export function AiOpponentSetup({
     <div className="mt-3 space-y-3">{configurations.map((configuration, index) => {
       const selectedElsewhere = new Set(configurations.filter((_, candidateIndex) => candidateIndex !== index).map(({ opponentId }) => opponentId));
       const opponent = AI_OPPONENTS.find(({ id }) => id === configuration.opponentId)!;
-      return <div key={index} className="grid grid-cols-1 gap-2 rounded-xl bg-zinc-900 p-3 sm:grid-cols-2">
+      return <div key={index} className="grid grid-cols-[auto_1fr] gap-3 rounded-xl bg-zinc-900 p-3">
+        <AiOpponentAvatar opponentId={configuration.opponentId} className="size-16 self-center" />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="text-xs font-bold text-zinc-400">Computer {index + 1}
           <select value={configuration.opponentId} onChange={(event) => update(index, { opponentId: event.target.value as AiOpponentId })} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white">
             {AI_OPPONENTS.map((candidate) => <option key={candidate.id} value={candidate.id} disabled={selectedElsewhere.has(candidate.id)}>{candidate.name}</option>)}
@@ -53,6 +56,7 @@ export function AiOpponentSetup({
             <option value="expert">Expert</option>
           </select>
         </label>
+        </div>
       </div>;
     })}</div>
   </fieldset>;

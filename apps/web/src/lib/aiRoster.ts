@@ -19,6 +19,35 @@ export type AiOpponent = {
   personality: AiPersonality;
 };
 
+/**
+ * Cross-game tendencies. Difficulty controls how well an opponent evaluates
+ * the position; these values only choose among legal strategies so the same
+ * character remains recognizable from one Tinesty game to another.
+ */
+export type AiBehaviorProfile = Readonly<{
+  risk: -2 | -1 | 0 | 1 | 2;
+  pace: -2 | -1 | 0 | 1 | 2;
+  planning: 0 | 1 | 2;
+  conservation: -2 | -1 | 0 | 1 | 2;
+  opportunism: 0 | 1 | 2;
+  preference: 0 | 1 | 2;
+}>;
+
+const AI_BEHAVIOR_BY_PERSONALITY: Readonly<Record<AiPersonality, AiBehaviorProfile>> = {
+  enterprising: { risk: 1, pace: 1, planning: 1, conservation: -1, opportunism: 2, preference: 0 },
+  conservative: { risk: -2, pace: -1, planning: 1, conservation: 2, opportunism: 0, preference: 1 },
+  analytical: { risk: 0, pace: 0, planning: 2, conservation: 1, opportunism: 1, preference: 2 },
+  aggressive: { risk: 2, pace: 2, planning: 0, conservation: -2, opportunism: 2, preference: 0 },
+  balanced: { risk: 0, pace: 0, planning: 1, conservation: 0, opportunism: 1, preference: 1 },
+  methodical: { risk: -1, pace: -1, planning: 2, conservation: 1, opportunism: 1, preference: 2 },
+  optimistic: { risk: 2, pace: 1, planning: 0, conservation: -1, opportunism: 1, preference: 1 },
+  resourceful: { risk: 1, pace: 1, planning: 1, conservation: 1, opportunism: 2, preference: 2 },
+  calculating: { risk: 1, pace: 0, planning: 2, conservation: 0, opportunism: 2, preference: 0 },
+  patient: { risk: -1, pace: -2, planning: 2, conservation: 2, opportunism: 0, preference: 1 },
+  mathematical: { risk: 0, pace: -1, planning: 2, conservation: 0, opportunism: 1, preference: 2 },
+  cautious: { risk: -2, pace: -2, planning: 1, conservation: 2, opportunism: 0, preference: 0 },
+};
+
 export const AI_OPPONENTS = [
   { id: "herbert-pocket", name: "Herbert Pocket", personality: "enterprising" },
   { id: "betsey-trotwood", name: "Betsey Trotwood", personality: "conservative" },
@@ -49,6 +78,23 @@ export function getAiOpponent(id: AiOpponentId) {
   return AI_OPPONENTS_BY_ID.get(id);
 }
 
+export function getAiBehaviorProfile(id: AiOpponentId): AiBehaviorProfile {
+  const opponent = getAiOpponent(id);
+  if (!opponent) throw new Error("AI opponent is not part of the approved roster");
+  return AI_BEHAVIOR_BY_PERSONALITY[opponent.personality];
+}
+
+/** Stable, non-random tie breaker that lets personalities prefer different
+ * equally evaluated legal options without making results device-dependent. */
+export function aiPreferenceKey(value: string, preference: 0 | 1 | 2): number {
+  let hash = 2_166_136_261 ^ (preference * 0x9e3779b9);
+  for (const character of value) {
+    hash ^= character.codePointAt(0)!;
+    hash = Math.imul(hash, 16_777_619);
+  }
+  return hash >>> 0;
+}
+
 export function getAiOpponentForSeat(computerSeatIndex: number) {
   if (!Number.isInteger(computerSeatIndex) || computerSeatIndex < 0) {
     throw new Error("Computer seat index must be a non-negative integer");
@@ -68,6 +114,49 @@ export function defaultAiSeatConfigurations(count: number): AiSeatConfiguration[
     opponentId: getAiOpponentForSeat(index).id,
     difficulty: "intermediate",
   }));
+}
+
+/**
+ * Randomized defaults are used only when a setup screen creates a fresh local
+ * roster. Saved games and engine simulations continue to use stable opponent
+ * ids, so replay and validation remain deterministic.
+ */
+export function randomizedAiSeatConfigurations(
+  count: number,
+  random: () => number = Math.random,
+): AiSeatConfiguration[] {
+  if (!Number.isInteger(count) || count < 0 || count > AI_OPPONENTS.length) {
+    throw new Error("Computer seat count is outside the available opponent roster");
+  }
+  const opponents = [...AI_OPPONENTS];
+  for (let index = opponents.length - 1; index > 0; index -= 1) {
+    const sample = random();
+    const normalized = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 0.999_999_999) : 0;
+    const swapIndex = Math.floor(normalized * (index + 1));
+    [opponents[index], opponents[swapIndex]] = [opponents[swapIndex]!, opponents[index]!];
+  }
+  return opponents.slice(0, count).map(({ id }) => ({
+    opponentId: id,
+    difficulty: "intermediate",
+  }));
+}
+
+export function configuredAiSeats(
+  count: number,
+  options: Readonly<{
+    opponentIds?: readonly AiOpponentId[];
+    difficulties?: readonly AiDifficulty[];
+  }> = {},
+): AiSeatConfiguration[] {
+  if ((options.opponentIds && options.opponentIds.length !== count)
+    || (options.difficulties && options.difficulties.length !== count)) {
+    throw new Error("Configured AI seats must provide one opponent and difficulty per computer");
+  }
+  const defaults = defaultAiSeatConfigurations(count);
+  return validateAiSeatConfigurations(defaults.map((fallback, index) => ({
+    opponentId: options.opponentIds?.[index] ?? fallback.opponentId,
+    difficulty: options.difficulties?.[index] ?? fallback.difficulty,
+  })), count);
 }
 
 export function validateAiSeatConfigurations(

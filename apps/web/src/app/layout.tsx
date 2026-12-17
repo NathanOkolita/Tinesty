@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppState } from "@/components/AppState";
 import { LocalProfiles } from "@/components/LocalProfiles";
+import { OnlineSessionProvider } from "@/components/OnlineSessionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,7 +28,9 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased min-h-dvh min-h-screen">
         <LocalProfiles>
-          <AppState>{children}</AppState>
+          <OnlineSessionProvider>
+            <AppState>{children}</AppState>
+          </OnlineSessionProvider>
         </LocalProfiles>
       </body>
     </html>

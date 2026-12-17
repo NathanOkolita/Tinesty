@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useLocalProfiles } from "@/components/LocalProfiles";
+import { TinestyPlayerAvatar } from "@/components/PlayerAvatar";
 
 export function ActiveLocalPlayerLink() {
   const { activePlayer, recoveryRequired } = useLocalProfiles();
   const guest = activePlayer.id === "guest";
-  const initial = guest ? "G" : activePlayer.displayName.slice(0, 1).toUpperCase();
 
   return (
     <Link
@@ -14,9 +14,7 @@ export function ActiveLocalPlayerLink() {
       aria-label={`Current local player: ${activePlayer.displayName}. Change local player in Settings.`}
       className="mb-6 flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/55 px-3 py-2.5 transition hover:border-violet-600 hover:bg-violet-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet-600 text-sm font-black text-white" aria-hidden="true">
-        {initial}
-      </span>
+      <TinestyPlayerAvatar playerName={activePlayer.displayName} avatarId={"avatarId" in activePlayer ? activePlayer.avatarId : null} avatarBackground={"avatarBackground" in activePlayer ? activePlayer.avatarBackground : null} className="size-9 rounded-full" />
       <span className="min-w-0 flex-1">
         <span className="block text-[0.65rem] font-bold uppercase tracking-[0.16em] text-zinc-500">
           Current local player

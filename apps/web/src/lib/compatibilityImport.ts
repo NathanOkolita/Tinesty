@@ -6,10 +6,9 @@ import {
   type StorageReader,
 } from "./storageCompatibility.ts";
 import type { ManagedDatabaseConnection } from "./databaseLifecycle.ts";
-import { PLAYER_ANIMAL_NAMES } from "./playerAnimals.ts";
 
 export const COMPATIBILITY_IMPORT_SOURCE = "legacy-preferences-and-profiles";
-export const COMPATIBILITY_IMPORT_VERSION = 1;
+export const COMPATIBILITY_IMPORT_VERSION = 2;
 export const DEVICE_PREFERENCE_OWNER = "device";
 export const ACTIVE_LOCAL_PROFILE_PREFERENCE = "tinesty:active-local-profile-id:v1";
 
@@ -59,7 +58,9 @@ function normalizedPreference(key: CompatibilityStorageKey, raw: string) {
     if (raw === "off") return false;
   } else if (
     key === LOCAL_STORAGE_KEYS.investmentGuidedPrompts ||
-    key === LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen
+    key === LOCAL_STORAGE_KEYS.investmentGuidedIntroSeen ||
+    key === LOCAL_STORAGE_KEYS.transportGuidedTutorial ||
+    key === LOCAL_STORAGE_KEYS.transportGuidedTutorialSeen
   ) {
     if (raw === "true") return true;
     if (raw === "false") return false;
@@ -76,8 +77,6 @@ function normalizedPreference(key: CompatibilityStorageKey, raw: string) {
   } else if (key === LOCAL_STORAGE_KEYS.aiAnimationSpeed) {
     if (raw === "1" || raw === "2" || raw === "4") return Number(raw);
     if (raw === "instant") return raw;
-  } else if (key === LOCAL_STORAGE_KEYS.preferredPlayerAnimal) {
-    if ((PLAYER_ANIMAL_NAMES as readonly string[]).includes(raw)) return raw;
   }
   throw new Error(`Cannot import invalid preference ${key}`);
 }
@@ -185,6 +184,14 @@ export async function applyCompatibilityImport(
           created_at = excluded.created_at,
           updated_at = excluded.updated_at`,
       values: [profile.id, profile.displayName, profile.createdAt, profile.updatedAt],
+    });
+    tasks.push({
+      statement: `INSERT INTO local_profile_identities (profile_id, avatar_id, avatar_background)
+        VALUES (?, ?, ?)
+        ON CONFLICT(profile_id) DO UPDATE SET
+          avatar_id = excluded.avatar_id,
+          avatar_background = excluded.avatar_background`,
+      values: [profile.id, profile.avatarId, profile.avatarBackground],
     });
   }
   for (const preference of plan.preferences) {

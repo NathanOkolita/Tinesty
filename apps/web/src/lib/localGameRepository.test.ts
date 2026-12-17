@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   deleteBrowserGameSavesForProfile,
+  deleteBrowserGameSave,
   parseBrowserGameSaves,
   readBrowserGameSave,
   summarizeBrowserGameSaves,
@@ -44,6 +45,15 @@ test("removing a browser player deletes only that player's game saves", () => {
   const other = { ...save, id: "busted:player-2", profileId: "player-2" };
   const storage = memoryStorage(JSON.stringify([save, other]));
   deleteBrowserGameSavesForProfile(storage, "player-1");
+  assert.deepEqual(parseBrowserGameSaves(storage.value()), [other]);
+});
+
+test("removing one local game is explicit and profile scoped", () => {
+  const other = { ...save, id: "busted:player-2", profileId: "player-2" };
+  const storage = memoryStorage(JSON.stringify([save, other]));
+  assert.equal(deleteBrowserGameSave(storage, save.id, "player-2"), false);
+  assert.deepEqual(parseBrowserGameSaves(storage.value()), [save, other]);
+  assert.equal(deleteBrowserGameSave(storage, save.id, "player-1"), true);
   assert.deepEqual(parseBrowserGameSaves(storage.value()), [other]);
 });
 

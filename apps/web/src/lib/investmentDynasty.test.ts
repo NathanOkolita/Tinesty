@@ -42,7 +42,7 @@ import {
 
 test("strictly validates Investment Tinesty state at the shared persistence boundary", () => {
   const game = startInvestmentDynastyGame(createInvestmentDynastySetup(
-    { mode: "offline", playerCount: 3, humanPlayerCount: 2, humanPlayerNames: ["Brave Bear", "Calm Fox"] },
+    { mode: "offline", playerCount: 3, humanPlayerCount: 2, humanPlayerNames: ["Oliver Twist", "Nancy"] },
     () => 0.42,
   ));
   const serialized = JSON.parse(JSON.stringify(game));
@@ -59,7 +59,7 @@ test("strictly validates Investment Tinesty state at the shared persistence boun
 
 test("computer decisions advance through the engine without React orchestration", () => {
   const started = startInvestmentDynastyGame(createInvestmentDynastySetup(
-    { mode: "offline", playerCount: 2, humanPlayerCount: 1, humanPlayerNames: ["Brave Bear"] },
+    { mode: "offline", playerCount: 2, humanPlayerCount: 1, humanPlayerNames: ["Oliver Twist"] },
     () => 0.37,
   ));
   const computer = started.players.find((player) => player.kind === "computer")!;
@@ -134,7 +134,7 @@ test("never deals overlapping hands to pass-around human players", () => {
       mode: "offline",
       playerCount: 4,
       humanPlayerCount: 4,
-      humanPlayerNames: ["Brave Bear", "Calm Fox", "Clever Otter", "Daring Owl"],
+      humanPlayerNames: ["Oliver Twist", "Nancy", "Fagin", "Rose Maylie"],
     }, random);
     const allTiles = setup.players.flatMap((player) => player.hand);
     assert.equal(new Set(allTiles).size, allTiles.length, `overlap in generated game ${game}`);
@@ -147,7 +147,7 @@ test("creates a mixed pass-around offline game with multiple humans", () => {
       mode: "offline",
       playerCount: 4,
       humanPlayerCount: 3,
-      humanPlayerNames: ["Brave Fox", "Calm Otter", "Clever Owl"],
+      humanPlayerNames: ["Jack Dawkins", "Mr. Brownlow", "Fagin"],
     },
     () => 0,
   );
@@ -158,9 +158,9 @@ test("creates a mixed pass-around offline game with multiple humans", () => {
     "computer",
   ]);
   assert.deepEqual(setup.players.map((player) => player.name), [
-    "Brave Fox",
-    "Calm Otter",
-    "Clever Owl",
+    "Jack Dawkins",
+    "Mr. Brownlow",
+    "Fagin",
     "Herbert Pocket",
   ]);
 });
@@ -170,7 +170,7 @@ test("Investment Tinesty persists unique selected computer opponents and difficu
     mode: "offline",
     playerCount: 4,
     humanPlayerCount: 2,
-    humanPlayerNames: ["Brave Fox", "Calm Otter"],
+    humanPlayerNames: ["Jack Dawkins", "Mr. Brownlow"],
     aiPlayers: [
       { opponentId: "betsey-trotwood", difficulty: "beginner" },
       { opponentId: "thomas-gradgrind", difficulty: "expert" },
@@ -195,15 +195,15 @@ test("Investment Tinesty persists unique selected computer opponents and difficu
   }), /different approved opponents/);
 });
 
-test("rejects duplicate animal names in a pass-around game", () => {
+test("rejects duplicate Dickens names in a pass-around game", () => {
   assert.throws(
     () => createInvestmentDynastySetup({
       mode: "offline",
       playerCount: 2,
       humanPlayerCount: 2,
-      humanPlayerNames: ["Brave Fox", "Calm Fox"],
+      humanPlayerNames: ["Oliver Twist", "Oliver Twist"],
     }),
-    /different generated adjective \+ animal name/,
+    /different Dickens character name/,
   );
 });
 

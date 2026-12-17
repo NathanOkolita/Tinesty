@@ -18,7 +18,7 @@ export function useLocalGameSession<T>(options: {
   progressLabel?: string;
 }) {
   const { gameId, saveKey = gameId, rulesVersion, game, validate, status, progressLabel } = options;
-  const { activePlayer } = useLocalProfiles();
+  const { activePlayer, profiles } = useLocalProfiles();
   const saveId = `${saveKey}:${activePlayer.id}`;
   const [savedGame, setSavedGame] = useState<T | null>(null);
   const [loadedSaveId, setLoadedSaveId] = useState<string | null>(null);
@@ -65,7 +65,9 @@ export function useLocalGameSession<T>(options: {
   }, [activePlayer.id, error, game, gameId, progressLabel, ready, rulesVersion, saveId, status]);
 
   return {
+    saveId,
     activeLocalPlayer: activePlayer,
+    localProfiles: profiles,
     savedGame,
     ready,
     error,

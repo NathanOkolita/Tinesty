@@ -4,7 +4,9 @@ import { localProfilesFromDatabaseRows } from "./localProfileRepository.ts";
 
 const profile = {
   id: "player-1",
-  display_name: "Brave Bear",
+  display_name: "Oliver Twist",
+  avatar_id: "victorian_male_01",
+  avatar_background: "violet",
   created_at: "2026-12-10T01:00:00.000Z",
   updated_at: "2026-12-10T01:00:00.000Z",
 };
@@ -15,11 +17,13 @@ test("SQLite profile rows become a validated local profile state", () => {
     [{ value_json: JSON.stringify("player-1") }],
   );
   assert.deepEqual(state, {
-    version: 1,
+    version: 2,
     activeProfileId: "player-1",
     profiles: [{
       id: "player-1",
-      displayName: "Brave Bear",
+      displayName: "Oliver Twist",
+      avatarId: "victorian_male_01",
+      avatarBackground: "violet",
       createdAt: "2026-12-10T01:00:00.000Z",
       updatedAt: "2026-12-10T01:00:00.000Z",
     }],

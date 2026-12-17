@@ -4,6 +4,11 @@ import { applyMusicPlaybackRate, MUSIC_CATEGORIES, MUSIC_STYLE_PROFILES, MUSIC_T
 import { ApiStatus } from "@/components/ApiStatus";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useLocalProfiles } from "@/components/LocalProfiles";
+import { HumanPlayerAvatar, TinestyPlayerAvatar } from "@/components/PlayerAvatar";
+import { DickensPersonalityQuiz } from "@/components/DickensPersonalityQuiz";
+import { DickensIdentityChooser } from "@/components/DickensIdentityChooser";
+import { PlayerProfileDetails } from "@/components/PlayerProfileDetails";
+import { useOnlineSession } from "@/components/OnlineSessionProvider";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import {
   clearPreferenceMirror,
@@ -18,12 +23,7 @@ import { importNativeRecoveryStorage, restoreNativeCompatibilityStorage } from "
 import { readNativeLocalProfiles } from "@/lib/localProfileRepository";
 import { readNativePreferenceSnapshot } from "@/lib/preferenceRepository";
 import { createGeneratedLocalProfile } from "@/lib/localProfiles";
-import {
-  PLAYER_ANIMAL_AVATARS,
-  PLAYER_ANIMAL_NAMES,
-  playerIdentityFromName,
-  type PlayerAnimalName,
-} from "@/lib/playerAnimals";
+import { generateLocalPlayerIdentity } from "@/lib/playerIdentities";
 import {
   LOCAL_RETENTION_OPTIONS,
   resetCompletedGames,
@@ -34,35 +34,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const PREVIEW_DURATION_MS = 10_000;
-const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-
-type UsernameChoices = { colors: string[]; animals: string[]; plants: string[]; suffix: string };
-
-function developmentHeaders(json = false): HeadersInit {
-  const storageKey = LOCAL_STORAGE_KEYS.developmentPlayerKey;
-  let key = localStorage.getItem(storageKey);
-  if (!key) {
-    key = crypto.randomUUID();
-    localStorage.setItem(storageKey, key);
-  }
-  return { "x-development-player-key": key, ...(json ? { "content-type": "application/json" } : {}) };
-}
-
-function randomChoice(values: string[]): string {
-  if (values.length === 0) return "";
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  return values[random[0]! % values.length]!;
-}
-
-function generatedPostingProfile(choices: UsernameChoices) {
-  return {
-    color: randomChoice(choices.colors),
-    animal: randomChoice(choices.animals),
-    plant: randomChoice(choices.plants),
-  };
-}
-
 function Toggle({ label, description, enabled, onChange }: { label: string; description: string; enabled: boolean; onChange: (enabled: boolean) => void }) {
   return <button type="button" onClick={() => onChange(!enabled)} aria-pressed={enabled} className="flex w-full items-center justify-between gap-4 rounded-xl bg-zinc-900 p-4 text-left ring-1 ring-zinc-800"><span><strong className="block text-white">{label}</strong><span className="mt-1 block text-sm text-zinc-500">{description}</span></span><span className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled ? "bg-violet-600" : "bg-zinc-700"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${enabled ? "left-6" : "left-1"}`} /></span></button>;
 }
@@ -78,17 +49,15 @@ function ThemeColor({ label, value, onChange }: { label: string; value: string; 
 
 export default function SettingsPage() {
   const state = useAppState();
+  const onlineSession = useOnlineSession();
   const localPlayers = useLocalProfiles();
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const previewTimerRef = useRef<number | null>(null);
   const recoveryFileRef = useRef<HTMLInputElement | null>(null);
   const [previewing, setPreviewing] = useState<MusicCategory | null>(null);
-  const [choices, setChoices] = useState<UsernameChoices | null>(null);
-  const [profile, setProfile] = useState({ color: "", animal: "", plant: "" });
-  const [currentUsername, setCurrentUsername] = useState("");
-  const [profileMessage, setProfileMessage] = useState("");
-  const [savingProfile, setSavingProfile] = useState(false);
   const [localProfileMessage, setLocalProfileMessage] = useState("");
+  const [quizProfileId, setQuizProfileId] = useState<string | null>(null);
+  const [editProfileId, setEditProfileId] = useState<string | null>(null);
   const [backupMessage, setBackupMessage] = useState("");
   const [restoringRollback, setRestoringRollback] = useState(false);
   const [importingRecovery, setImportingRecovery] = useState(false);
@@ -103,46 +72,6 @@ export default function SettingsPage() {
   }, []);
   useEffect(() => stopPreview, [stopPreview]);
   useEffect(() => { if (previewAudioRef.current) previewAudioRef.current.volume = state.musicVolume; }, [state.musicVolume]);
-  const loadProfile = useCallback(async () => {
-    if (!apiBase) return;
-    try {
-      const headers = developmentHeaders();
-      const [meResponse, choicesResponse] = await Promise.all([
-        fetch(`${apiBase}/social/me`, { headers }),
-        fetch(`${apiBase}/social/username-options`, { headers }),
-      ]);
-      if (!meResponse.ok || !choicesResponse.ok) throw new Error();
-      const me = await meResponse.json() as { alias: string };
-      const available = await choicesResponse.json() as UsernameChoices;
-      setCurrentUsername(me.alias);
-      setChoices(available);
-      setProfile(generatedPostingProfile(available));
-    } catch {
-      setProfileMessage("Profile settings are unavailable while the server is disconnected.");
-    }
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void loadProfile(), 0);
-    return () => window.clearTimeout(timer);
-  }, [loadProfile]);
-  const saveProfile = async () => {
-    if (!apiBase || !choices || savingProfile) return;
-    setSavingProfile(true);
-    setProfileMessage("");
-    const username = `${profile.color}-${profile.animal}-${profile.plant}-${choices.suffix}`;
-    try {
-      const response = await fetch(`${apiBase}/social/username`, { method: "POST", headers: developmentHeaders(true), body: JSON.stringify({ username }) });
-      const result = await response.json().catch(() => ({})) as { alias?: string; message?: string };
-      if (!response.ok || !result.alias) throw new Error(result.message ?? "Unable to save username.");
-      setCurrentUsername(result.alias);
-      setProfileMessage("Your posting username has been saved.");
-      await loadProfile();
-    } catch (error) {
-      setProfileMessage(error instanceof Error ? error.message : "Unable to save username.");
-    } finally {
-      setSavingProfile(false);
-    }
-  };
   const selectAndPreview = (style: MusicCategory) => {
     stopPreview();
     state.setMusicCategory(style);
@@ -259,21 +188,20 @@ export default function SettingsPage() {
       setMaintainingData(false);
     }
   };
-  return <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
+  return <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-[var(--tinesty-navigation-offset)] pt-[max(1rem,env(safe-area-inset-top))]">
     <h1 className="mb-6 text-2xl font-semibold text-white">Settings</h1>
     <div className="space-y-3">
       {state.preferencePersistenceError && <p className="rounded-xl bg-amber-950/60 p-3 text-sm text-amber-200 ring-1 ring-amber-800" role="alert">{state.preferencePersistenceError}</p>}
+      <CollapsiblePanel title="Online account" defaultOpen>
+        {onlineSession.mode === "signedIn" && onlineSession.account ? <div><div className="flex items-center gap-3"><TinestyPlayerAvatar playerName={onlineSession.account.displayName} avatarId={onlineSession.account.avatarId} avatarBackground={onlineSession.account.avatarBackground} className="size-12 rounded-full" /><span><p className="text-sm text-zinc-500">Signed in as</p><p className="font-black text-white">{onlineSession.account.displayName}</p></span></div><p className="mt-2 font-mono text-sm tracking-widest text-violet-300">{onlineSession.account.friendCode}</p><p className="mt-2 text-xs leading-5 text-zinc-500">The access credential stays only in memory. The rotating refresh credential is stored in the native Keychain or Keystore.</p><button type="button" onClick={() => void onlineSession.signOut()} className="mt-3 w-full rounded-lg bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-zinc-200">Sign out</button></div> : onlineSession.state.status === "restoring" || onlineSession.state.status === "authenticating" ? <p className="text-sm text-zinc-400">Restoring your secure online session…</p> : <div><p className="text-sm leading-6 text-zinc-400">Online play uses passwordless Apple or Google identity. Tinesty does not retain provider email, name, or profile photo.</p><p className="mt-2 rounded-lg bg-amber-950/40 p-3 text-xs text-amber-200 ring-1 ring-amber-800">Apple and Google native sign-in buttons remain unavailable until their SDK and provider enrollment work is approved. Local games remain fully available.</p></div>}
+      </CollapsiblePanel>
       <CollapsiblePanel title="Local players" defaultOpen>
-        <p className="mt-1 text-sm text-zinc-500">Choose who is playing on this device. Tinesty generates local player names; Guest play is temporary and is not added to the saved player list.</p>
+        <p className="mt-1 text-sm text-zinc-500">Tinesty automatically assigns a Dickens character and matching portrait. You can choose your own character, portrait, and background; generate another identity; or optionally take the 10-question personality test. Existing games retain the identity shown when they began.</p>
         {localPlayers.recoveryRequired ? (
           <p className="mt-3 rounded-lg bg-amber-950/60 p-3 text-sm leading-5 text-amber-200 ring-1 ring-amber-800">Saved local-player data needs recovery. It has been preserved unchanged, and Guest is active so existing game data is not overwritten.</p>
         ) : (
           <div className="mt-3 space-y-3">
             {localPlayers.profiles.map((localProfile) => {
-              const identity = playerIdentityFromName(localProfile.displayName);
-              const usedAvatars = new Set(localPlayers.profiles
-                .filter(({ id }) => id !== localProfile.id)
-                .map(({ displayName }) => playerIdentityFromName(displayName)?.avatarId));
               const runProfileAction = async (action: () => Promise<void>, success: string) => {
                 setLocalProfileMessage("");
                 try {
@@ -291,23 +219,14 @@ export default function SettingsPage() {
                     aria-pressed={localPlayers.activePlayer.id === localProfile.id}
                     className="flex w-full items-center gap-3 text-left"
                   >
-                    <span className="grid size-11 place-items-center rounded-full bg-violet-700 text-2xl" aria-hidden="true">{identity ? PLAYER_ANIMAL_AVATARS[identity.avatarId] : "🎲"}</span>
+                    <HumanPlayerAvatar avatarId={localProfile.avatarId} avatarBackground={localProfile.avatarBackground} className="size-11 rounded-full" />
                     <span><strong className="block text-white">{localProfile.displayName}</strong><span className="text-xs text-zinc-400">{localPlayers.activePlayer.id === localProfile.id ? "Active player" : "Tap to use this player"}</span></span>
                   </button>
-                  <label className="mt-3 block text-xs font-semibold text-zinc-400">Avatar
-                    <select
-                      value={identity?.avatarId ?? PLAYER_ANIMAL_NAMES[0]}
-                      onChange={(event) => void runProfileAction(
-                        () => localPlayers.setProfileAvatar(localProfile.id, event.target.value as PlayerAnimalName),
-                        "Player avatar updated.",
-                      )}
-                      className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
-                    >
-                      {PLAYER_ANIMAL_NAMES.map((animal) => <option key={animal} value={animal} disabled={usedAvatars.has(animal)}>{PLAYER_ANIMAL_AVATARS[animal]} {animal}</option>)}
-                    </select>
-                  </label>
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => void runProfileAction(() => localPlayers.changeProfileName(localProfile.id), "A new generated name was assigned.")} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200">Change name</button>
+                    <PlayerProfileDetails profile={localProfile} profileId={localProfile.id} buttonLabel="View full profile" buttonClassName="rounded-lg bg-emerald-950 px-2 py-2 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-800" />
+                    <button type="button" onClick={() => { setQuizProfileId(null); setEditProfileId((current) => current === localProfile.id ? null : localProfile.id); }} className="rounded-lg bg-violet-700 px-2 py-2 text-xs font-semibold text-white">Choose profile</button>
+                    <button type="button" onClick={() => { setEditProfileId(null); setQuizProfileId(null); const identity = generateLocalPlayerIdentity(localPlayers.profiles.filter(({ id }) => id !== localProfile.id).map(({ displayName }) => displayName)); void runProfileAction(() => localPlayers.updateProfileIdentity(localProfile.id, identity), `Now playing as ${identity.displayName}.`); }} className="rounded-lg bg-zinc-800 px-2 py-2 text-xs font-semibold text-zinc-200">New random identity</button>
+                    <button type="button" onClick={() => { setEditProfileId(null); setQuizProfileId((current) => current === localProfile.id ? null : localProfile.id); }} className="rounded-lg bg-violet-900 px-2 py-2 text-xs font-semibold text-violet-100">Personality test</button>
                     <button
                       type="button"
                       disabled={localPlayers.profiles.length <= 1}
@@ -318,6 +237,8 @@ export default function SettingsPage() {
                       className="rounded-lg bg-rose-950 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40"
                     >Remove</button>
                   </div>
+                  {editProfileId === localProfile.id && <div className="mt-3"><DickensIdentityChooser initialIdentity={localProfile} usedNames={localPlayers.profiles.filter(({ id }) => id !== localProfile.id).map(({ displayName }) => displayName)} title="Choose your character and portrait" confirmLabel="Save profile" onCancel={() => setEditProfileId(null)} onConfirm={async (identity) => { await runProfileAction(() => localPlayers.updateProfileIdentity(localProfile.id, identity), `Profile updated to ${identity.displayName}.`); setEditProfileId(null); }} /></div>}
+                  {quizProfileId === localProfile.id && <div className="mt-3"><DickensPersonalityQuiz excludedNames={localPlayers.profiles.filter(({ id }) => id !== localProfile.id).map(({ displayName }) => displayName)} onCancel={() => setQuizProfileId(null)} onConfirm={async (identity) => { await runProfileAction(() => localPlayers.updateProfileIdentity(localProfile.id, identity), `Your closest match is ${identity.displayName}.`); setQuizProfileId(null); }} /></div>}
                 </section>
               );
             })}
@@ -334,14 +255,7 @@ export default function SettingsPage() {
         {!localPlayers.recoveryRequired && (
           <button
             type="button"
-            onClick={() => { void (async () => {
-              try {
-                await localPlayers.createProfile();
-                setLocalProfileMessage("A generated local player was created.");
-              } catch (error) {
-                setLocalProfileMessage(error instanceof Error ? error.message : "Unable to create local player.");
-              }
-            })(); }}
+            onClick={() => { const identity = generateLocalPlayerIdentity(localPlayers.profiles.map(({ displayName }) => displayName)); void localPlayers.createProfile(identity).then(() => setLocalProfileMessage(`${identity.displayName} was added.`)).catch((error: unknown) => setLocalProfileMessage(error instanceof Error ? error.message : "Unable to add a player.")); }}
             className="mt-3 w-full rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white"
           >
             Add generated player
@@ -351,12 +265,6 @@ export default function SettingsPage() {
         {localPlayers.persistenceError && <p className="mt-2 text-sm text-amber-300" role="alert">{localPlayers.persistenceError}</p>}
       </CollapsiblePanel>
       <section className="rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-800" aria-label="Server connection"><ApiStatus variant="message" /></section>
-      <CollapsiblePanel title="Posting profile">
-        <p className="text-sm text-zinc-500">Tinesty generates the private username shown when you post boards. The short random ID keeps it unique; player names cannot be typed.</p>
-        {currentUsername && <p className="mt-3 break-all rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">Current username<br /><strong className="text-sm text-emerald-400">{currentUsername}</strong></p>}
-        {choices && <><p className="mt-4 break-all rounded-xl bg-zinc-950 px-3 py-4 text-center text-sm font-bold text-violet-300 ring-1 ring-zinc-700">{profile.color}-{profile.animal}-{profile.plant}-{choices.suffix}</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setProfile(generatedPostingProfile(choices))} className="rounded-lg bg-zinc-800 px-4 py-3 text-sm font-semibold text-zinc-200 ring-1 ring-zinc-700">Generate another</button><button type="button" onClick={() => void saveProfile()} disabled={savingProfile} className="rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingProfile ? "Saving…" : "Use generated name"}</button></div></>}
-        {profileMessage && <p className="mt-3 text-sm text-zinc-400" role="status">{profileMessage}</p>}
-      </CollapsiblePanel>
       <CollapsiblePanel title="Sound and music">
         <div className="space-y-3">
           <Toggle label="Game sounds" description="Tile movement, word cheers, and bonus effects." enabled={state.soundEnabled} onChange={state.setSoundEnabled} />

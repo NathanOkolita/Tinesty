@@ -13,11 +13,13 @@ function storageWith(values: Record<string, string>) {
 }
 
 const profileState = JSON.stringify({
-  version: 1,
+  version: 2,
   activeProfileId: "player-1",
   profiles: [{
     id: "player-1",
-    displayName: "Player One",
+    displayName: "Oliver Twist",
+    avatarId: "victorian_male_01",
+    avatarBackground: "violet",
     createdAt: "2026-12-10T01:00:00.000Z",
     updatedAt: "2026-12-10T01:00:00.000Z",
   }],
@@ -48,13 +50,6 @@ test("invalid preferences and corrupt profiles block import without normalizatio
   assert.throws(
     () => createCompatibilityImportPlan(storageWith({
       [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
-      [LOCAL_STORAGE_KEYS.preferredPlayerAnimal]: "Not an approved animal",
-    })),
-    /invalid preference/,
-  );
-  assert.throws(
-    () => createCompatibilityImportPlan(storageWith({
-      [LOCAL_STORAGE_KEYS.localProfiles]: profileState,
       [LOCAL_STORAGE_KEYS.soundVolume]: "loud",
     })),
     /invalid preference/,
@@ -79,7 +74,8 @@ test("compatibility import writes profiles, preferences, active profile, and mar
   }, plan, "2026-12-10T02:00:00.000Z");
 
   assert.equal(result.status, "imported");
-  assert.equal(tasks.length, 4);
+  assert.equal(tasks.length, 5);
+  assert.equal(tasks.some(({ statement }) => /local_profile_identities/.test(statement)), true);
   assert.equal(tasks.some(({ values }) => values?.includes(ACTIVE_LOCAL_PROFILE_PREFERENCE)), true);
   assert.equal(tasks.some(({ values }) => values?.includes(COMPATIBILITY_IMPORT_SOURCE)), true);
   assert.equal(tasks.some(({ values }) => values?.includes(LOCAL_STORAGE_KEYS.investmentOfflineGame)), false);

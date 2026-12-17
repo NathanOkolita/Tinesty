@@ -10,7 +10,7 @@ export default function RulesPage() {
   const guides = useMemo(() => searchGameGuides(query), [query]);
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-24 pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.75rem)]">
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-[var(--tinesty-navigation-offset)] pt-[max(1rem,env(safe-area-inset-top))]">
       <p className="text-xs font-bold uppercase tracking-[0.22em] text-violet-300">Offline reference</p>
       <h1 className="mt-1 text-2xl font-semibold text-white">Rules and game guides</h1>
       <p className="mt-2 text-sm leading-6 text-zinc-400">
@@ -34,7 +34,7 @@ export default function RulesPage() {
 
       <div className="mt-4 space-y-4">
         {guides.map((guide) => (
-          <article key={guide.gameId} className="rounded-2xl border border-zinc-800 bg-zinc-900/55 p-4 sm:p-5">
+          <article id={guide.gameId} key={guide.gameId} className="scroll-mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/55 p-4 sm:p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <GameDisplayName name={guide.name} className="text-xl font-black text-white" />
@@ -68,8 +68,8 @@ export default function RulesPage() {
         )}
       </div>
 
-      <p className="mt-6 rounded-xl bg-amber-950/25 p-4 text-xs leading-5 text-amber-200 ring-1 ring-amber-800/50">
-        A complete Transport Tinesty guide will appear here when its local gameplay rules are integrated and verified.
+      <p className="mt-6 rounded-xl bg-cyan-950/25 p-4 text-xs leading-5 text-cyan-200 ring-1 ring-cyan-800/50">
+        Transport Tinesty includes a guided mechanical tutorial for each preset. Open the game to use or replay it from Rules and how to play.
       </p>
     </main>
   );

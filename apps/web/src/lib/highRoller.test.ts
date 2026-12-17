@@ -8,6 +8,7 @@ import {
   bestHighRollerSelection,
   chooseHighRollerCarry,
   createHighRollerGame,
+  highRollerAiRiskPolicy,
   highRollerComputerActionKey,
   HIGH_ROLLER_RULES,
   keepHighRollerTiles,
@@ -18,13 +19,22 @@ import {
   validateHighRollerGameState,
 } from "./highRoller.ts";
 
+test("Busted personality policy keeps distinct styles inside playable bounds", () => {
+  const cautious = highRollerAiRiskPolicy("intermediate", "betsey-trotwood");
+  const aggressive = highRollerAiRiskPolicy("intermediate", "ralph-nickleby");
+  assert.ok(cautious.bankThreshold < aggressive.bankThreshold);
+  assert.ok(cautious.bankThreshold >= HIGH_ROLLER_RULES.entryScore + 10);
+  assert.ok(aggressive.bankThreshold <= 90);
+  assert.ok(aggressive.carryMinimum >= 2);
+});
+
 test("creates two-to-eight-player games with the selected exact target", () => {
   const game = createHighRollerGame({
     mode: "offline",
     length: "extended",
     playerCount: 8,
     humanPlayerCount: 3,
-    humanPlayerNames: ["Brave Bear", "Calm Fox", "Clever Owl"],
+    humanPlayerNames: ["Oliver Twist", "Nancy", "Fagin"],
   }, () => 0);
   assert.equal(game.players.length, 8);
   assert.equal(game.players.filter((player) => player.kind === "human").length, 3);
@@ -66,6 +76,36 @@ test("strictly validates serialized Busted games and rejects duplicate tile posi
   duplicate.tiles[0].id = duplicate.tiles[1].id;
   assert.throws(() => validateHighRollerGameState(duplicate), /duplicate tile positions/);
   assert.throws(() => validateHighRollerGameState({ ...game, rulesVersion: "old" }), /incompatible or invalid/);
+});
+
+test("safely migrates a draft-2 Busted save with no active carry", () => {
+  const current = createHighRollerGame({ mode: "offline", length: "fast", playerCount: 2 }, () => 0);
+  const draftTwo = {
+    ...current,
+    rulesVersion: "high-roller-draft-2",
+    players: current.players.map(({ aiOpponentId: _opponent, aiDifficulty: _difficulty, ...player }) => player),
+  } as Record<string, unknown>;
+  delete draftTwo.carryRollRequired;
+
+  const migrated = validateHighRollerGameState(draftTwo);
+  assert.equal(migrated.rulesVersion, HIGH_ROLLER_RULES.version);
+  assert.equal(migrated.carryRollRequired, false);
+  assert.deepEqual(migrated.players.map(({ name, aiOpponentId, aiDifficulty }) => ({ name, aiOpponentId, aiDifficulty })), [
+    { name: current.players[0]!.name, aiOpponentId: null, aiDifficulty: null },
+    { name: "Herbert Pocket", aiOpponentId: "herbert-pocket", aiDifficulty: "intermediate" },
+  ]);
+});
+
+test("does not guess whether an in-progress draft-2 carry has been rolled", () => {
+  const current = createHighRollerGame({ mode: "offline", length: "fast", playerCount: 2 }, () => 0);
+  const draftTwo = {
+    ...current,
+    rulesVersion: "high-roller-draft-2",
+    turnScore: 60,
+    players: current.players.map(({ aiOpponentId: _opponent, aiDifficulty: _difficulty, ...player }) => player),
+  } as Record<string, unknown>;
+  delete draftTwo.carryRollRequired;
+  assert.throws(() => validateHighRollerGameState(draftTwo), /incompatible or invalid/);
 });
 
 test("scores singles and ordinary sets with reduced values", () => {

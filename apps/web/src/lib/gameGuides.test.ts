@@ -5,7 +5,7 @@ import { GAME_GUIDES, searchGameGuides } from "./gameGuides.ts";
 test("offline guides cover the current playable and local-preview games", () => {
   assert.deepEqual(
     GAME_GUIDES.map(({ gameId }) => gameId),
-    ["word-slide", "investment-dynasty", "high-roller", "run-down", "frustration"],
+    ["word-slide", "investment-dynasty", "high-roller", "run-down", "frustration", "transport-tinesty"],
   );
 });
 
@@ -16,6 +16,7 @@ test("blank searches return every bundled guide", () => {
 test("guide search is case-insensitive across names, headings, and rules", () => {
   assert.deepEqual(searchGameGuides("ORTHOGONALLY").map(({ gameId }) => gameId), [
     "investment-dynasty",
+    "transport-tinesty",
   ]);
   assert.deepEqual(searchGameGuides("72 letters").map(({ gameId }) => gameId), [
     "word-slide",
@@ -28,6 +29,24 @@ test("guide search is case-insensitive across names, headings, and rules", () =>
   ]);
   assert.deepEqual(searchGameGuides("strictly lowest").map(({ gameId }) => gameId), [
     "frustration",
+  ]);
+  assert.deepEqual(searchGameGuides("starting villages route tiles").map(({ gameId }) => gameId), [
+    "transport-tinesty",
+  ]);
+  assert.deepEqual(searchGameGuides("ownership pattern lineage").map(({ gameId }) => gameId), [
+    "transport-tinesty",
+  ]);
+  assert.deepEqual(searchGameGuides("competitor crossing perpendicular").map(({ gameId }) => gameId), [
+    "transport-tinesty",
+  ]);
+  assert.deepEqual(searchGameGuides("public escrow offers").map(({ gameId }) => gameId), [
+    "transport-tinesty",
+  ]);
+  assert.deepEqual(searchGameGuides("gross wealth exact ties").map(({ gameId }) => gameId), [
+    "transport-tinesty",
+  ]);
+  assert.deepEqual(searchGameGuides("corporate takeover distribution center").map(({ gameId }) => gameId), [
+    "transport-tinesty",
   ]);
 });
 

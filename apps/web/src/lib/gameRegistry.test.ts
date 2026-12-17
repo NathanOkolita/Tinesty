@@ -35,11 +35,11 @@ test("each approved launch game now has an honest local route", () => {
   assert.equal(GAME_REGISTRY.every(({ route }) => Boolean(route.href)), true);
 });
 
-test("registry distinguishes playable previews from non-playable foundations", () => {
-  assert.equal(getGame("transport-tinesty")?.availability, "foundation");
+test("registry identifies every locally playable preview", () => {
+  assert.equal(getGame("transport-tinesty")?.availability, "playable-preview");
   assert.deepEqual(
     GAME_REGISTRY.filter(({ availability }) => availability === "playable-preview").map(({ id }) => id),
-    ["investment-dynasty", "high-roller", "run-down", "frustration"],
+    ["investment-dynasty", "high-roller", "transport-tinesty", "run-down", "frustration"],
   );
 });
 

@@ -88,6 +88,11 @@ export async function resetUnprotectedLocalProfiles(profile: LocalProfile) {
       values: [profile.id, profile.displayName, profile.createdAt, profile.updatedAt],
     },
     {
+      statement: `INSERT INTO local_profile_identities (profile_id, avatar_id, avatar_background)
+        VALUES (?, ?, ?)`,
+      values: [profile.id, profile.avatarId, profile.avatarBackground],
+    },
+    {
       statement: `INSERT INTO preferences (owner_id, preference_key, value_json, updated_at)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(owner_id, preference_key) DO UPDATE SET

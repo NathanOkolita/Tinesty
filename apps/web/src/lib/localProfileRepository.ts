@@ -3,7 +3,7 @@ import {
   ACTIVE_LOCAL_PROFILE_PREFERENCE,
   DEVICE_PREFERENCE_OWNER,
 } from "./compatibilityImport.ts";
-import { readLocalProfiles, type LocalProfilesState } from "./localProfiles.ts";
+import { LOCAL_PROFILES_VERSION, readLocalProfiles, type LocalProfilesState } from "./localProfiles.ts";
 import { withTinestyDatabase } from "./nativeDatabase.ts";
 
 type ProfileRow = {
@@ -11,6 +11,8 @@ type ProfileRow = {
   display_name?: unknown;
   created_at?: unknown;
   updated_at?: unknown;
+  avatar_id?: unknown;
+  avatar_background?: unknown;
 };
 
 type PreferenceRow = { value_json?: unknown };
@@ -40,12 +42,14 @@ export function localProfilesFromDatabaseRows(
     return {
       id: row.id,
       displayName: row.display_name,
+      avatarId: row.avatar_id,
+      avatarBackground: row.avatar_background,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
   });
   const parsed = readLocalProfiles(JSON.stringify({
-    version: 1,
+    version: LOCAL_PROFILES_VERSION,
     activeProfileId,
     profiles,
   }));
@@ -59,8 +63,11 @@ export async function readNativeLocalProfiles() {
   if (!Capacitor.isNativePlatform()) return null;
   return withTinestyDatabase(async (connection) => {
     const profiles = await connection.query(
-      `SELECT id, display_name, created_at, updated_at
-       FROM local_profiles ORDER BY created_at, id`,
+      `SELECT p.id, p.display_name, p.created_at, p.updated_at,
+              i.avatar_id, i.avatar_background
+       FROM local_profiles p
+       JOIN local_profile_identities i ON i.profile_id = p.id
+       ORDER BY p.created_at, p.id`,
     );
     const active = await connection.query(
       `SELECT value_json FROM preferences
@@ -83,6 +90,14 @@ export async function writeNativeLocalProfiles(state: LocalProfilesState) {
           updated_at = excluded.updated_at`,
       values: [profile.id, profile.displayName, profile.createdAt, profile.updatedAt],
     }));
+    tasks.push(...state.profiles.map((profile) => ({
+      statement: `INSERT INTO local_profile_identities (profile_id, avatar_id, avatar_background)
+        VALUES (?, ?, ?)
+        ON CONFLICT(profile_id) DO UPDATE SET
+          avatar_id = excluded.avatar_id,
+          avatar_background = excluded.avatar_background`,
+      values: [profile.id, profile.avatarId, profile.avatarBackground],
+    })));
     tasks.push({
       statement: `INSERT INTO preferences (owner_id, preference_key, value_json, updated_at)
         VALUES (?, ?, ?, ?)

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PLATFORM_NAVIGATION } from "./platformNavigation.ts";
+import { PLATFORM_NAVIGATION, PRIMARY_NAVIGATION } from "./platformNavigation.ts";
+
+test("primary navigation follows the permanent bottom-bar order", () => {
+  assert.deepEqual(
+    PRIMARY_NAVIGATION.map(({ label }) => label),
+    ["Home", "Matches", "Friends", "Awards", "Settings"],
+  );
+  assert.equal(PRIMARY_NAVIGATION[0]?.icon, "games");
+  assert.equal(PRIMARY_NAVIGATION[0]?.href, "/");
+});
 
 test("platform navigation follows the approved shared-app order", () => {
   assert.deepEqual(

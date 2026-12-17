@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import type { SQLiteConnection } from "@capacitor-community/sqlite";
 import { OnDemandDatabase, type ManagedDatabaseConnection } from "./databaseLifecycle.ts";
-import { TINESTY_CONNECTION_PRAGMAS, TINESTY_DATABASE_NAME, TINESTY_DATABASE_VERSION, TINESTY_SCHEMA_V1 } from "./databaseSchema.ts";
+import { TINESTY_CONNECTION_PRAGMAS, TINESTY_DATABASE_NAME, TINESTY_DATABASE_VERSION, TINESTY_SCHEMA_V1, TINESTY_SCHEMA_V2 } from "./databaseSchema.ts";
 import { applyCompatibilityImport, createCompatibilityImportPlan } from "./compatibilityImport.ts";
 import type { StorageReader } from "./storageCompatibility.ts";
 
@@ -45,7 +45,11 @@ const nativeDatabase = new OnDemandDatabase(
   },
   async (connection) => {
     await connection.execute(TINESTY_CONNECTION_PRAGMAS, false);
-    await connection.execute(TINESTY_SCHEMA_V1, true);
+    const versionResult = await connection.query("PRAGMA user_version");
+    const versionValue = (versionResult as { values?: Array<Record<string, unknown>> }).values?.[0];
+    const version = Number(versionValue?.user_version ?? Object.values(versionValue ?? {})[0] ?? 0);
+    if (version === 0) await connection.execute(TINESTY_SCHEMA_V1, true);
+    if (version < 2) await connection.execute(TINESTY_SCHEMA_V2, true);
   },
 );
 

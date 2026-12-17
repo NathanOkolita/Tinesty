@@ -56,7 +56,7 @@ export const GAME_REGISTRY = [
     name: "Transport Tinesty",
     description: "Build transportation routes, connect towns, and grow a thriving network.",
     symbol: "TT",
-    availability: "foundation",
+    availability: "playable-preview",
     route: {
       href: "/games/transport-tinesty",
       compatibilityPrefix: "/games/transport-tinesty",

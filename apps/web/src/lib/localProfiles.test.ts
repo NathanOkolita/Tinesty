@@ -1,84 +1,58 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  addLocalProfile,
-  createGeneratedLocalProfile,
-  createLocalProfile,
-  createLocalProfilesState,
-  LOCAL_GUEST,
-  readLocalProfiles,
-  removeLocalProfile,
-  renameLocalProfile,
-  selectLocalProfile,
-  setLocalProfileAvatar,
-} from "./localProfiles.ts";
+import { addLocalProfile, createGeneratedLocalProfile, createLocalProfile, createLocalProfilesState, defaultSeatNamesForActiveProfile, LOCAL_GUEST, readLocalProfiles, removeLocalProfile, selectLocalProfile, updateLocalProfileIdentity } from "./localProfiles.ts";
 
 const NOW = "2026-12-10T12:00:00.000Z";
+const oliver = { displayName: "Oliver Twist", avatarId: "victorian_male_01", avatarBackground: "violet" as const };
+const pip = { displayName: "Pip", avatarId: "victorian_male_01", avatarBackground: "teal" as const };
 
 test("creates generated local profiles without caller-supplied names", () => {
-  const profile = createGeneratedLocalProfile(["Brave Badger"], "profile-2", NOW, () => 0);
-  assert.equal(profile.displayName, "Brave Bear");
+  const profile = createGeneratedLocalProfile(["Nathaniel Winkle"], "profile-2", NOW, () => 0);
+  assert.notEqual(profile.displayName, "Nathaniel Winkle");
 });
 
-test("creates and selects named local profiles", () => {
-  const first = createLocalProfile("  Brave   Fox  ", "profile-1", NOW);
-  const second = createLocalProfile("Calm Owl", "profile-2", NOW);
+test("fresh game seats put the active profile first without duplicating it", () => {
+  assert.deepEqual(defaultSeatNamesForActiveProfile(["Oliver Twist", "Pip", "Nancy"], "Nancy"), ["Nancy", "Pip", "Oliver Twist"]);
+  assert.deepEqual(defaultSeatNamesForActiveProfile([], "Pip"), []);
+});
+
+test("creates, edits, and selects Dickens profiles", () => {
+  const first = createLocalProfile(oliver, "profile-1", NOW);
+  const second = createLocalProfile(pip, "profile-2", NOW);
   const state = addLocalProfile(createLocalProfilesState(first), second);
-  assert.equal(state.activeProfileId, "profile-2");
-  assert.equal(state.profiles[0]?.displayName, "Brave Fox");
-  assert.equal(selectLocalProfile(state, "profile-1").activeProfileId, "profile-1");
+  const changed = updateLocalProfileIdentity(state, "profile-1", { ...oliver, avatarId: "victorian_female_04", avatarBackground: "rose" }, "2026-12-10T13:00:00.000Z");
+  assert.equal(changed.profiles[0]?.avatarId, "victorian_female_04");
+  assert.equal(selectLocalProfile(changed, "profile-1").activeProfileId, "profile-1");
+});
+
+test("names are unique but portraits may repeat", () => {
+  const state = addLocalProfile(createLocalProfilesState(createLocalProfile(oliver, "one", NOW)), createLocalProfile(pip, "two", NOW));
+  assert.equal(state.profiles[0]?.avatarId, state.profiles[1]?.avatarId);
+  assert.throws(() => updateLocalProfileIdentity(state, "two", oliver, NOW), /already used/);
 });
 
 test("guest identity is transient and absent from persisted profile state", () => {
-  const profile = createLocalProfile("Brave Fox", "profile-1", NOW);
-  const state = createLocalProfilesState(profile);
+  const state = createLocalProfilesState(createLocalProfile(oliver, "profile-1", NOW));
   assert.equal(LOCAL_GUEST.transient, true);
   assert.equal(state.profiles.some(({ id }) => id === LOCAL_GUEST.id), false);
 });
 
-test("malformed profile data is retained for recovery instead of reset", () => {
+test("version one profiles require the approved identity reset", () => {
+  const raw = JSON.stringify({ version: 1, activeProfileId: "old", profiles: [] });
+  assert.deepEqual(readLocalProfiles(raw), { status: "reset-required", raw });
+});
+
+test("malformed profile data is retained for recovery", () => {
   const raw = "{broken-json";
-  assert.deepEqual(readLocalProfiles(raw), {
-    status: "recovery-required",
-    raw,
-  });
+  assert.deepEqual(readLocalProfiles(raw), { status: "recovery-required", raw });
 });
 
-test("valid versioned profile data round-trips", () => {
-  const state = createLocalProfilesState(
-    createLocalProfile("Brave Fox", "profile-1", NOW),
-  );
-  assert.deepEqual(readLocalProfiles(JSON.stringify(state)), {
-    status: "ready",
-    state,
-  });
-});
-
-test("changes generated names and avatar selections without typed input", () => {
-  const state = createLocalProfilesState(createLocalProfile("Brave Fox", "profile-1", NOW));
-  const renamed = renameLocalProfile(state, "profile-1", "2026-12-10T13:00:00.000Z", () => 0);
-  assert.equal(renamed.profiles[0]?.displayName, "Bright Fox");
-  const changed = setLocalProfileAvatar(renamed, "profile-1", "Owl", "2026-12-10T14:00:00.000Z");
-  assert.equal(changed.profiles[0]?.displayName, "Bright Owl");
-});
-
-test("removes a local player and selects a retained player", () => {
-  const first = createLocalProfile("Brave Fox", "profile-1", NOW);
-  const second = createLocalProfile("Calm Owl", "profile-2", NOW);
+test("valid versioned profile data round-trips and removal keeps one player", () => {
+  const first = createLocalProfile(oliver, "profile-1", NOW);
+  const second = createLocalProfile(pip, "profile-2", NOW);
   const state = addLocalProfile(createLocalProfilesState(first), second);
+  assert.deepEqual(readLocalProfiles(JSON.stringify(state)), { status: "ready", state });
   const removed = removeLocalProfile(state, "profile-2");
   assert.equal(removed.activeProfileId, "profile-1");
-  assert.deepEqual(removed.profiles, [first]);
   assert.throws(() => removeLocalProfile(removed, "profile-1"), /at least one/);
-});
-
-test("upgrades legacy local names to generated adjective plus animal identities", () => {
-  const raw = JSON.stringify({
-    version: 1,
-    activeProfileId: "profile-1",
-    profiles: [{ id: "profile-1", displayName: "Player 1", createdAt: NOW, updatedAt: NOW }],
-  });
-  const result = readLocalProfiles(raw);
-  assert.equal(result.status, "ready");
-  if (result.status === "ready") assert.match(result.state.profiles[0]!.displayName, /^\w+ \w+$/);
 });

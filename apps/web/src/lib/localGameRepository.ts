@@ -106,6 +106,14 @@ export function deleteBrowserGameSavesForProfile(storage: StorageLike, profileId
   storage.setItem(BROWSER_GAME_SAVE_MOCK_KEY, JSON.stringify(next));
 }
 
+export function deleteBrowserGameSave(storage: StorageLike, id: string, profileId: string | null): boolean {
+  const existing = parseBrowserGameSaves(storage.getItem(BROWSER_GAME_SAVE_MOCK_KEY));
+  const next = existing.filter((save) => !(save.id === id && save.profileId === profileId));
+  if (next.length === existing.length) return false;
+  storage.setItem(BROWSER_GAME_SAVE_MOCK_KEY, JSON.stringify(next));
+  return true;
+}
+
 export function deleteLocalPlayerBrowserGames(profileId: string): void {
   if (!Capacitor.isNativePlatform()) deleteBrowserGameSavesForProfile(browserStorage(), profileId);
 }
@@ -220,5 +228,18 @@ export async function listLocalGameSaves(profileId: string | null): Promise<Loca
       const { state: _state, ...summary } = parsed;
       return summary;
     });
+  });
+}
+
+export async function deleteLocalGameSave(id: string, profileId: string | null): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return deleteBrowserGameSave(browserStorage(), id, profileId);
+  return withTinestyDatabase(async (connection) => {
+    const result = await connection.run(
+      `DELETE FROM game_saves
+       WHERE id = ? AND ${profileId === null ? "profile_id IS NULL" : "profile_id = ?"}`,
+      profileId === null ? [id] : [id, profileId],
+      true,
+    );
+    return Number((result as { changes?: { changes?: number } }).changes?.changes ?? 0) > 0;
   });
 }

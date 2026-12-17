@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 main {
-  padding-top: calc(max(0.5rem, env(safe-area-inset-top)) + 4.75rem);
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 5.25rem);
 }
 
 :root {
@@ -9,6 +10,11 @@ main {
   --background: #0a0a0f;
   --foreground: #f4f4f8;
   --accent: #7c3aed;
+  --tinesty-navigation-offset: calc(max(0.5rem, env(safe-area-inset-bottom)) + 4.75rem);
+}
+
+.tinesty-above-navigation {
+  bottom: var(--tinesty-navigation-offset);
 }
 
 @media (prefers-color-scheme: light) {
@@ -125,6 +131,72 @@ body {
 .theme-game-tile {
   background-color: var(--game-tile-color, #3f3f46) !important;
   color: var(--game-tile-text, #fff) !important;
+}
+
+/* One physical tile surface shared by Tinesty's tile-based games. */
+.tinesty-raised-tile {
+  --tinesty-tile-depth: clamp(7px, 1.8vw, 12px);
+  position: relative;
+  isolation: isolate;
+  transform: translateY(calc(var(--tinesty-tile-depth) * -0.35));
+  box-shadow:
+    inset 0 calc(var(--tinesty-tile-depth) * -1) 0 rgb(9 9 11 / 42%),
+    inset 0 2px 0 rgb(255 255 255 / 42%),
+    0 calc(var(--tinesty-tile-depth) * 0.45) 0 rgb(9 9 11 / 96%),
+    0 calc(var(--tinesty-tile-depth) * 0.75) calc(var(--tinesty-tile-depth) * 0.85) rgb(0 0 0 / 48%);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+button:not(:disabled):active > .tinesty-raised-tile,
+button:not(:disabled).tinesty-raised-tile:active {
+  transform: translateY(calc(var(--tinesty-tile-depth) * 0.2));
+  box-shadow:
+    inset 0 calc(var(--tinesty-tile-depth) * -0.55) 0 rgb(9 9 11 / 38%),
+    inset 0 2px 0 rgb(255 255 255 / 30%),
+    0 calc(var(--tinesty-tile-depth) * 0.15) 0 rgb(9 9 11 / 96%),
+    0 calc(var(--tinesty-tile-depth) * 0.3) calc(var(--tinesty-tile-depth) * 0.45) rgb(0 0 0 / 34%);
+}
+
+.tinesty-tile-button {
+  border-radius: 0.9rem;
+  outline: 0 solid transparent;
+  transition: transform 140ms ease, outline-color 140ms ease, filter 140ms ease;
+}
+
+.tinesty-tile-button[data-selected="true"] {
+  z-index: 2;
+  transform: translateY(calc(var(--tinesty-tile-depth) * -0.35)) scale(1.08);
+  outline: 4px solid #34d399;
+  outline-offset: 2px;
+}
+
+.tinesty-tile-button[data-playable="true"]:not([data-selected="true"]) {
+  filter: drop-shadow(0 0 5px rgb(252 211 77 / 78%));
+}
+
+.tinesty-tile-button:focus-visible {
+  outline: 3px solid #a78bfa;
+  outline-offset: 3px;
+}
+
+.tinesty-draggable-hand-tile {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: opacity 120ms ease, transform 120ms ease, filter 120ms ease;
+}
+
+.tinesty-draggable-hand-tile[data-dragging="true"] {
+  z-index: 20;
+  cursor: grabbing;
+  opacity: 0.58;
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 12px rgb(167 139 250 / 90%));
+}
+
+.tinesty-draggable-hand-tile[data-drop-target="true"]:not([data-dragging="true"]) {
+  transform: translateX(0.35rem);
+  filter: drop-shadow(-6px 0 0 rgb(52 211 153 / 90%));
 }
 
 .bg-violet-600 {

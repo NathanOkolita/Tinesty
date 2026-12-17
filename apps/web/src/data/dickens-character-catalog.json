@@ -1,0 +1,1316 @@
+{
+  "schemaVersion": 2,
+  "totalCharacters": 240,
+  "books": [
+    {
+      "book": "The Pickwick Papers",
+      "publication": "1836–1837",
+      "characters": [
+        {
+          "name": "Samuel Pickwick",
+          "biography": "A good-natured retired businessman who leads an amateur society on comic excursions across England.",
+          "reservedForAI": true,
+          "aiOpponentId": "samuel-pickwick"
+        },
+        {
+          "name": "Sam Weller",
+          "biography": "Pickwick's quick-witted and fiercely loyal servant, famous for his colorful observations.",
+          "reservedForAI": true,
+          "aiOpponentId": "sam-weller"
+        },
+        {
+          "name": "Nathaniel Winkle",
+          "biography": "A Pickwick Club member whose enthusiasm for sporting pursuits exceeds his actual ability.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Augustus Snodgrass",
+          "biography": "A would-be poet and sentimental traveler who falls in love with Emily Wardle.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tracy Tupman",
+          "biography": "A romantic, middle-aged Pickwickian with a weakness for beautiful women.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Alfred Jingle",
+          "biography": "A charming itinerant actor and opportunist who exploits the travelers' trust.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tony Weller",
+          "biography": "Sam's jovial coachman father, who delights in offering practical and sometimes cynical advice.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Martha Bardell",
+          "biography": "Pickwick's landlady, who mistakes his intentions and brings a breach-of-promise lawsuit.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Wardle",
+          "biography": "A hospitable country gentleman who welcomes the Pickwickians to Dingley Dell.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Emily Wardle",
+          "biography": "Wardle's daughter, whose romance with Snodgrass develops during the group's adventures.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Arabella Allen",
+          "biography": "Benjamin Allen's sister and the young woman loved by Nathaniel Winkle.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Benjamin Allen",
+          "biography": "A medical student who attempts to control his sister Arabella's marital prospects.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bob Sawyer",
+          "biography": "A medical student and Benjamin Allen's friend, known for his raucous social gatherings.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Job Trotter",
+          "biography": "Jingle's resourceful accomplice, who assists him in deceptive schemes.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Perker",
+          "biography": "Pickwick's competent solicitor, who advises him through his legal troubles.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Oliver Twist",
+      "publication": "1837–1839",
+      "characters": [
+        {
+          "name": "Oliver Twist",
+          "biography": "An orphan raised in a workhouse who struggles to find safety and a loving home.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Fagin",
+          "biography": "A manipulative receiver of stolen goods who recruits and trains young pickpockets.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jack Dawkins",
+          "biography": "Known as the Artful Dodger, a confident young thief who introduces Oliver to Fagin's gang.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Nancy",
+          "biography": "A young woman associated with the gang who risks her safety to help Oliver.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bill Sikes",
+          "biography": "A brutal criminal whose violent conduct frightens even his fellow thieves.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Brownlow",
+          "biography": "A kindly gentleman who takes Oliver into his home and investigates his origins.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Rose Maylie",
+          "biography": "A compassionate young woman who helps protect Oliver and becomes part of his family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Bumble",
+          "biography": "A pompous parish beadle who mistreats the poor under his authority.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Corney",
+          "biography": "The calculating workhouse matron who marries Mr. Bumble.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Edward Leeford",
+          "biography": "Known as Monks, Oliver's half-brother, who schemes to deprive him of his inheritance.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Charley Bates",
+          "biography": "A young pickpocket whose experiences eventually lead him away from crime.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Sowerberry",
+          "biography": "An undertaker who takes Oliver on as an apprentice.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Noah Claypole",
+          "biography": "A bullying apprentice who mistreats Oliver and later joins Fagin's associates.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Harry Maylie",
+          "biography": "A young gentleman who loves Rose and abandons his political ambitions for her.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dr. Losberne",
+          "biography": "A generous physician who assists the Maylie family in protecting Oliver.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Nicholas Nickleby",
+      "publication": "1838–1839",
+      "characters": [
+        {
+          "name": "Nicholas Nickleby",
+          "biography": "An honorable young man who works to support his widowed mother and sister.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Kate Nickleby",
+          "biography": "Nicholas's courageous sister, who endures unwanted attention and financial hardship.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Ralph Nickleby",
+          "biography": "Nicholas's wealthy, cold-hearted uncle, whose pursuit of money ruins lives.",
+          "reservedForAI": true,
+          "aiOpponentId": "ralph-nickleby"
+        },
+        {
+          "name": "Mrs. Nickleby",
+          "biography": "Nicholas and Kate's well-meaning but frequently impractical and talkative mother.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Smike",
+          "biography": "A vulnerable young man whom Nicholas rescues from an abusive boarding school.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Wackford Squeers",
+          "biography": "The cruel proprietor of Dotheboys Hall, a Yorkshire boarding school.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Fanny Squeers",
+          "biography": "The schoolmaster's daughter, who becomes infatuated with Nicholas.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Newman Noggs",
+          "biography": "Ralph's impoverished clerk, who secretly assists the Nickleby family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Vincent Crummles",
+          "biography": "A flamboyant theatrical manager who employs Nicholas and Smike.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Madeline Bray",
+          "biography": "A talented young woman pressured into an unwanted marriage by her father's debts.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Frank Cheeryble",
+          "biography": "A kindly young businessman and nephew of the benevolent Cheeryble brothers.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Charles Cheeryble",
+          "biography": "A generous merchant who gives Nicholas work and helps his family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Ned Cheeryble",
+          "biography": "Charles's similarly charitable twin brother and business partner.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Browdie",
+          "biography": "A hearty Yorkshire corn factor who befriends Nicholas and helps Smike.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tim Linkinwater",
+          "biography": "The Cheeryble brothers' conscientious and devoted longtime clerk.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "The Old Curiosity Shop",
+      "publication": "1840–1841",
+      "characters": [
+        {
+          "name": "Nell Trent",
+          "biography": "A devoted young orphan who cares for her grandfather as they flee their troubles.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Daniel Quilp",
+          "biography": "A malicious moneylender who uses debts and intimidation to control those around him.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dick Swiveller",
+          "biography": "A carefree young man whose unexpected kindness matures into responsibility.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Kit Nubbles",
+          "biography": "A loyal and hardworking boy who helps Nell and is unjustly accused of theft.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Frederick Trent",
+          "biography": "Nell's scheming older brother, who imagines she will inherit a fortune.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sampson Brass",
+          "biography": "An unscrupulous solicitor who carries out Quilp's dishonest business.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sally Brass",
+          "biography": "Sampson's formidable sister, who assists him in his legal practice and wrongdoing.",
+          "reservedForAI": false
+        },
+        {
+          "name": "The Marchioness",
+          "biography": "A neglected servant girl who befriends Dick and helps expose the Brasses' misconduct.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Betsy Quilp",
+          "biography": "Daniel Quilp's long-suffering wife, who endures his domineering behavior.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Jarley",
+          "biography": "A kindly traveling waxworks proprietor who offers Nell employment and shelter.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tommy Codlin",
+          "biography": "A miserly traveling Punch and Judy performer who encounters Nell and her grandfather.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Short Trotter",
+          "biography": "Codlin's comparatively friendly companion in the traveling puppet-show business.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Abel Garland",
+          "biography": "The son of Kit's benevolent employers, who helps support efforts on Kit's behalf.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Barbara",
+          "biography": "A maid in the Garland household who develops a relationship with Kit.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Garland",
+          "biography": "A kindly woman who, with her husband, employs Kit and supports him during his troubles.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Barnaby Rudge",
+      "publication": "1841",
+      "characters": [
+        {
+          "name": "Barnaby Rudge",
+          "biography": "A trusting young man who travels with his pet raven and becomes caught up in mob unrest.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mary Rudge",
+          "biography": "Barnaby's protective mother, who lives under the shadow of a terrible family secret.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Gabriel Varden",
+          "biography": "An honest and warmhearted locksmith who stands firm against coercion.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dolly Varden",
+          "biography": "Gabriel's lively daughter, admired for her charm and independence.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Geoffrey Haredale",
+          "biography": "A country gentleman whose family history and religious identity bring him into conflict with others.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Emma Haredale",
+          "biography": "Geoffrey's niece and Edward Chester's beloved, whose romance faces family opposition.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sir John Chester",
+          "biography": "A polished but calculating gentleman who places self-interest above his son's happiness.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Edward Chester",
+          "biography": "Sir John's honorable son, who refuses to abandon his love for Emma.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Joe Willet",
+          "biography": "An innkeeper's son who leaves his oppressive home and returns a more independent man.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Willet",
+          "biography": "The stubborn proprietor of the Maypole Inn and Joe's overbearing father.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Simon Tappertit",
+          "biography": "A boastful young locksmith's apprentice who leads an association of dissatisfied apprentices.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Miggs",
+          "biography": "The Vardens' meddlesome servant, who encourages household quarrels.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Hugh",
+          "biography": "A physically powerful Maypole Inn worker who becomes a leader among the rioters.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Gashford",
+          "biography": "Lord George Gordon's manipulative secretary, who encourages sectarian unrest.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dennis",
+          "biography": "A public executioner who becomes deeply involved in the riots.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Martin Chuzzlewit",
+      "publication": "1843–1844",
+      "characters": [
+        {
+          "name": "Martin Chuzzlewit",
+          "biography": "A self-centered young man who gradually learns generosity through hardship and travel.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Old Martin Chuzzlewit",
+          "biography": "Martin's wealthy grandfather, who distrusts relatives seeking his fortune.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Seth Pecksniff",
+          "biography": "A hypocritical architect who cultivates a reputation for virtue while exploiting others.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tom Pinch",
+          "biography": "A humble and loyal architectural assistant whose sincerity contrasts with Pecksniff's hypocrisy.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Ruth Pinch",
+          "biography": "Tom's affectionate sister, who creates a loving home and wins John Westlock's heart.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mark Tapley",
+          "biography": "A cheerful companion who takes pride in maintaining good spirits in difficult circumstances.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mary Graham",
+          "biography": "Old Martin's devoted companion and the young Martin's beloved.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jonas Chuzzlewit",
+          "biography": "A greedy and increasingly ruthless relative whose pursuit of wealth leads to ruin.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Charity Pecksniff",
+          "biography": "Seth's self-important elder daughter, commonly called Cherry.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mercy Pecksniff",
+          "biography": "Seth's younger daughter, called Merry, who suffers through her marriage to Jonas.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tigg Montague",
+          "biography": "A fraudulent businessman originally known as Montague Tigg, who reinvents himself as a financier.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sairey Gamp",
+          "biography": "A troublesome nurse and midwife, known for drinking and her imaginary friend Mrs. Harris.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Betsey Prig",
+          "biography": "A nurse and Mrs. Gamp's companion, whose blunt skepticism eventually sparks a quarrel.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Westlock",
+          "biography": "A former pupil of Pecksniff who helps Tom and falls in love with Ruth.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Poll Sweedlepipe",
+          "biography": "A bird fancier and barber who lodges Mrs. Gamp and enjoys neighborhood gossip.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "A Christmas Carol",
+      "publication": "1843",
+      "characters": [
+        {
+          "name": "Ebenezer Scrooge",
+          "biography": "A wealthy but miserly businessman who learns the importance of kindness and generosity.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bob Cratchit",
+          "biography": "Scrooge's underpaid clerk, who works hard to support his affectionate family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jacob Marley",
+          "biography": "Scrooge's deceased business partner, whose apparition warns him about selfishness.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Fred",
+          "biography": "Scrooge's cheerful nephew, who continues to extend hospitality despite repeated rejection.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tiny Tim",
+          "biography": "Bob Cratchit's frail, optimistic youngest son, whose welfare helps awaken Scrooge's compassion.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Martha Cratchit",
+          "biography": "Bob's eldest daughter, who works away from home and returns for Christmas dinner.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Peter Cratchit",
+          "biography": "Bob's son, who hopes to begin earning money to help his family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Belinda Cratchit",
+          "biography": "One of Bob's daughters, who helps her mother prepare the family's Christmas meal.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Cratchit",
+          "biography": "Bob's practical and devoted wife, who manages the household on limited means.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Fezziwig",
+          "biography": "Scrooge's former employer, remembered for his cheerful hospitality and generosity toward employees.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Fezziwig",
+          "biography": "Fezziwig's sociable wife, who helps welcome guests to their festive gathering.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Belle",
+          "biography": "Scrooge's former fiancée, who ends their engagement when money becomes his overriding priority.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Fan",
+          "biography": "Scrooge's affectionate younger sister and Fred's mother.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dick Wilkins",
+          "biography": "Scrooge's fellow apprentice during his happy years working for Fezziwig.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Dilber",
+          "biography": "A laundress who, in a vision of Scrooge's possible future, profits from his death.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Dombey and Son",
+      "publication": "1846–1848",
+      "characters": [
+        {
+          "name": "Paul Dombey",
+          "biography": "A proud merchant who values his business and male heir above his loving daughter.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Florence Dombey",
+          "biography": "Paul's neglected daughter, whose patience and affection survive her father's rejection.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Paul Dombey Jr.",
+          "biography": "The merchant's delicate young son, on whom his father places immense expectations.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Walter Gay",
+          "biography": "An honest young employee of Dombey's firm who becomes Florence's trusted companion.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Solomon Gills",
+          "biography": "Walter's uncle, a kindly maker and seller of nautical instruments.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Captain Ned Cuttle",
+          "biography": "A retired mariner and loyal friend of Gills, who watches over Walter's interests.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Susan Nipper",
+          "biography": "Florence's outspoken and fiercely protective attendant.",
+          "reservedForAI": false
+        },
+        {
+          "name": "James Carker",
+          "biography": "Dombey's outwardly polished manager, who secretly manipulates his employer's affairs.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Edith Granger",
+          "biography": "Dombey's proud second wife, who resists being treated as a possession.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Lucretia Tox",
+          "biography": "An eccentric admirer of Dombey who hopes for his attention and befriends the Toodle family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Major Joseph Bagstock",
+          "biography": "A boastful retired officer who ingratiates himself with Dombey.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Toots",
+          "biography": "An awkward but good-hearted former schoolmate of young Paul, devoted to Florence.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Polly Toodle",
+          "biography": "A loving mother employed as young Paul's nurse under the name Mrs. Richards.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Alice Marwood",
+          "biography": "A woman whose suffering fuels her desire for revenge against James Carker.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Harriet Carker",
+          "biography": "James's charitable sister, who cares for their brother John and aids others.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "David Copperfield",
+      "publication": "1849–1850",
+      "characters": [
+        {
+          "name": "David Copperfield",
+          "biography": "An aspiring writer whose difficult childhood and adult experiences lead to self-understanding.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Betsey Trotwood",
+          "biography": "David's eccentric but generous great-aunt, who rescues him from neglect.",
+          "reservedForAI": true,
+          "aiOpponentId": "betsey-trotwood"
+        },
+        {
+          "name": "Clara Peggotty",
+          "biography": "David's devoted childhood nurse and enduring friend.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Daniel Peggotty",
+          "biography": "A kind fisherman who raises orphaned children and searches tirelessly for his niece.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Little Em'ly",
+          "biography": "Daniel's adopted niece, whose hopes for a different life lead to heartbreak.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Ham Peggotty",
+          "biography": "An honest fisherman and boatbuilder, devoted to his cousin Emily.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Wilkins Micawber",
+          "biography": "An optimistic, financially struggling gentleman who repeatedly hopes for better fortune.",
+          "reservedForAI": true,
+          "aiOpponentId": "wilkins-micawber"
+        },
+        {
+          "name": "Emma Micawber",
+          "biography": "Wilkins's loyal wife, who supports him through his recurring financial difficulties.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Agnes Wickfield",
+          "biography": "David's wise and dependable confidante, who quietly loves him.",
+          "reservedForAI": true,
+          "aiOpponentId": "agnes-wickfield"
+        },
+        {
+          "name": "Uriah Heep",
+          "biography": "A calculating clerk who disguises ambition and dishonesty beneath exaggerated humility.",
+          "reservedForAI": false
+        },
+        {
+          "name": "James Steerforth",
+          "biography": "David's charismatic school friend, whose selfish behavior causes profound suffering.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dora Spenlow",
+          "biography": "David's charming but inexperienced first wife.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Edward Murdstone",
+          "biography": "David's stern stepfather, whose oppressive household rules make childhood miserable.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Dick",
+          "biography": "Betsey's gentle friend, who finds joy in kite-flying and helps reconcile troubled relationships.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Thomas Traddles",
+          "biography": "David's good-natured school friend, who becomes a hardworking lawyer.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Bleak House",
+      "publication": "1852–1853",
+      "characters": [
+        {
+          "name": "Esther Summerson",
+          "biography": "A compassionate young woman and narrator whose mysterious parentage shapes the story.",
+          "reservedForAI": true,
+          "aiOpponentId": "esther-summerson"
+        },
+        {
+          "name": "John Jarndyce",
+          "biography": "A generous guardian whose family fortune is entangled in a long-running lawsuit.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Ada Clare",
+          "biography": "A warmhearted young ward of the court, who falls in love with Richard.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Richard Carstone",
+          "biography": "An initially hopeful young man whose obsession with litigation undermines his future.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Lady Dedlock",
+          "biography": "An aristocratic woman whose carefully concealed past threatens her social position.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sir Leicester Dedlock",
+          "biography": "Lady Dedlock's proud but deeply devoted husband, attached to family tradition.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Tulkinghorn",
+          "biography": "A secretive family solicitor who investigates Lady Dedlock's past.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Inspector Bucket",
+          "biography": "A perceptive detective who investigates a murder and searches for Lady Dedlock.",
+          "reservedForAI": true,
+          "aiOpponentId": "inspector-bucket"
+        },
+        {
+          "name": "Allan Woodcourt",
+          "biography": "A compassionate doctor who travels abroad and remains devoted to helping others.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Harold Skimpole",
+          "biography": "An irresponsible man who uses a pretense of childlike innocence to evade obligations.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Lawrence Boythorn",
+          "biography": "An outspoken, energetic gentleman and loyal friend of John Jarndyce.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Caddy Jellyby",
+          "biography": "A young woman who escapes her mother's neglect and establishes a life of her own.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Prince Turveydrop",
+          "biography": "A hardworking dancing teacher who supports his idle father and marries Caddy.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Guppy",
+          "biography": "An ambitious law clerk who pursues Esther and investigates her family background.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jo",
+          "biography": "A homeless crossing-sweeper whose suffering exposes society's indifference to poverty.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Hard Times",
+      "publication": "1854",
+      "characters": [
+        {
+          "name": "Thomas Gradgrind",
+          "biography": "A rigid educator who believes facts and calculation should govern every aspect of life.",
+          "reservedForAI": true,
+          "aiOpponentId": "thomas-gradgrind"
+        },
+        {
+          "name": "Louisa Gradgrind",
+          "biography": "Thomas's daughter, whose fact-based upbringing leaves her emotionally isolated.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Tom Gradgrind",
+          "biography": "Louisa's brother, whose resentment and selfishness lead him into dishonesty.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Josiah Bounderby",
+          "biography": "A wealthy factory owner and banker who boasts about his supposedly humble origins.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sissy Jupe",
+          "biography": "A circus performer's daughter whose imagination and empathy challenge Gradgrind's philosophy.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Stephen Blackpool",
+          "biography": "An honorable factory worker caught between harsh employment conditions and personal hardship.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Rachael",
+          "biography": "A compassionate mill worker and Stephen's steadfast friend.",
+          "reservedForAI": false
+        },
+        {
+          "name": "James Harthouse",
+          "biography": "A bored gentleman who enters politics and attempts to manipulate Louisa.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Sparsit",
+          "biography": "Bounderby's socially ambitious former housekeeper, who spies on Louisa.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bitzer",
+          "biography": "A calculating former pupil of Gradgrind who applies his education without compassion.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Sleary",
+          "biography": "A benevolent circus proprietor who demonstrates practical generosity and loyalty.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. M'Choakumchild",
+          "biography": "A schoolteacher trained to emphasize factual instruction at the expense of imagination.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mrs. Pegler",
+          "biography": "Bounderby's loving mother, whose existence contradicts his invented childhood story.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Slackbridge",
+          "biography": "A union orator who pressures the mill workers to ostracize Stephen.",
+          "reservedForAI": false
+        },
+        {
+          "name": "E. W. B. Childers",
+          "biography": "A circus horseman who defends the performers' way of life against outsiders' prejudice.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Little Dorrit",
+      "publication": "1855–1857",
+      "characters": [
+        {
+          "name": "Amy Dorrit",
+          "biography": "A modest and industrious young woman born in a debtors' prison, devoted to her family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "William Dorrit",
+          "biography": "Amy's father, a longtime prisoner who struggles to overcome his shame and social aspirations.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Arthur Clennam",
+          "biography": "A conscientious returning businessman who investigates his family's secrets and helps Amy.",
+          "reservedForAI": true,
+          "aiOpponentId": "arthur-clennam"
+        },
+        {
+          "name": "Fanny Dorrit",
+          "biography": "Amy's ambitious older sister, a dancer who seeks social advancement.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Edward Dorrit",
+          "biography": "Known as Tip, Amy's unreliable older brother, who repeatedly falls into debt.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Frederick Dorrit",
+          "biography": "William's gentle brother, a musician who remains devoted to his family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Flora Finching",
+          "biography": "Arthur's former sweetheart, whose warmth is accompanied by exuberant and rambling conversation.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Daniel Doyce",
+          "biography": "An inventive engineer and honest entrepreneur frustrated by government bureaucracy.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Henry Gowan",
+          "biography": "A disaffected gentleman and artist who resents the need to earn his living.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Pet Meagles",
+          "biography": "The cherished daughter of Mr. and Mrs. Meagles, who marries Henry Gowan.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Meagles",
+          "biography": "A genial retired banker who befriends Arthur and worries about his daughter.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Cavalletto",
+          "biography": "An Italian former prisoner and industrious worker who helps expose wrongdoing.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Rigaud",
+          "biography": "A sinister adventurer, also known as Blandois, who attempts to profit from family secrets.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Affery Flintwinch",
+          "biography": "A frightened servant whose observations provide clues to the Clennam household's mysteries.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jeremiah Flintwinch",
+          "biography": "Mrs. Clennam's calculating business associate, who helps conceal the family's past.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "A Tale of Two Cities",
+      "publication": "1859",
+      "characters": [
+        {
+          "name": "Charles Darnay",
+          "biography": "A French aristocrat who renounces his family's privileges and attempts to build a life in England.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sydney Carton",
+          "biography": "A brilliant but disillusioned lawyer who finds purpose through an extraordinary act of sacrifice.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Lucie Manette",
+          "biography": "A loving young woman who helps restore her father after his imprisonment.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Alexandre Manette",
+          "biography": "A physician whose long imprisonment in the Bastille leaves lasting psychological scars.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jarvis Lorry",
+          "biography": "A dependable banker and family friend who helps reunite and protect the Manettes.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Ernest Defarge",
+          "biography": "A Paris wine-shop owner and revolutionary who once served Doctor Manette.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Thérèse Defarge",
+          "biography": "Ernest's implacable wife, driven by family tragedy and hatred of aristocratic oppression.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Miss Pross",
+          "biography": "Lucie's fiercely protective and devoted longtime companion.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jerry Cruncher",
+          "biography": "A messenger employed by Tellson's Bank who secretly supplements his income through grave robbery.",
+          "reservedForAI": false
+        },
+        {
+          "name": "C. J. Stryver",
+          "biography": "An ambitious and self-confident barrister who benefits from Carton's legal abilities.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Marquis St. Evrémonde",
+          "biography": "Darnay's cruel aristocratic uncle, whose conduct embodies the abuses of the old regime.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Barsad",
+          "biography": "A spy whose double-dealing eventually makes him vulnerable to Carton's leverage.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Roger Cly",
+          "biography": "A fellow spy associated with Barsad who attempts to conceal his activities.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Gaspard",
+          "biography": "A grieving French father whose personal tragedy drives him to seek vengeance against the Marquis.",
+          "reservedForAI": false
+        },
+        {
+          "name": "The Vengeance",
+          "biography": "A fervent revolutionary and close associate of Madame Defarge.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Great Expectations",
+      "publication": "1860–1861",
+      "characters": [
+        {
+          "name": "Pip",
+          "biography": "Philip Pirrip, an orphan whose unexpected fortune leads him to question his ambitions and loyalties.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Joe Gargery",
+          "biography": "A gentle blacksmith and Pip's brother-in-law, whose kindness remains constant.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Biddy",
+          "biography": "A thoughtful young woman who helps educate Pip and cares for his family.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Estella",
+          "biography": "Miss Havisham's adopted daughter, raised to conceal her emotions and break men's hearts.",
+          "reservedForAI": true,
+          "aiOpponentId": "estella"
+        },
+        {
+          "name": "Miss Havisham",
+          "biography": "A wealthy recluse who remains consumed by her abandonment on her wedding day.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Abel Magwitch",
+          "biography": "An escaped convict whose secret generosity changes Pip's future.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Herbert Pocket",
+          "biography": "Pip's cheerful and resourceful friend, who helps him navigate London society.",
+          "reservedForAI": true,
+          "aiOpponentId": "herbert-pocket"
+        },
+        {
+          "name": "Mr. Jaggers",
+          "biography": "An intimidating lawyer who manages Pip's financial affairs and guards his clients' secrets.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Wemmick",
+          "biography": "Jaggers's clerk, whose private kindness contrasts sharply with his calculating professional manner.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bentley Drummle",
+          "biography": "A wealthy, disagreeable young gentleman who becomes Estella's husband.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dolge Orlick",
+          "biography": "A resentful blacksmith's journeyman who becomes a dangerous enemy to Pip.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Uncle Pumblechook",
+          "biography": "A pompous corn merchant who claims credit for Pip's apparent good fortune.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Matthew Pocket",
+          "biography": "Herbert's father, a patient tutor overwhelmed by his chaotic household.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Molly",
+          "biography": "Jaggers's housekeeper, whose hidden history connects her to Estella.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Compeyson",
+          "biography": "A deceptive criminal whose past actions connect Miss Havisham and Magwitch.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "Our Mutual Friend",
+      "publication": "1864–1865",
+      "characters": [
+        {
+          "name": "John Harmon",
+          "biography": "A prospective heir who adopts another identity to discover the truth about his circumstances.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bella Wilfer",
+          "biography": "A young woman whose desire for wealth gradually gives way to genuine affection and generosity.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Lizzie Hexam",
+          "biography": "A self-educated, courageous young woman who seeks independence from her difficult family circumstances.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Eugene Wrayburn",
+          "biography": "A disenchanted young barrister whose growing love for Lizzie challenges his aimlessness.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mortimer Lightwood",
+          "biography": "Eugene's loyal lawyer friend, who handles matters concerning the Harmon inheritance.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Noddy Boffin",
+          "biography": "A kindly former servant who unexpectedly inherits a fortune and tests Bella's values.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Henrietta Boffin",
+          "biography": "Noddy's generous wife, who shares his desire to help others.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Silas Wegg",
+          "biography": "A scheming street ballad seller who attempts to exploit Boffin's newfound wealth.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Venus",
+          "biography": "An articulate taxidermist and articulator of skeletons who becomes involved in Wegg's plotting.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Jenny Wren",
+          "biography": "A sharp-witted young doll dressmaker who befriends Lizzie and supports herself.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bradley Headstone",
+          "biography": "A driven schoolmaster whose jealousy and obsession with Lizzie become destructive.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Charley Hexam",
+          "biography": "Lizzie's ambitious younger brother, who pursues education and social advancement.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Rogue Riderhood",
+          "biography": "An unscrupulous river worker who profits from others' misfortunes.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Podsnap",
+          "biography": "A complacent, wealthy businessman who dismisses anything contrary to his narrow worldview.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Sophronia Lammle",
+          "biography": "A calculating society woman whose marriage and efforts at social advancement involve deception.",
+          "reservedForAI": false
+        }
+      ]
+    },
+    {
+      "book": "The Mystery of Edwin Drood",
+      "publication": "1870",
+      "characters": [
+        {
+          "name": "Edwin Drood",
+          "biography": "A young man engaged to Rosa Bud, whose unexplained disappearance drives the unfinished mystery.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Rosa Bud",
+          "biography": "A young woman at a girls' school who seeks independence from an arranged engagement.",
+          "reservedForAI": false
+        },
+        {
+          "name": "John Jasper",
+          "biography": "Edwin's uncle and a cathedral choirmaster whose fixation on Rosa creates suspicion.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Septimus Crisparkle",
+          "biography": "A principled and energetic clergyman who mentors Neville and investigates the troubling events.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Neville Landless",
+          "biography": "A passionate young man newly arrived in England, who clashes with Edwin.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Helena Landless",
+          "biography": "Neville's courageous twin sister, who befriends Rosa and protects her brother.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Hiram Grewgious",
+          "biography": "An eccentric but honorable lawyer and Rosa's guardian, committed to her welfare.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Mr. Tartar",
+          "biography": "A retired naval officer who helps Rosa and befriends those trying to establish Neville's innocence.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Durdles",
+          "biography": "An eccentric stonemason familiar with Cloisterham's cathedral, crypts, and monuments.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Deputy",
+          "biography": "A mischievous young lodging-house attendant employed by Durdles to enforce his late-night routine.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Thomas Sapsea",
+          "biography": "A self-important auctioneer and local dignitary who prides himself on his worldly judgment.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Luke Honeythunder",
+          "biography": "A loud, overbearing philanthropist and guardian of the Landless twins.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Miss Twinkleton",
+          "biography": "The respectable proprietor of the school where Rosa lives.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Bazzard",
+          "biography": "Grewgious's clerk, an aspiring playwright with frustrated literary ambitions.",
+          "reservedForAI": false
+        },
+        {
+          "name": "Dick Datchery",
+          "biography": "A mysterious white-haired newcomer who gathers information about Cloisterham and Jasper.",
+          "reservedForAI": false
+        }
+      ]
+    }
+  ],
+  "reservedForAICount": 12,
+  "availableForPlayerCount": 228
+}

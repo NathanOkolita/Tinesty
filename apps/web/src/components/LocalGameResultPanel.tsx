@@ -31,7 +31,7 @@ export function LocalGameResultPanel({
   actions: ReactNode;
 }) {
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-20 pt-[calc(max(1rem,env(safe-area-inset-top))+5.5rem)]">
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-[var(--tinesty-navigation-offset)] pt-[max(1rem,env(safe-area-inset-top))]">
       <section aria-live="polite" className={`rounded-3xl bg-gradient-to-br p-6 text-center ring-1 ${TONE_CLASSES[tone]}`}>
         {celebration && <p aria-hidden="true" className="text-5xl">🏆</p>}
         <p className={`mt-2 text-xs font-bold uppercase tracking-[0.22em] ${EYEBROW_CLASSES[tone]}`}>{eyebrow}</p>

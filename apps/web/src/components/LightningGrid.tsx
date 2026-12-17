@@ -550,7 +550,7 @@ export function LightningGrid() {
 
   return (
     <div
-      className={`outline-none mx-auto w-full rounded-xl ring-1 ring-zinc-800 ${maximized ? "fixed inset-0 z-50 flex flex-col overflow-hidden rounded-none bg-[#0a0a0f] px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-[calc(max(.5rem,env(safe-area-inset-top))+4.25rem)]" : "p-3"}`}
+      className={`outline-none mx-auto w-full rounded-xl ring-1 ring-zinc-800 ${maximized ? "fixed inset-0 z-50 flex flex-col overflow-hidden rounded-none bg-[#0a0a0f] px-2 pb-[var(--tinesty-navigation-offset)] pt-[max(.5rem,env(safe-area-inset-top))]" : "p-3"}`}
     >
       <InterstitialAdPlaceholder open={showInterstitial} onClose={() => setShowInterstitial(false)} />
       {definitionWord && (
@@ -732,7 +732,9 @@ export function LightningGrid() {
                   disabled={!playing || Boolean(popup)}
                   onClick={() => moveTile(r, c)}
                   aria-label={cell ? `Letter ${cell}` : "Empty"}
-                  className={`flex h-full min-h-0 min-w-0 w-full items-center justify-center rounded-md text-sm font-semibold transition-all select-none touch-manipulation ${cell ? `bg-zinc-800 text-zinc-100 hover:bg-zinc-700 ${selected?.r === r && selected.c === c ? "" : "theme-game-tile"}` : "cursor-pointer bg-zinc-900/80 ring-1 ring-dashed ring-zinc-700 hover:bg-zinc-900"} ${!playing && !celebrating ? "cursor-not-allowed opacity-50" : ""} ${selected?.r === r && selected.c === c ? "relative z-10 scale-110 bg-violet-600 text-white ring-2 ring-violet-300" : ""} ${active ? "end-rainbow-active-tile" : ""}`}
+                  aria-pressed={cell ? selected?.r === r && selected.c === c : undefined}
+                  data-selected={cell ? selected?.r === r && selected.c === c : undefined}
+                  className={`flex h-full min-h-0 min-w-0 w-full items-center justify-center rounded-md text-sm font-semibold transition-all select-none touch-manipulation ${cell ? `tinesty-raised-tile tinesty-tile-button bg-zinc-800 text-zinc-100 hover:bg-zinc-700 ${selected?.r === r && selected.c === c ? "" : "theme-game-tile"}` : "cursor-pointer bg-zinc-900/80 ring-1 ring-dashed ring-zinc-700 hover:bg-zinc-900"} ${!playing && !celebrating ? "cursor-not-allowed opacity-50" : ""} ${selected?.r === r && selected.c === c ? "relative z-10 bg-violet-600 text-white ring-2 ring-violet-300" : ""} ${active ? "end-rainbow-active-tile" : ""}`}
                   style={
                     active
                       ? ({

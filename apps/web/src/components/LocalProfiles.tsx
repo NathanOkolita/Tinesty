@@ -10,19 +10,19 @@ import {
 } from "react";
 import {
   addLocalProfile,
+  createLocalProfile,
   createGeneratedLocalProfile,
   createLocalProfilesState,
   LOCAL_GUEST,
   readLocalProfiles,
   removeLocalProfile,
-  renameLocalProfile,
   selectLocalProfile,
-  setLocalProfileAvatar,
+  updateLocalProfileIdentity,
   type LocalGuest,
   type LocalProfile,
   type LocalProfilesState,
 } from "@/lib/localProfiles";
-import type { PlayerAnimalName } from "@/lib/playerAnimals";
+import type { HumanPlayerIdentity } from "@/lib/playerIdentities";
 import { deleteLocalPlayerBrowserGames } from "@/lib/localGameRepository";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { importCompatibilityStorage } from "@/lib/nativeDatabase";
@@ -40,9 +40,8 @@ type LocalProfilesContextValue = {
   activePlayer: ActiveLocalPlayer;
   recoveryRequired: boolean;
   persistenceError: string | null;
-  createProfile: () => Promise<void>;
-  changeProfileName: (profileId: string) => Promise<void>;
-  setProfileAvatar: (profileId: string, avatarId: PlayerAnimalName) => Promise<void>;
+  createProfile: (identity: HumanPlayerIdentity) => Promise<void>;
+  updateProfileIdentity: (profileId: string, identity: HumanPlayerIdentity) => Promise<void>;
   removeProfile: (profileId: string) => Promise<void>;
   selectProfile: (profileId: string) => Promise<void>;
   useGuest: () => void;
@@ -66,21 +65,13 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
       let sourceState: LocalProfilesState | null = null;
       if (result.status === "ready") {
         sourceState = result.state;
-      } else if (result.status === "missing") {
-        const now = new Date().toISOString();
-        const initial = createLocalProfilesState(
-          createGeneratedLocalProfile([], crypto.randomUUID(), now),
-        );
-        window.localStorage.setItem(
-          LOCAL_STORAGE_KEYS.localProfiles,
-          JSON.stringify(initial),
-        );
-        sourceState = initial;
       } else {
-        setRecoveryRequired(true);
-        setGuestActive(true);
+        if (result.status === "recovery-required") {
+          setRecoveryRequired(true);
+          setGuestActive(true);
+        }
       }
-      if (sourceState) {
+      if (result.status !== "recovery-required") {
         try {
           await importCompatibilityStorage(window.localStorage);
         } catch (error) {
@@ -90,8 +81,12 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
         }
         try {
           const nativeState = await readNativeLocalProfiles();
-          if (!nativeState) await writeNativeLocalProfiles(sourceState);
-          if (!cancelled) setState(nativeState ?? sourceState);
+          const nextState = nativeState ?? sourceState ?? createLocalProfilesState(
+            createGeneratedLocalProfile([], crypto.randomUUID(), new Date().toISOString()),
+          );
+          if (!nativeState) await writeNativeLocalProfiles(nextState);
+          window.localStorage.setItem(LOCAL_STORAGE_KEYS.localProfiles, JSON.stringify(nextState));
+          if (!cancelled) setState(nextState);
         } catch (error) {
           console.error("Unable to read native local-player data", error);
           if (!cancelled) {
@@ -121,13 +116,9 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
     setGuestActive(false);
   }, [persistenceError]);
 
-  const createProfile = useCallback(async () => {
+  const createProfile = useCallback(async (identity: HumanPlayerIdentity) => {
     const now = new Date().toISOString();
-    const profile = createGeneratedLocalProfile(
-      state?.profiles.map(({ displayName }) => displayName) ?? [],
-      crypto.randomUUID(),
-      now,
-    );
+    const profile = createLocalProfile(identity, crypto.randomUUID(), now);
     const next = state
       ? addLocalProfile(state, profile)
       : createLocalProfilesState(profile);
@@ -139,14 +130,9 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
     await persist(selectLocalProfile(state, profileId));
   }, [persist, state]);
 
-  const changeProfileName = useCallback(async (profileId: string) => {
+  const updateProfileIdentity = useCallback(async (profileId: string, identity: HumanPlayerIdentity) => {
     if (!state) return;
-    await persist(renameLocalProfile(state, profileId, new Date().toISOString()));
-  }, [persist, state]);
-
-  const setProfileAvatar = useCallback(async (profileId: string, avatarId: PlayerAnimalName) => {
-    if (!state) return;
-    await persist(setLocalProfileAvatar(state, profileId, avatarId, new Date().toISOString()));
+    await persist(updateLocalProfileIdentity(state, profileId, identity, new Date().toISOString()));
   }, [persist, state]);
 
   const removeProfile = useCallback(async (profileId: string) => {
@@ -174,8 +160,7 @@ export function LocalProfiles({ children }: { children: React.ReactNode }) {
         recoveryRequired,
         persistenceError,
         createProfile,
-        changeProfileName,
-        setProfileAvatar,
+        updateProfileIdentity,
         removeProfile,
         selectProfile,
         useGuest: () => setGuestActive(true),

@@ -1,5 +1,8 @@
 import {
+  AI_OPPONENTS,
   defaultAiSeatConfigurations,
+  configuredAiSeats,
+  getAiBehaviorProfile,
   getAiOpponent,
   isAiDifficulty,
   validateAiSeatConfigurations,
@@ -7,9 +10,9 @@ import {
   type AiOpponentId,
   type AiSeatConfiguration,
 } from "./aiRoster.ts";
-import { generatePlayerNames, PLAYER_ANIMAL_NAMES, playerIdentityFromName } from "./playerAnimals.ts";
+import { generatePlayerIdentities, generatePlayerNames, identityForDickensName, isPlayerAvatarBackground, isPlayerAvatarId, PLAYER_AVATAR_IDS, validateHumanPlayerIdentity, type HumanPlayerIdentity, type PlayerAvatarBackgroundId, type PlayerAvatarId } from "./playerIdentities.ts";
 
-export const HIGH_ROLLER_ANIMAL_NAMES = PLAYER_ANIMAL_NAMES;
+export const HIGH_ROLLER_ANIMAL_NAMES = PLAYER_AVATAR_IDS;
 
 export const HIGH_ROLLER_RULES = {
   version: "high-roller-draft-5",
@@ -35,6 +38,8 @@ export type HighRollerPlayer = {
   kind: HighRollerPlayerKind;
   aiOpponentId: AiOpponentId | null;
   aiDifficulty: AiDifficulty | null;
+  avatarId: PlayerAvatarId | null;
+  avatarBackground: PlayerAvatarBackgroundId | null;
   score: number;
 };
 
@@ -72,6 +77,20 @@ export type HighRollerComputerStep = {
   review: HighRollerComputerReview | null;
   action: "ignored" | "carry" | "reveal" | "keep" | "bank" | "bust";
 };
+
+export function highRollerAiRiskPolicy(difficulty: AiDifficulty, opponentId: AiOpponentId) {
+  const behavior = getAiBehaviorProfile(opponentId);
+  const baseCarryMinimum = difficulty === "beginner" ? 2 : difficulty === "intermediate" ? 4 : 5;
+  const carryMinimum = Math.max(2, Math.min(6,
+    baseCarryMinimum - Math.max(0, behavior.risk) - behavior.opportunism + Math.max(0, behavior.conservation)));
+  const baseBankThreshold = difficulty === "beginner" ? 150 : difficulty === "expert" ? 70 : 65;
+  const bankThreshold = Math.max(HIGH_ROLLER_RULES.entryScore + 10, Math.min(90,
+    baseBankThreshold + behavior.risk * 8 + behavior.pace * 3 - behavior.conservation * 4));
+  const baseLowDiceThreshold = difficulty === "beginner" ? 1 : 2;
+  const lowDiceThreshold = Math.max(1, Math.min(4,
+    baseLowDiceThreshold - Math.max(0, Math.sign(behavior.risk))));
+  return { carryMinimum, bankThreshold, lowDiceThreshold } as const;
+}
 
 export type HighRollerGameState = {
   rulesVersion: string;
@@ -128,6 +147,7 @@ export function createHighRollerGame(
     playerCount: number;
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
+    humanPlayerIdentities?: readonly HumanPlayerIdentity[];
     aiPlayers?: readonly AiSeatConfiguration[];
   },
   random: () => number = Math.random,
@@ -142,14 +162,14 @@ export function createHighRollerGame(
   if (!Number.isInteger(humanPlayerCount) || humanPlayerCount < 1 || humanPlayerCount > options.playerCount) {
     throw new Error("Offline games require between one human and the total number of players");
   }
-  const humanNames = Array.from({ length: humanPlayerCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanPlayerCount, () => 0)[index]!,
-  );
-  const humanIdentities = humanNames.map(playerIdentityFromName);
-  if (humanIdentities.some((identity) => identity === null)
-    || new Set(humanNames).size !== humanNames.length
-    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
-    throw new Error("Each human player must have a different generated adjective + animal name and avatar");
+  const generated = humanPlayerCount === 0 ? [] : generatePlayerIdentities(humanPlayerCount, () => 0);
+  const humanIdentities = Array.from({ length: humanPlayerCount }, (_, index) => validateHumanPlayerIdentity(
+    options.humanPlayerIdentities?.[index]
+      ?? { ...generated[index]!, displayName: options.humanPlayerNames?.[index]?.trim() || generated[index]!.displayName },
+  ));
+  const humanNames = humanIdentities.map(({ displayName }) => displayName);
+  if (new Set(humanNames).size !== humanNames.length) {
+    throw new Error("Each human player must have a different Dickens character name");
   }
   const aiPlayers = options.mode === "offline"
     ? validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanPlayerCount)
@@ -171,6 +191,8 @@ export function createHighRollerGame(
       kind,
       aiOpponentId: ai?.opponentId ?? null,
       aiDifficulty: ai?.difficulty ?? null,
+      avatarId: kind === "human" ? humanIdentities[index]!.avatarId : null,
+      avatarBackground: kind === "human" ? humanIdentities[index]!.avatarBackground : null,
       score: 0,
     };
   });
@@ -470,8 +492,8 @@ export function advanceHighRollerComputer(
   if (state.carryOffer) {
     const canFinish = computer.score + state.carryOffer.score <= state.targetScore;
     const remainingDice = state.carryOffer.tiles.filter((tile) => !tile.kept).length;
-    const acceptCarry = computer.score > 0 && canFinish && (computer.aiDifficulty === "beginner"
-      || (computer.aiDifficulty === "intermediate" && remainingDice >= 4));
+    const { carryMinimum } = highRollerAiRiskPolicy(computer.aiDifficulty!, computer.aiOpponentId!);
+    const acceptCarry = computer.score > 0 && canFinish && remainingDice >= carryMinimum;
     return {
       state: chooseHighRollerCarry(state, computer.id, acceptCarry),
       review: null,
@@ -482,8 +504,7 @@ export function advanceHighRollerComputer(
   const blank = state.tiles.find((tile) => !tile.kept && tile.value == null);
   if (blank) {
     const remainingDice = state.tiles.filter((tile) => !tile.kept).length;
-    const bankThreshold = computer.aiDifficulty === "beginner" ? 200 : computer.aiDifficulty === "expert" ? 70 : 50;
-    const lowDiceThreshold = computer.aiDifficulty === "beginner" ? 1 : 2;
+    const { bankThreshold, lowDiceThreshold } = highRollerAiRiskPolicy(computer.aiDifficulty!, computer.aiOpponentId!);
     if ((state.turnScore >= bankThreshold || remainingDice <= lowDiceThreshold || remainingToTarget === 0)
       && canBankHighRollerTurn(state, computer.id)) {
       return {
@@ -543,6 +564,7 @@ export function simulateHighRollerGame(options: {
   length: HighRollerLength;
   playerCount: number;
   difficulties?: readonly AiDifficulty[];
+  opponentIds?: readonly AiOpponentId[];
   decisionLimit?: number;
 }): HighRollerSimulationResult {
   const random = seededHighRollerRandom(options.seed);
@@ -555,16 +577,22 @@ export function simulateHighRollerGame(options: {
   if (options.difficulties && options.difficulties.length !== state.players.length) {
     throw new Error("Busted simulation difficulty count must match the player count");
   }
+  const configuredSeats = configuredAiSeats(state.players.length, {
+    opponentIds: options.opponentIds,
+    difficulties: options.difficulties,
+  });
   state = {
     ...state,
     players: state.players.map((player, index) => {
-      const ai = defaultAiSeatConfigurations(state.players.length)[index]!;
+      const ai = configuredSeats[index]!;
       return {
         ...player,
         kind: "computer" as const,
         name: getAiOpponent(ai.opponentId)!.name,
         aiOpponentId: ai.opponentId,
-        aiDifficulty: options.difficulties?.[index] ?? ai.difficulty,
+        aiDifficulty: ai.difficulty,
+        avatarId: null,
+        avatarBackground: null,
       };
     }),
   };
@@ -645,6 +673,7 @@ function validateTurnSummary(value: unknown): HighRollerTurnSummary | null {
 
 /** Strict read boundary used by the shared current-generation save store. */
 export function validateHighRollerGameState(value: unknown): HighRollerGameState {
+  value = migrateHighRollerGameState(value);
   if (!isRecord(value)
     || value.rulesVersion !== HIGH_ROLLER_RULES.version
     || (value.mode !== "offline" && value.mode !== "online")
@@ -681,12 +710,22 @@ export function validateHighRollerGameState(value: unknown): HighRollerGameState
       : candidate.aiOpponentId !== null || candidate.aiDifficulty !== null) {
       throw new Error("Saved Busted game contains invalid computer configuration");
     }
+    const fallbackIdentity = candidate.kind === "human" ? identityForDickensName(candidate.name) : null;
+    const avatarId = candidate.kind === "human"
+      ? (typeof candidate.avatarId === "string" && isPlayerAvatarId(candidate.avatarId) ? candidate.avatarId : fallbackIdentity?.avatarId)
+      : null;
+    const avatarBackground = candidate.kind === "human"
+      ? (typeof candidate.avatarBackground === "string" && isPlayerAvatarBackground(candidate.avatarBackground) ? candidate.avatarBackground : fallbackIdentity?.avatarBackground)
+      : null;
+    if (candidate.kind === "human" && (!avatarId || !avatarBackground)) throw new Error("Saved Busted game contains an invalid player identity");
     return {
       id: candidate.id,
       name: candidate.name,
       kind: candidate.kind,
       aiOpponentId: candidate.aiOpponentId as AiOpponentId | null,
       aiDifficulty: candidate.aiDifficulty as AiDifficulty | null,
+      avatarId: avatarId ?? null,
+      avatarBackground: avatarBackground ?? null,
       score: candidate.score as number,
     };
   });
@@ -745,5 +784,34 @@ export function validateHighRollerGameState(value: unknown): HighRollerGameState
     message: value.message,
     pendingBust: value.pendingBust,
     lastTurnSummary: validateTurnSummary(value.lastTurnSummary),
+  };
+}
+
+/**
+ * Draft 2 predates the shared AI-seat identity fields and the carry-roll flag.
+ * A save with no points currently carried can be upgraded without guessing any
+ * gameplay decision. Everything else continues to fail closed for recovery.
+ */
+function migrateHighRollerGameState(value: unknown): unknown {
+  if (!isRecord(value) || value.rulesVersion !== "high-roller-draft-2") return value;
+  if (value.turnScore !== 0 || value.carryOffer !== null || !Array.isArray(value.players)) return value;
+
+  const usedOpponents = new Set<AiOpponentId>();
+  const players = value.players.map((candidate) => {
+    if (!isRecord(candidate) || typeof candidate.name !== "string" || typeof candidate.kind !== "string") return candidate;
+    if (candidate.kind !== "computer") {
+      return { ...candidate, aiOpponentId: null, aiDifficulty: null };
+    }
+    const opponent = AI_OPPONENTS.find(({ name, id }) => name === candidate.name && !usedOpponents.has(id));
+    if (!opponent) return candidate;
+    usedOpponents.add(opponent.id);
+    return { ...candidate, aiOpponentId: opponent.id, aiDifficulty: "intermediate" };
+  });
+
+  return {
+    ...value,
+    rulesVersion: HIGH_ROLLER_RULES.version,
+    players,
+    carryRollRequired: false,
   };
 }

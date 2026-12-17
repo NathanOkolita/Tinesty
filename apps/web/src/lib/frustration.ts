@@ -1,8 +1,8 @@
-import { getAiOpponent, isAiDifficulty, validateAiSeatConfigurations, type AiDifficulty, type AiOpponentId, type AiSeatConfiguration } from "./aiRoster.ts";
-import { generatePlayerNames, playerIdentityFromName } from "./playerAnimals.ts";
+import { aiPreferenceKey, configuredAiSeats, getAiBehaviorProfile, getAiOpponent, isAiDifficulty, validateAiSeatConfigurations, type AiDifficulty, type AiOpponentId, type AiSeatConfiguration } from "./aiRoster.ts";
+import { generatePlayerIdentities, isPlayerAvatarBackground, isPlayerAvatarId, validateHumanPlayerIdentity, type HumanPlayerIdentity, type PlayerAvatarBackgroundId, type PlayerAvatarId } from "./playerIdentities.ts";
 
 export const FRUSTRATION_RULES = {
-  version: "frustration-local-3",
+  version: "frustration-local-4",
   minimumPlayers: 2,
   maximumPlayers: 4,
   handSize: 13,
@@ -33,7 +33,7 @@ export function frustrationCurrentHandTileIds(
 }
 
 export type FrustrationWildAssignment = Readonly<{
-  rank: FrustrationNaturalRank;
+  rank: FrustrationRank;
   color: FrustrationColor;
 }>;
 
@@ -74,6 +74,8 @@ export type FrustrationPlayer = {
   kind: "human" | "computer";
   aiOpponentId: AiOpponentId | null;
   aiDifficulty: AiDifficulty | null;
+  avatarId: PlayerAvatarId | null;
+  avatarBackground: PlayerAvatarBackgroundId | null;
   teamId: "team-1" | "team-2" | null;
   stage: number;
   score: number;
@@ -97,6 +99,8 @@ export type FrustrationGameState = {
   stock: FrustrationTile[];
   discardPile: FrustrationTile[];
   melds: FrustrationMeld[];
+  positionOccurrences: Record<string, number>;
+  roundEndReason: "went-out" | "stalemate" | null;
   roundWinnerId: string | null;
   winnerId: string | null;
   message: string;
@@ -142,6 +146,90 @@ export function createFrustrationTiles(): FrustrationTile[] {
 
 export function isFrustrationWild(tile: FrustrationTile, stage: number): boolean {
   return stage > 1 && (tile.rank === "A" || tile.rank === "JOKER");
+}
+
+function runRankForStrength(strength: number): FrustrationNaturalRank {
+  const entry = (Object.entries(RUN_STRENGTH) as [FrustrationNaturalRank, number][])
+    .find(([, candidate]) => candidate === strength);
+  if (!entry) throw new Error("A wild cannot be represented outside 2 through K");
+  return entry[0];
+}
+
+function inferRunWildAssignments(
+  naturals: readonly FrustrationTile[],
+  wilds: readonly FrustrationTile[],
+  fixedStrengths: readonly number[] = [],
+  requiredColor?: FrustrationColor,
+): Record<string, FrustrationWildAssignment> {
+  const naturalColor = naturals[0]?.color ?? requiredColor;
+  if (!naturalColor || (requiredColor && naturalColor !== requiredColor)
+    || naturals.some((tile) => tile.color !== naturalColor || !(tile.rank in RUN_STRENGTH))) {
+    throw new Error("A run needs natural tiles of one color from 2 through K");
+  }
+  const naturalStrengths = naturals.map(({ rank }) => RUN_STRENGTH[rank as FrustrationNaturalRank]);
+  const known = [...fixedStrengths, ...naturalStrengths];
+  if (known.some((strength) => strength === undefined) || new Set(known).size !== known.length) {
+    throw new Error("A run cannot repeat a represented value");
+  }
+  const finalLength = known.length + wilds.length;
+  for (let start = 2; start + finalLength - 1 <= 13; start += 1) {
+    const window = Array.from({ length: finalLength }, (_, index) => start + index);
+    if (!known.every((strength) => window.includes(strength))) continue;
+    const missing = window.filter((strength) => !known.includes(strength));
+    if (missing.length !== wilds.length) continue;
+    return Object.fromEntries(wilds.map((tile, index) => [tile.id, {
+      rank: runRankForStrength(missing[index]!),
+      color: naturalColor,
+    }]));
+  }
+  throw new Error("Those tiles cannot form one consecutive run");
+}
+
+/**
+ * Derives permanent wild representations from the selected meld. When a run
+ * can extend in either direction, the lowest valid consecutive run wins so
+ * the same context always produces the same assignment.
+ */
+export function inferFrustrationWildAssignments(
+  tiles: readonly FrustrationTile[],
+  kind: FrustrationMeldKind,
+  stage: number,
+): Record<string, FrustrationWildAssignment> {
+  const wilds = tiles.filter((tile) => isFrustrationWild(tile, stage));
+  if (wilds.length === 0) return {};
+  const naturals = tiles.filter((tile) => !isFrustrationWild(tile, stage));
+  if (naturals.length === 0) throw new Error("A meld needs at least one natural anchor");
+  if (kind === "set") {
+    const rank = naturals[0]!.rank;
+    if (naturals.some((tile) => tile.rank !== rank)) {
+      throw new Error("Every natural tile in a set must have the same value");
+    }
+    const color = naturals[0]!.color ?? "violet";
+    return Object.fromEntries(wilds.map((tile) => [tile.id, { rank, color }]));
+  }
+  return inferRunWildAssignments(naturals, wilds);
+}
+
+export function inferFrustrationExtensionWildAssignments(
+  playerStage: number,
+  meld: FrustrationMeld,
+  tiles: readonly FrustrationTile[],
+): Record<string, FrustrationWildAssignment> {
+  const wilds = tiles.filter((tile) => isFrustrationWild(tile, playerStage));
+  if (wilds.length === 0) return {};
+  if (meld.kind === "set") {
+    const rank = meld.tiles[0]!.representedRank;
+    const color = meld.tiles[0]!.representedColor ?? "violet";
+    return Object.fromEntries(wilds.map((tile) => [tile.id, { rank, color }]));
+  }
+  const fixedStrengths = meld.tiles.map(({ representedRank }) => RUN_STRENGTH[representedRank as FrustrationNaturalRank]);
+  const naturals = tiles.filter((tile) => !isFrustrationWild(tile, playerStage));
+  const targetColor = meld.tiles[0]!.representedColor;
+  if (!targetColor) throw new Error("The saved run has no represented color");
+  if (naturals.some(({ color }) => color !== targetColor)) {
+    throw new Error("A run extension must use its represented color");
+  }
+  return inferRunWildAssignments(naturals, wilds, fixedStrengths, targetColor);
 }
 
 function normalizeMeldTiles(
@@ -212,7 +300,12 @@ export function validateFrustrationMeld(
   if (!Number.isInteger(stage) || stage < 1 || stage > FRUSTRATION_RULES.maximumStage) {
     throw new Error("Frustration stage is invalid");
   }
-  return normalizeMeldTiles(tiles, kind, stage, assignments);
+  return normalizeMeldTiles(
+    tiles,
+    kind,
+    stage,
+    assignments ?? inferFrustrationWildAssignments(tiles, kind, stage),
+  );
 }
 
 function matchRequirements(
@@ -404,6 +497,7 @@ export function createFrustrationGame(
     playerCount: number;
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
+    humanPlayerIdentities?: readonly HumanPlayerIdentity[];
     teamMode?: boolean;
     aiPlayers?: readonly AiSeatConfiguration[];
   },
@@ -421,14 +515,14 @@ export function createFrustrationGame(
   if (options.teamMode && options.playerCount !== 4) {
     throw new Error("Frustration team mode requires exactly four players");
   }
-  const humanPlayerNames = Array.from({ length: humanCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanCount, () => 0)[index]!,
-  );
-  const humanIdentities = humanPlayerNames.map(playerIdentityFromName);
-  if (humanIdentities.some((identity) => identity === null)
-    || new Set(humanPlayerNames).size !== humanPlayerNames.length
-    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
-    throw new Error("Human players must use different generated adjective + animal names and avatars");
+  const generated = humanCount === 0 ? [] : generatePlayerIdentities(humanCount, () => 0);
+  const humanIdentities = Array.from({ length: humanCount }, (_, index) => validateHumanPlayerIdentity(
+    options.humanPlayerIdentities?.[index]
+      ?? { ...generated[index]!, displayName: options.humanPlayerNames?.[index]?.trim() || generated[index]!.displayName },
+  ));
+  const humanPlayerNames = humanIdentities.map(({ displayName }) => displayName);
+  if (new Set(humanPlayerNames).size !== humanPlayerNames.length) {
+    throw new Error("Human players must use different Dickens character names");
   }
   const aiPlayers = validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanCount);
   const deck = shuffled(createFrustrationTiles(), random);
@@ -441,6 +535,8 @@ export function createFrustrationGame(
       kind,
       aiOpponentId: ai?.opponentId ?? null,
       aiDifficulty: ai?.difficulty ?? null,
+      avatarId: kind === "human" ? humanIdentities[index]!.avatarId : null,
+      avatarBackground: kind === "human" ? humanIdentities[index]!.avatarBackground : null,
       teamId: options.teamMode ? (index % 2 === 0 ? "team-1" : "team-2") : null,
       stage: 1,
       score: 0,
@@ -465,6 +561,8 @@ export function createFrustrationGame(
     stock: deck,
     discardPile: [discard],
     melds: [],
+    positionOccurrences: {},
+    roundEndReason: null,
     roundWinnerId: null,
     winnerId: null,
     message: `${players[starterIndex]!.name} may place the complete stage before drawing.`,
@@ -520,6 +618,63 @@ export function recycleFrustrationStock(state: FrustrationGameState, random: () 
   return { ...state, stock: shuffled(state.discardPile.slice(0, -1), random), discardPile: [top] };
 }
 
+function hashFrustrationPosition(value: string): string {
+  const hashes = [0x811c9dc5, 0x9e3779b1, 0x85ebca77, 0xc2b2ae3d];
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    for (let hashIndex = 0; hashIndex < hashes.length; hashIndex += 1) {
+      hashes[hashIndex] = Math.imul((hashes[hashIndex]! ^ code) >>> 0, 0x01000193 + hashIndex * 2) >>> 0;
+    }
+  }
+  return hashes.map((hash) => hash.toString(16).padStart(8, "0")).join("");
+}
+
+/** Stable committed-position fingerprint used for the approved threefold-stalemate rule. */
+export function frustrationCanonicalPositionFingerprint(state: FrustrationGameState): string {
+  const playersByTurn = state.turnOrder.map((playerId) => {
+    const player = state.players.find(({ id }) => id === playerId)!;
+    return {
+      id: player.id,
+      stage: player.stage,
+      completedStageThisRound: player.completedStageThisRound,
+      qualifiedThisRound: player.qualifiedThisRound,
+      hand: player.hand.map(({ id }) => id).sort(),
+    };
+  });
+  const melds = [...state.melds]
+    .sort((left, right) => left.id.localeCompare(right.id))
+    .map((meld) => ({
+      id: meld.id,
+      ownerId: meld.ownerId,
+      kind: meld.kind,
+      stage: meld.stage,
+      tiles: meld.tiles.map(({ tile, representedRank, representedColor }) => ({
+        id: tile.id,
+        representedRank,
+        representedColor,
+      })),
+    }));
+  return hashFrustrationPosition(JSON.stringify({
+    currentPlayerId: state.turnOrder[state.currentTurnIndex],
+    players: playersByTurn,
+    stock: state.stock.map(({ id }) => id),
+    discardPile: state.discardPile.map(({ id }) => id),
+    melds,
+  }));
+}
+
+function recordFrustrationDrawPosition(state: FrustrationGameState): { state: FrustrationGameState; occurrences: number } {
+  const fingerprint = frustrationCanonicalPositionFingerprint(state);
+  const occurrences = (state.positionOccurrences[fingerprint] ?? 0) + 1;
+  return {
+    state: {
+      ...state,
+      positionOccurrences: { ...state.positionOccurrences, [fingerprint]: occurrences },
+    },
+    occurrences,
+  };
+}
+
 export function drawFrustrationTile(
   state: FrustrationGameState,
   playerId: string,
@@ -527,7 +682,11 @@ export function drawFrustrationTile(
   random: () => number = Math.random,
 ): FrustrationGameState {
   if (state.status !== "playing" || state.phase !== "draw" || currentPlayer(state).id !== playerId) return state;
-  let next = source === "stock" ? recycleFrustrationStock(state, random) : state;
+  const recorded = recordFrustrationDrawPosition(state);
+  if ((recorded.state.stock.length === 0 && recorded.state.discardPile.length <= 1) || recorded.occurrences >= 3) {
+    return settleFrustrationStalemate(recorded.state);
+  }
+  let next = source === "stock" ? recycleFrustrationStock(recorded.state, random) : recorded.state;
   const collection = source === "stock" ? next.stock : next.discardPile;
   if (collection.length === 0 || (source === "discard" && collection.length < 1)) throw new Error("That draw source is empty");
   const tile = collection[collection.length - 1]!;
@@ -580,8 +739,41 @@ function settleRound(state: FrustrationGameState, playerId: string): Frustration
     status: won ? "game-finished" : "round-finished",
     phase: "finished",
     players,
+    roundEndReason: "went-out",
     roundWinnerId: playerId,
     winnerId: won ? playerId : null,
+    message,
+    events: event(state, message),
+  };
+}
+
+function settleFrustrationStalemate(state: FrustrationGameState): FrustrationGameState {
+  const individualPoints = new Map(state.players.map((player) => [
+    player.id,
+    player.hand.reduce((total, tile) => total + tilePoints(tile), 0),
+  ]));
+  const teamPoints = new Map<string, number>();
+  if (state.teamMode) {
+    for (const player of state.players) {
+      teamPoints.set(player.teamId!, (teamPoints.get(player.teamId!) ?? 0) + individualPoints.get(player.id)!);
+    }
+  }
+  const players = state.players.map((player) => ({
+    ...player,
+    score: player.score + (state.teamMode ? teamPoints.get(player.teamId!)! : individualPoints.get(player.id)!),
+    stage: player.completedStageThisRound
+      ? (player.stage === FRUSTRATION_RULES.maximumStage ? 1 : player.stage + 1)
+      : player.stage,
+  }));
+  const message = `Round ${state.roundNumber} ended in a stalemate. Remaining hands were scored and completed stages advance.`;
+  return {
+    ...state,
+    status: "round-finished",
+    phase: "finished",
+    players,
+    roundEndReason: "stalemate",
+    roundWinnerId: null,
+    winnerId: null,
     message,
     events: event(state, message),
   };
@@ -621,8 +813,10 @@ function normalizeExtensionTiles(
   player: FrustrationPlayer,
   meld: FrustrationMeld,
   tiles: readonly FrustrationTile[],
-  assignments: Readonly<Record<string, FrustrationWildAssignment>>,
+  assignments?: Readonly<Record<string, FrustrationWildAssignment>>,
 ): FrustrationMeldTile[] {
+  const resolvedAssignments = assignments
+    ?? inferFrustrationExtensionWildAssignments(player.stage, meld, tiles);
   const targetRank = meld.tiles[0]!.representedRank;
   const targetColor = meld.tiles[0]!.representedColor;
   if (meld.kind === "set") {
@@ -631,7 +825,7 @@ function normalizeExtensionTiles(
         if (tile.rank !== targetRank) throw new Error("A set extension must match its represented value");
         return { tile, representedRank: tile.rank, representedColor: tile.color };
       }
-      const assignment = assignments[tile.id];
+      const assignment = resolvedAssignments[tile.id];
       if (!assignment || assignment.rank !== targetRank) {
         throw new Error("A wild set extension must keep the set's represented value");
       }
@@ -647,7 +841,7 @@ function normalizeExtensionTiles(
       }
       return { tile, representedRank: tile.rank, representedColor: tile.color };
     }
-    const assignment = assignments[tile.id];
+    const assignment = resolvedAssignments[tile.id];
     if (!assignment || assignment.color !== targetColor) {
       throw new Error("A wild run extension must keep the run's represented color");
     }
@@ -672,7 +866,7 @@ export function extendFrustrationMeld(
   playerId: string,
   meldId: string,
   tileIds: readonly string[],
-  wildAssignments: Readonly<Record<string, FrustrationWildAssignment>> = {},
+  wildAssignments?: Readonly<Record<string, FrustrationWildAssignment>>,
 ): FrustrationGameState {
   if (state.status !== "playing" || state.phase !== "play" || currentPlayer(state).id !== playerId) return state;
   const player = currentPlayer(state);
@@ -754,6 +948,8 @@ export function startNextFrustrationRound(
     stock: deck,
     discardPile: [discard],
     melds: [],
+    positionOccurrences: {},
+    roundEndReason: null,
     roundWinnerId: null,
     winnerId: null,
     message,
@@ -832,15 +1028,19 @@ function computerPrefersDiscard(state: FrustrationGameState, player: Frustration
 
 function computerDrawSource(state: FrustrationGameState, player: FrustrationPlayer): "stock" | "discard" {
   if (state.stock.length === 0) return "discard";
-  if (player.aiDifficulty === "beginner") return "stock";
-  if (player.aiDifficulty === "intermediate") {
-    const top = state.discardPile.at(-1);
-    return top && !player.qualifiedThisRound
-      && findFrustrationInitialStage([...player.hand, top], player.stage) !== null
-      ? "discard"
-      : "stock";
+  const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+  const top = state.discardPile.at(-1);
+  const immediatelyQualifies = Boolean(top && !player.qualifiedThisRound
+    && findFrustrationInitialStage([...player.hand, top], player.stage) !== null);
+  if (player.aiDifficulty === "beginner") {
+    return behavior.opportunism === 2 && immediatelyQualifies ? "discard" : "stock";
   }
-  return computerPrefersDiscard(state, player) ? "discard" : "stock";
+  if (player.aiDifficulty === "intermediate") {
+    return immediatelyQualifies || (behavior.opportunism === 2 && computerPrefersDiscard(state, player))
+      ? "discard" : "stock";
+  }
+  if (!computerPrefersDiscard(state, player)) return "stock";
+  return behavior.conservation === 2 && !immediatelyQualifies && behavior.opportunism === 0 ? "stock" : "discard";
 }
 
 function computerTileRetention(
@@ -866,7 +1066,7 @@ function computerTileRetention(
   return utility;
 }
 
-/** Plays one complete deterministic computer turn; unresolved empty-stock stalemates remain explicit. */
+/** Plays one complete deterministic computer turn, including approved stalemate settlement. */
 export function playFrustrationComputerTurn(
   state: FrustrationGameState,
   random: () => number = Math.random,
@@ -883,12 +1083,11 @@ export function playFrustrationComputerTurn(
   }
   if (next.phase === "draw") {
     const source = computerDrawSource(next, currentPlayer(next));
-    if (source === "stock" && next.stock.length === 0 && next.discardPile.length <= 1) {
-      throw new Error("Frustration cannot continue until the empty-stock stalemate rule is approved");
-    }
     next = drawFrustrationTile(next, player.id, source, random);
   }
-  const maximumTableActions = player.aiDifficulty === "beginner" ? 1 : player.aiDifficulty === "intermediate" ? 4 : 20;
+  const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+  const baseTableActions = player.aiDifficulty === "beginner" ? 1 : player.aiDifficulty === "intermediate" ? 4 : 20;
+  const maximumTableActions = Math.max(1, baseTableActions + behavior.pace + behavior.opportunism - 1);
   for (let actions = 0; actions < maximumTableActions && next.status === "playing" && next.phase === "play"; actions += 1) {
     const active = currentPlayer(next);
     if (!active.qualifiedThisRound) break;
@@ -898,13 +1097,20 @@ export function playFrustrationComputerTurn(
   }
   if (next.status !== "playing" || next.phase !== "play") return next;
   const active = currentPlayer(next);
+  const activeBehavior = getAiBehaviorProfile(active.aiOpponentId!);
+  const retentionWeight = active.aiDifficulty === "beginner" ? 0
+    : active.aiDifficulty === "intermediate" ? 1 + activeBehavior.planning * 0.25
+      : 2 + activeBehavior.planning * 0.5 + Math.max(0, activeBehavior.conservation) * 0.25;
+  const pointWeight = 1 + Math.max(0, activeBehavior.pace) * 0.2 + Math.max(0, activeBehavior.risk) * 0.1;
   const discard = [...active.hand]
-    .sort((left, right) => active.aiDifficulty === "beginner"
-      ? tilePoints(right) - tilePoints(left) || right.id.localeCompare(left.id)
-      : computerTileRetention(left, active.hand, active.stage)
-        - computerTileRetention(right, active.hand, active.stage)
-        || tilePoints(right) - tilePoints(left)
-        || right.id.localeCompare(left.id))[0];
+    .sort((left, right) => {
+      const leftPriority = computerTileRetention(left, active.hand, active.stage) * retentionWeight
+        - tilePoints(left) * pointWeight;
+      const rightPriority = computerTileRetention(right, active.hand, active.stage) * retentionWeight
+        - tilePoints(right) * pointWeight;
+      return leftPriority - rightPriority
+        || aiPreferenceKey(left.id, activeBehavior.preference) - aiPreferenceKey(right.id, activeBehavior.preference);
+    })[0];
   if (!discard) throw new Error("Frustration computer has no tile to discard");
   return discardFrustrationTile(next, active.id, discard.id);
 }
@@ -921,7 +1127,7 @@ export type FrustrationSimulationResult = {
   actions: number;
   rounds: number;
   stageCompletions: Readonly<Record<string, number>>;
-  stopped: "finished" | "stalemate" | "limit";
+  stopped: "finished" | "limit";
 };
 
 export function simulateFrustrationCampaign(options: {
@@ -929,6 +1135,7 @@ export function simulateFrustrationCampaign(options: {
   playerCount: 2 | 3 | 4;
   difficulty?: AiDifficulty;
   difficulties?: readonly AiDifficulty[];
+  opponentIds?: readonly AiOpponentId[];
   actionLimit?: number;
 }): FrustrationSimulationResult {
   let randomState = options.seed >>> 0;
@@ -942,10 +1149,10 @@ export function simulateFrustrationCampaign(options: {
   }
   const difficulties = options.difficulties
     ?? Array.from({ length: options.playerCount }, () => options.difficulty ?? "intermediate");
-  const aiPlayers = validateAiSeatConfigurations(undefined, options.playerCount).map((configuration, index) => ({
-    ...configuration,
-    difficulty: difficulties[index]!,
-  }));
+  const aiPlayers = configuredAiSeats(options.playerCount, {
+    opponentIds: options.opponentIds,
+    difficulties,
+  });
   let state = createFrustrationGame({ playerCount: options.playerCount, humanPlayerCount: 0, aiPlayers }, random);
   const stageCompletions = Object.fromEntries(state.players.map(({ id }) => [id, 0]));
   const actionLimit = options.actionLimit ?? 10_000;
@@ -954,17 +1161,12 @@ export function simulateFrustrationCampaign(options: {
     if (state.status === "round-finished") {
       state = startNextFrustrationRound(state, random);
     }
-    try {
-      const activePlayer = currentPlayer(state);
-      const hadCompletedStage = activePlayer.completedStageThisRound;
-      state = playFrustrationComputerTurn(state, random);
-      const updatedPlayer = state.players.find(({ id }) => id === activePlayer.id)!;
-      if (!hadCompletedStage && updatedPlayer.completedStageThisRound) {
-        stageCompletions[activePlayer.id] = (stageCompletions[activePlayer.id] ?? 0) + 1;
-      }
-    } catch (error) {
-      if (!(error instanceof Error) || !/stalemate rule/u.test(error.message)) throw error;
-      return { state, actions, rounds: state.roundNumber, stageCompletions, stopped: "stalemate" };
+    const activePlayer = currentPlayer(state);
+    const hadCompletedStage = activePlayer.completedStageThisRound;
+    state = playFrustrationComputerTurn(state, random);
+    const updatedPlayer = state.players.find(({ id }) => id === activePlayer.id)!;
+    if (!hadCompletedStage && updatedPlayer.completedStageThisRound) {
+      stageCompletions[activePlayer.id] = (stageCompletions[activePlayer.id] ?? 0) + 1;
     }
     const conservedTiles = frustrationTileConservation(state);
     if (conservedTiles !== FRUSTRATION_RULES.tileCount) {
@@ -1067,6 +1269,8 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
     || !Number.isInteger(value.starterIndex)
     || !Number.isInteger(value.currentTurnIndex)
     || typeof value.teamMode !== "boolean"
+    || !isRecord(value.positionOccurrences)
+    || !(value.roundEndReason === null || value.roundEndReason === "went-out" || value.roundEndReason === "stalemate")
     || !Array.isArray(value.players)
     || value.players.length < 2 || value.players.length > 4
     || !Array.isArray(value.turnOrder)
@@ -1079,11 +1283,13 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
       || typeof candidate.id !== "string" || !candidate.id
       || typeof candidate.name !== "string" || !candidate.name
       || (candidate.kind !== "human" && candidate.kind !== "computer")
-      || !((candidate.kind === "human" && candidate.aiOpponentId === null && candidate.aiDifficulty === null)
+      || !((candidate.kind === "human" && candidate.aiOpponentId === null && candidate.aiDifficulty === null
+          && typeof candidate.avatarId === "string" && isPlayerAvatarId(candidate.avatarId)
+          && typeof candidate.avatarBackground === "string" && isPlayerAvatarBackground(candidate.avatarBackground))
         || (candidate.kind === "computer" && typeof candidate.aiOpponentId === "string"
           && getAiOpponent(candidate.aiOpponentId as AiOpponentId)
           && getAiOpponent(candidate.aiOpponentId as AiOpponentId)!.name === candidate.name
-          && isAiDifficulty(candidate.aiDifficulty)))
+          && isAiDifficulty(candidate.aiDifficulty) && candidate.avatarId === null && candidate.avatarBackground === null))
       || !(candidate.teamId === null || candidate.teamId === "team-1" || candidate.teamId === "team-2")
       || !Number.isInteger(candidate.stage) || (candidate.stage as number) < 1 || (candidate.stage as number) > 9
       || !Number.isInteger(candidate.score) || (candidate.score as number) < 0
@@ -1097,6 +1303,8 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
       kind: candidate.kind,
       aiOpponentId: candidate.aiOpponentId as AiOpponentId | null,
       aiDifficulty: candidate.aiDifficulty as AiDifficulty | null,
+      avatarId: candidate.avatarId as PlayerAvatarId | null,
+      avatarBackground: candidate.avatarBackground as PlayerAvatarBackgroundId | null,
       teamId: candidate.teamId,
       stage: candidate.stage as number,
       score: candidate.score as number,
@@ -1106,6 +1314,13 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
     };
   });
   const playerIds = players.map(({ id }) => id);
+  const positionOccurrences = Object.fromEntries(Object.entries(value.positionOccurrences).map(([fingerprint, occurrences]) => {
+    if (!/^[0-9a-f]{32}$/u.test(fingerprint)
+      || !Number.isInteger(occurrences) || (occurrences as number) < 1 || (occurrences as number) > 3) {
+      throw new Error("Saved Frustration game contains invalid position history");
+    }
+    return [fingerprint, occurrences as number];
+  }));
   if (new Set(playerIds).size !== players.length
     || value.turnOrder.length !== players.length
     || new Set(value.turnOrder).size !== players.length
@@ -1135,7 +1350,11 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
   if (!(value.roundWinnerId === null || (typeof value.roundWinnerId === "string" && playerIds.includes(value.roundWinnerId)))
     || !(value.winnerId === null || (typeof value.winnerId === "string" && playerIds.includes(value.winnerId)))
     || (value.status === "playing" && (value.phase === "finished" || value.roundWinnerId !== null || value.winnerId !== null))
-    || (value.status !== "playing" && (value.phase !== "finished" || value.roundWinnerId === null))
+    || (value.status !== "playing" && value.phase !== "finished")
+    || (value.roundEndReason === "went-out" && value.roundWinnerId === null)
+    || (value.roundEndReason === "stalemate" && value.roundWinnerId !== null)
+    || (value.status === "playing" && value.roundEndReason !== null)
+    || (value.status !== "playing" && value.roundEndReason === null)
     || (value.status === "game-finished") !== (value.winnerId !== null)) {
     throw new Error("Saved Frustration game has inconsistent completion state");
   }
@@ -1159,6 +1378,8 @@ export function validateFrustrationGameState(value: unknown): FrustrationGameSta
     stock,
     discardPile,
     melds,
+    positionOccurrences,
+    roundEndReason: value.roundEndReason,
     roundWinnerId: value.roundWinnerId as string | null,
     winnerId: value.winnerId as string | null,
     message: value.message,

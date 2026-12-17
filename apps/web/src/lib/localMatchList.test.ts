@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildLocalMatchList } from "./localMatchList.ts";
+import { buildLocalMatchList, publicLocalProgressLabel } from "./localMatchList.ts";
 import type { LocalGameSaveSummary } from "./localGameRepository.ts";
 
 function summary(overrides: Partial<LocalGameSaveSummary>): LocalGameSaveSummary {
@@ -28,7 +28,8 @@ test("local match list includes only resumable registered games in recent order"
     { saveId: "newer", gameName: "Frustration", href: "/games/frustration" },
     { saveId: "older", gameName: "Run Down", href: "/games/run-down" },
   ]);
-  assert.equal(entries[0]?.progressLabel, "Turn 4");
+  assert.equal(entries.find(({ saveId }) => saveId === "older")?.progressLabel, "Turn 4");
+  assert.equal(entries.find(({ saveId }) => saveId === "newer")?.progressLabel, undefined);
 });
 
 test("Word Slide mode save keys resume the correct route", () => {
@@ -42,4 +43,39 @@ test("Word Slide mode save keys resume the correct route", () => {
     { gameName: "Word Slide — Lightning", href: "/game/lightning" },
     { gameName: "Word Slide", href: "/game" },
   ]);
+});
+
+test("Busted resume links identify the exact local save", () => {
+  const [entry] = buildLocalMatchList([
+    summary({ id: "high-roller:local player/1", gameId: "high-roller", rulesVersion: "high-roller-draft-5" }),
+  ]);
+  assert.equal(entry?.href, "/games/high-roller?resume=high-roller%3Alocal%20player%2F1");
+});
+
+test("Matches exposes only recognized public progress summaries", () => {
+  const accepted = [
+    ["word-slide", "Hard · Casual"],
+    ["word-slide", "Stage 10 of 10"],
+    ["word-slide", "1 unique word"],
+    ["investment-dynasty", "Turn 12"],
+    ["high-roller", "Turn 3 · extended"],
+    ["transport-tinesty", "Village 2 of 4"],
+    ["transport-tinesty", "Round 4 · Turn 13"],
+    ["run-down", "Turn 5"],
+    ["frustration", "Round 2 · Turn 9"],
+  ] as const;
+  for (const [gameId, label] of accepted) {
+    assert.equal(publicLocalProgressLabel(gameId, label), label);
+  }
+});
+
+test("Matches omits unrecognized or potentially private progress metadata", () => {
+  const entries = buildLocalMatchList([
+    summary({ id: "safe", gameId: "transport-tinesty", progressLabel: "Round 2 · Turn 6" }),
+    summary({ id: "private", gameId: "run-down", progressLabel: "Turn 5 · hand: 2, 10, 10" }),
+  ]);
+  assert.equal(entries.find(({ saveId }) => saveId === "safe")?.progressLabel, "Round 2 · Turn 6");
+  assert.equal(entries.find(({ saveId }) => saveId === "private")?.progressLabel, undefined);
+  assert.equal(publicLocalProgressLabel("word-slide", "Stage 11 of 10"), undefined);
+  assert.equal(publicLocalProgressLabel("frustration", undefined), undefined);
 });

@@ -1,5 +1,5 @@
-import { defaultAiSeatConfigurations, getAiOpponent, isAiDifficulty, validateAiSeatConfigurations, type AiDifficulty, type AiOpponentId, type AiSeatConfiguration } from "./aiRoster.ts";
-import { generatePlayerNames, playerIdentityFromName } from "./playerAnimals.ts";
+import { aiPreferenceKey, configuredAiSeats, defaultAiSeatConfigurations, getAiBehaviorProfile, getAiOpponent, isAiDifficulty, validateAiSeatConfigurations, type AiDifficulty, type AiOpponentId, type AiSeatConfiguration } from "./aiRoster.ts";
+import { generatePlayerIdentities, isPlayerAvatarBackground, isPlayerAvatarId, validateHumanPlayerIdentity, type HumanPlayerIdentity, type PlayerAvatarBackgroundId, type PlayerAvatarId } from "./playerIdentities.ts";
 
 export const RUN_DOWN_RULES = {
   version: "run-down-local-3",
@@ -34,6 +34,8 @@ export type RunDownPlayer = {
   kind: RunDownPlayerKind;
   aiOpponentId: AiOpponentId | null;
   aiDifficulty: RunDownDifficulty | null;
+  avatarId: PlayerAvatarId | null;
+  avatarBackground: PlayerAvatarBackgroundId | null;
   setupCards: RunDownTile[];
   hand: RunDownTile[];
   faceUp: RunDownTile[];
@@ -208,6 +210,7 @@ export function createRunDownGame(
     playerCount: number;
     humanPlayerCount?: number;
     humanPlayerNames?: readonly string[];
+    humanPlayerIdentities?: readonly HumanPlayerIdentity[];
     aiPlayers?: readonly AiSeatConfiguration[];
   },
   random: () => number = Math.random,
@@ -221,14 +224,14 @@ export function createRunDownGame(
   if (!Number.isInteger(humanCount) || humanCount < 0 || humanCount > options.playerCount) {
     throw new Error("Human player count must fit within the selected seats");
   }
-  const humanPlayerNames = Array.from({ length: humanCount }, (_, index) =>
-    options.humanPlayerNames?.[index]?.trim() || generatePlayerNames(humanCount, () => 0)[index]!,
-  );
-  const humanIdentities = humanPlayerNames.map(playerIdentityFromName);
-  if (humanIdentities.some((identity) => identity === null)
-    || new Set(humanPlayerNames).size !== humanPlayerNames.length
-    || new Set(humanIdentities.map((identity) => identity?.avatarId)).size !== humanIdentities.length) {
-    throw new Error("Human players must use different generated adjective + animal names and avatars");
+  const generated = humanCount === 0 ? [] : generatePlayerIdentities(humanCount, () => 0);
+  const humanIdentities = Array.from({ length: humanCount }, (_, index) => validateHumanPlayerIdentity(
+    options.humanPlayerIdentities?.[index]
+      ?? { ...generated[index]!, displayName: options.humanPlayerNames?.[index]?.trim() || generated[index]!.displayName },
+  ));
+  const humanPlayerNames = humanIdentities.map(({ displayName }) => displayName);
+  if (new Set(humanPlayerNames).size !== humanPlayerNames.length) {
+    throw new Error("Human players must use different Dickens character names");
   }
   const aiPlayers = validateAiSeatConfigurations(options.aiPlayers, options.playerCount - humanCount);
 
@@ -242,6 +245,8 @@ export function createRunDownGame(
       kind,
       aiOpponentId: ai?.opponentId ?? null,
       aiDifficulty: ai?.difficulty ?? null,
+      avatarId: kind === "human" ? humanIdentities[index]!.avatarId : null,
+      avatarBackground: kind === "human" ? humanIdentities[index]!.avatarBackground : null,
       setupCards: [],
       hand: [],
       faceUp: [],
@@ -275,14 +280,19 @@ export function createRunDownGame(
   return confirmComputerRunDownSetups(state);
 }
 
-function computerFaceUpChoice(cards: readonly RunDownTile[], difficulty: RunDownDifficulty): string[] {
+function computerFaceUpChoice(
+  cards: readonly RunDownTile[],
+  difficulty: RunDownDifficulty,
+  opponentId: AiOpponentId,
+): string[] {
+  const behavior = getAiBehaviorProfile(opponentId);
   const score = (tile: RunDownTile) => difficulty === "expert" && (tile.rank === "2" || tile.rank === "10")
-    ? 100
+    ? 100 + behavior.conservation * 4 - behavior.risk * 2
     : tile.rank === "2"
-      ? 2
+      ? 2 + behavior.conservation * 2
       : tile.rank === "10"
-        ? 10
-        : ORDINARY_STRENGTH[tile.rank];
+        ? 10 + behavior.conservation * 2
+        : ORDINARY_STRENGTH[tile.rank] + behavior.planning - behavior.pace;
   return [...cards]
     .sort((left, right) => {
       const strategy = difficulty === "beginner"
@@ -300,7 +310,11 @@ function confirmComputerRunDownSetups(state: RunDownGameState): RunDownGameState
   let next = state;
   for (const player of next.players) {
     if (player.kind === "computer" && !player.setupConfirmed) {
-      next = confirmRunDownFaceUp(next, player.id, computerFaceUpChoice(player.setupCards, player.aiDifficulty!));
+      next = confirmRunDownFaceUp(
+        next,
+        player.id,
+        computerFaceUpChoice(player.setupCards, player.aiDifficulty!, player.aiOpponentId!),
+      );
     }
   }
   return next;
@@ -479,13 +493,19 @@ export function playRunDownComputerAction(state: RunDownGameState): RunDownGameS
   for (const tile of legalTiles) grouped.set(tile.rank, [...(grouped.get(tile.rank) ?? []), tile]);
   const choices = [...grouped.entries()];
   const rankScore = (rank: RunDownRank) => ordinaryStrength(rank) ?? (rank === "2" ? 15 : 16);
-  const conservativeChoices = [...choices].sort(([left], [right]) => {
-    const leftSpecial = left === "2" || left === "10";
-    const rightSpecial = right === "2" || right === "10";
-    if (leftSpecial !== rightSpecial) return Number(leftSpecial) - Number(rightSpecial);
-    return rankScore(left) - rankScore(right);
+  const behavior = getAiBehaviorProfile(player.aiOpponentId!);
+  const rankedChoices = [...choices].sort(([left, leftTiles], [right, rightTiles]) => {
+    const priority = (rank: RunDownRank, count: number) => {
+      const special = rank === "2" || rank === "10";
+      const difficultyConservation = player.aiDifficulty === "expert" ? 5 : player.aiDifficulty === "intermediate" ? 2 : -2;
+      return (special ? 100 : rankScore(rank))
+        + (special ? difficultyConservation + behavior.conservation * 3 - behavior.risk * 2 : -behavior.pace)
+        - count * (behavior.opportunism + 1);
+    };
+    return priority(left, leftTiles.length) - priority(right, rightTiles.length)
+      || aiPreferenceKey(left, behavior.preference) - aiPreferenceKey(right, behavior.preference);
   });
-  const selectedRank = conservativeChoices[0]![0];
+  const selectedRank = rankedChoices[0]![0];
   const selectedTiles = grouped.get(selectedRank)!;
   return playRunDownTiles(
     state,
@@ -519,12 +539,13 @@ export type RunDownMixedSimulationResult = Readonly<{
   turns: number;
   actions: number;
   winnerId: string | null;
-  results: readonly Readonly<{ difficulty: RunDownDifficulty; place: number }>[];
+  results: readonly Readonly<{ difficulty: RunDownDifficulty; opponentId: AiOpponentId; place: number }>[];
 }>;
 
 export function simulateRunDownMixedGame(options: {
   seed: number;
   difficulties: readonly RunDownDifficulty[];
+  opponentIds?: readonly AiOpponentId[];
   maximumActions?: number;
 }): RunDownMixedSimulationResult {
   if (options.difficulties.length < RUN_DOWN_RULES.minimumPlayers
@@ -532,10 +553,10 @@ export function simulateRunDownMixedGame(options: {
     || options.difficulties.some((difficulty) => !isAiDifficulty(difficulty))) {
     throw new Error("Run Down mixed simulation requires two to four valid difficulty seats");
   }
-  const aiPlayers = defaultAiSeatConfigurations(options.difficulties.length).map((configuration, index) => ({
-    ...configuration,
-    difficulty: options.difficulties[index]!,
-  }));
+  const aiPlayers = configuredAiSeats(options.difficulties.length, {
+    opponentIds: options.opponentIds,
+    difficulties: options.difficulties,
+  });
   let state = createRunDownGame({
     playerCount: options.difficulties.length,
     humanPlayerCount: 0,
@@ -556,6 +577,7 @@ export function simulateRunDownMixedGame(options: {
     winnerId: state.winnerId,
     results: state.results.map((result) => ({
       difficulty: state.players.find(({ id }) => id === result.playerId)!.aiDifficulty!,
+      opponentId: state.players.find(({ id }) => id === result.playerId)!.aiOpponentId!,
       place: result.place,
     })),
   };
@@ -644,11 +666,13 @@ export function validateRunDownGameState(value: unknown): RunDownGameState {
       || typeof candidate.id !== "string" || !candidate.id
       || typeof candidate.name !== "string" || !candidate.name
       || (candidate.kind !== "human" && candidate.kind !== "computer")
-      || !((candidate.kind === "human" && candidate.aiOpponentId === null && candidate.aiDifficulty === null)
+      || !((candidate.kind === "human" && candidate.aiOpponentId === null && candidate.aiDifficulty === null
+          && typeof candidate.avatarId === "string" && isPlayerAvatarId(candidate.avatarId)
+          && typeof candidate.avatarBackground === "string" && isPlayerAvatarBackground(candidate.avatarBackground))
         || (candidate.kind === "computer" && typeof candidate.aiOpponentId === "string"
           && getAiOpponent(candidate.aiOpponentId as AiOpponentId)
           && getAiOpponent(candidate.aiOpponentId as AiOpponentId)!.name === candidate.name
-          && isAiDifficulty(candidate.aiDifficulty)))
+          && isAiDifficulty(candidate.aiDifficulty) && candidate.avatarId === null && candidate.avatarBackground === null))
       || typeof candidate.setupConfirmed !== "boolean") {
       throw new Error("Saved Run Down game contains an invalid player");
     }
@@ -658,6 +682,8 @@ export function validateRunDownGameState(value: unknown): RunDownGameState {
       kind: candidate.kind,
       aiOpponentId: candidate.aiOpponentId as AiOpponentId | null,
       aiDifficulty: candidate.aiDifficulty as RunDownDifficulty | null,
+      avatarId: candidate.avatarId as PlayerAvatarId | null,
+      avatarBackground: candidate.avatarBackground as PlayerAvatarBackgroundId | null,
       setupCards: validateTileList(candidate.setupCards),
       hand: validateTileList(candidate.hand),
       faceUp: validateTileList(candidate.faceUp),

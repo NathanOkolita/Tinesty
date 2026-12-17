@@ -1,4 +1,5 @@
 export type PlatformNavigationIcon =
+  | "games"
   | "matches"
   | "friends"
   | "trophy"
@@ -15,4 +16,12 @@ export const PLATFORM_NAVIGATION: readonly PlatformNavigationItem[] = [
   { href: "/friends", label: "Friends", icon: "friends" },
   { href: "/leaderboard", label: "Trophies", icon: "trophy" },
   { href: "/settings", label: "Settings", icon: "settings" },
+];
+
+export const PRIMARY_NAVIGATION: readonly PlatformNavigationItem[] = [
+  { href: "/", label: "Home", icon: "games" },
+  ...PLATFORM_NAVIGATION.map((item) => ({
+    ...item,
+    label: item.icon === "trophy" ? "Awards" : item.label,
+  })),
 ];

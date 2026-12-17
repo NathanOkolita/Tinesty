@@ -16,6 +16,8 @@ import { triggerWordHaptic } from "@/lib/haptics";
 import { LOCAL_STORAGE_KEYS } from "@/lib/storageCompatibility";
 import { GamePaceToggle, type GamePace } from "@/components/GamePaceToggle";
 import { useLocalGameSession } from "@/components/useLocalGameSession";
+import { useLocalProfiles } from "@/components/LocalProfiles";
+import { useLocalCareerResult } from "@/components/useLocalCareerResult";
 import {
   resumeWordSlideStandardSession,
   validateWordSlideStandardSession,
@@ -317,6 +319,7 @@ function kidsTileProfile(letter: string): KidsTileProfile {
 }
 
 export function LetterGrid() {
+  const { activePlayer } = useLocalProfiles();
   const {
     soundEnabled,
     soundVolume,
@@ -486,6 +489,18 @@ export function LetterGrid() {
     if (!boardCompleted && (pace === "casual" || remainingMs > 0)) return null;
     return liveScore;
   }, [boardCompleted, liveScore, pace, remainingMs]);
+
+  const careerResult = useMemo(() => {
+    if (!roundScore || !attemptId || !postingEligible || difficulty === "kids") return null;
+    return {
+      gameId: "word-slide",
+      completionKey: attemptId,
+      won: boardCompleted ? true : null,
+      personalBest: { label: "Best score", value: roundScore.finalScore, unit: "points", direction: "max" as const },
+      achievementIds: roundScore.allTilesUsed ? ["word-slide:board-completed"] : [],
+    };
+  }, [attemptId, boardCompleted, difficulty, postingEligible, roundScore]);
+  useLocalCareerResult(activePlayer.id, careerResult);
 
   const boardPotential = useMemo(
     () => wordSet ? analyzeBoardPotential(snapshot, wordSet) : null,
@@ -1163,7 +1178,7 @@ export function LetterGrid() {
       className={[
         "outline-none mx-auto w-full rounded-xl ring-1 ring-zinc-800 focus-visible:ring-2 focus-visible:ring-violet-500",
         boardMaximized
-          ? "fixed inset-0 z-50 flex flex-col overflow-hidden rounded-none bg-[#0a0a0f] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[calc(max(0.5rem,env(safe-area-inset-top))+4.25rem)]"
+          ? "fixed inset-0 z-50 flex flex-col overflow-hidden rounded-none bg-[#0a0a0f] px-2 pb-[var(--tinesty-navigation-offset)] pt-[max(0.5rem,env(safe-area-inset-top))]"
           : "p-3",
         "transition-[padding] duration-300 ease-out",
       ].join(" ")}
@@ -1486,13 +1501,15 @@ export function LetterGrid() {
                 type="button"
                 disabled={!canMove}
                 onClick={() => onCellActivate(r, c)}
+                data-selected={hasLetter ? isSelected : undefined}
                 className={[
                   "flex h-full min-h-0 min-w-0 w-full items-center justify-center rounded-md text-sm font-semibold transition-colors select-none touch-manipulation",
+                  hasLetter && !kidsProfile ? "tinesty-raised-tile tinesty-tile-button" : "",
                   !canMove && !celebratingWord ? "cursor-not-allowed opacity-50" : "",
                   celebratingWord ? "end-rainbow-word-tile" : "",
                   inRainbowTrail ? "end-rainbow-active-tile" : "",
                   hasLetter
-                    ? kidsProfile ? "kids-cell-button" : `${letterClasses} ${!inValidWord && !isSelected ? "theme-game-tile" : ""} ${isSelected ? "relative z-10 scale-110" : ""}`
+                    ? kidsProfile ? "kids-cell-button" : `${letterClasses} ${!inValidWord && !isSelected ? "theme-game-tile" : ""} ${isSelected ? "relative z-10" : ""}`
                     : isReachable
                       ? "cursor-pointer bg-violet-500/30 ring-2 ring-violet-400"
                       : "cursor-default bg-zinc-900/80 ring-1 ring-dashed ring-zinc-700 hover:bg-zinc-900",

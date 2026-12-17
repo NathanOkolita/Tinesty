@@ -2,6 +2,8 @@ import { simulateFrustrationCampaign } from "../src/lib/frustration.ts";
 import { simulateHighRollerGame, type HighRollerLength } from "../src/lib/highRoller.ts";
 import { simulateInvestmentDynastyGame } from "../src/lib/investmentDynasty.ts";
 import { simulateRunDownGame, type RunDownDifficulty } from "../src/lib/runDown.ts";
+import { TRANSPORT_CANDIDATE_MAPS } from "../src/games/transport/maps.ts";
+import { runTransportLocalPreviewProbe, simulateTransportComputerGame } from "../src/games/transport/simulation.ts";
 
 const requestedSeeds = Number.parseInt(process.argv[2] ?? "3", 10);
 const frustrationActionLimit = Number.parseInt(process.argv[3] ?? "100", 10);
@@ -20,8 +22,10 @@ let bustedGames = 0;
 let investmentGames = 0;
 let frustrationGames = 0;
 let frustrationFinished = 0;
-let frustrationStalemates = 0;
 let frustrationLimits = 0;
+let transportPreviews = 0;
+let transportCompleted = 0;
+let transportActions = 0;
 
 for (let seed = 1; seed <= requestedSeeds; seed += 1) {
   for (const playerCount of [2, 3, 4] as const) {
@@ -35,13 +39,21 @@ for (let seed = 1; seed <= requestedSeeds; seed += 1) {
     const frustration = simulateFrustrationCampaign({ seed, playerCount, actionLimit: frustrationActionLimit });
     frustrationGames += 1;
     if (frustration.stopped === "finished") frustrationFinished += 1;
-    else if (frustration.stopped === "stalemate") frustrationStalemates += 1;
     else frustrationLimits += 1;
   }
   for (const playerCount of [2, 4, 8] as const) {
     for (const length of bustedLengths) {
       simulateHighRollerGame({ seed, length, playerCount });
       bustedGames += 1;
+    }
+  }
+  for (const map of TRANSPORT_CANDIDATE_MAPS) {
+    runTransportLocalPreviewProbe(map, seed);
+    transportPreviews += 1;
+    if (map.density === "sparse") {
+      const result = simulateTransportComputerGame({ map, seed });
+      transportCompleted += 1;
+      transportActions += result.actions;
     }
   }
 }
@@ -55,8 +67,13 @@ console.log(JSON.stringify({
     games: frustrationGames,
     actionLimit: frustrationActionLimit,
     finished: frustrationFinished,
-    explicitStalemates: frustrationStalemates,
     boundedRuns: frustrationLimits,
+  },
+  transportTinesty: {
+    boundedPreviews: transportPreviews,
+    candidateMapsPerSeed: TRANSPORT_CANDIDATE_MAPS.length,
+    completedGames: transportCompleted,
+    averageComputerActions: Math.round(transportActions / transportCompleted),
   },
   elapsedMs: Date.now() - started,
 }, null, 2));

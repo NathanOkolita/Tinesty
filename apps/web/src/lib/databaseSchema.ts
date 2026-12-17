@@ -1,5 +1,5 @@
 export const TINESTY_DATABASE_NAME = "tinesty";
-export const TINESTY_DATABASE_VERSION = 1;
+export const TINESTY_DATABASE_VERSION = 2;
 export const TINESTY_CONNECTION_PRAGMAS = "PRAGMA foreign_keys = ON;";
 
 export const TINESTY_SCHEMA_V1 = `
@@ -58,4 +58,25 @@ CREATE TABLE IF NOT EXISTS migration_markers (
 );
 
 PRAGMA user_version = 1;
+`;
+
+export const TINESTY_SCHEMA_V2 = `
+CREATE TABLE IF NOT EXISTS local_profile_identities (
+  profile_id TEXT PRIMARY KEY NOT NULL,
+  avatar_id TEXT NOT NULL,
+  avatar_background TEXT NOT NULL,
+  FOREIGN KEY (profile_id) REFERENCES local_profiles(id) ON DELETE CASCADE
+);
+
+DELETE FROM game_save_metadata;
+DELETE FROM game_saves;
+DELETE FROM statistics;
+DELETE FROM local_profiles;
+
+INSERT OR REPLACE INTO migration_markers
+  (source, source_version, status, details_json, updated_at)
+VALUES
+  ('dickens-player-identities', 2, 'completed', '{"legacyProfilesRetired":true}', CURRENT_TIMESTAMP);
+
+PRAGMA user_version = 2;
 `;

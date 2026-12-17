@@ -8,12 +8,13 @@ import {
 
 test("compatibility storage keys are unique and retain historical names", () => {
   const definitions = COMPATIBILITY_STORAGE_DEFINITIONS;
-  assert.equal(definitions.length, 23);
+  assert.equal(definitions.length, 25);
   assert.equal(new Set(definitions.map(({ key }) => key)).size, definitions.length);
   assert.equal(LOCAL_STORAGE_KEYS.developmentPlayerKey, "word-shuffle:development-player-key");
   assert.equal(LOCAL_STORAGE_KEYS.wordSlideStats, "word-shuffle:stats");
   assert.equal(LOCAL_STORAGE_KEYS.investmentOfflineGame, "tinesty:investment-dynasty:offline-game:v1");
   assert.equal(LOCAL_STORAGE_KEYS.bustedOfflineGame, "tinesty:high-roller:offline-game:v1");
+  assert.equal(LOCAL_STORAGE_KEYS.transportGuidedTutorial, "tinesty:transport-tinesty:guided-tutorial:v1");
 });
 
 test("snapshot preserves exact raw values including malformed data", () => {
@@ -45,6 +46,7 @@ test("manual backup policy excludes device and development identifiers", () => {
     LOCAL_STORAGE_KEYS.visitorId,
     LOCAL_STORAGE_KEYS.wordSlideStats,
     LOCAL_STORAGE_KEYS.interstitialAdState,
+    LOCAL_STORAGE_KEYS.preferredPlayerAnimal,
     LOCAL_STORAGE_KEYS.investmentOfflineGame,
     LOCAL_STORAGE_KEYS.bustedOfflineGame,
   ]);

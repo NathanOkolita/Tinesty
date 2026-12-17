@@ -9,7 +9,7 @@ import { ApiStatus } from "@/components/ApiStatus";
 import { TinestyMark } from "@/components/TinestyMark";
 import { resolveBackNavigation } from "@/lib/backNavigation";
 import {
-  PLATFORM_NAVIGATION,
+  PRIMARY_NAVIGATION,
   type PlatformNavigationIcon,
 } from "@/lib/platformNavigation";
 import { routeDocumentTitle, routeLabel } from "@/lib/routePresentation";
@@ -17,7 +17,7 @@ import { routeDocumentTitle, routeLabel } from "@/lib/routePresentation";
 function NavigationIcon({
   icon,
 }: {
-  icon: PlatformNavigationIcon;
+  icon: Exclude<PlatformNavigationIcon, "games">;
 }) {
   if (icon === "matches") {
     return (
@@ -54,6 +54,13 @@ function NavigationIcon({
       <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.94 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.57 15 1.7 1.7 0 0 0 3 14H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88L4.2 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57 1.7 1.7 0 0 0 10 3V3h4v.08a1.7 1.7 0 0 0 1.06 1.52 1.7 1.7 0 0 0 1.88-.34L17 4.2 19.83 7l-.06.06A1.7 1.7 0 0 0 19.43 9 1.7 1.7 0 0 0 21 10h.08v4H21A1.7 1.7 0 0 0 19.4 15Z" />
     </>
   );
+}
+
+function isNavigationItemActive(pathname: string, href: string) {
+  if (href === "/") {
+    return pathname === "/" || pathname.startsWith("/game") || pathname.startsWith("/games");
+  }
+  return pathname.startsWith(href);
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -100,30 +107,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <nav
-        className="fixed inset-x-0 top-0 z-[90] flex items-center border-b border-zinc-800 bg-zinc-950/95 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-zinc-300 backdrop-blur"
-        aria-label="Main navigation"
-      >
-        <Link
-          href="/"
-          aria-label="Home"
-          title="Home"
-          aria-current={pathname === "/" ? "page" : undefined}
-          className={`grid size-11 place-items-center rounded-xl transition ${pathname === "/" ? "ring-2 ring-violet-400" : "hover:ring-2 hover:ring-zinc-600"}`}
-        >
-          <TinestyMark compact />
-        </Link>
-        {pathname !== "/" && (
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {currentRouteLabel}
+      </p>
+      <div id="main-content" tabIndex={-1}>
+        {children}
+      </div>
+      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-[90] border-t border-zinc-700 bg-zinc-950/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-zinc-300 backdrop-blur">
+        <div className={`mx-auto grid max-w-3xl ${pathname === "/" ? "grid-cols-5" : "grid-cols-6"}`}>
+          {pathname !== "/" && (
           <button
             type="button"
             aria-label="Back one screen"
             title="Back"
             onClick={navigateBack}
-            className="ml-2 grid size-11 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+            className="grid min-h-16 place-items-center content-center gap-1 rounded-xl text-xs font-bold text-zinc-400 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
           >
             <svg
               viewBox="0 0 24 24"
-              className="size-7"
+              className="size-6"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -134,11 +136,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <path d="m15 18-6-6 6-6" />
               <path d="M9 12h10" />
             </svg>
+            <span>Back</span>
           </button>
         )}
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          {PLATFORM_NAVIGATION.map((item) => {
-            const active = pathname.startsWith(item.href);
+          {PRIMARY_NAVIGATION.map((item) => {
+            const active = isNavigationItemActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
@@ -146,9 +148,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 title={item.label}
                 aria-current={active ? "page" : undefined}
-                className={`relative grid size-10 place-items-center rounded-xl transition sm:size-11 ${active ? "bg-violet-600 text-white" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
+                className={`relative grid min-h-16 place-items-center content-center gap-1 rounded-xl text-[0.65rem] font-bold transition sm:text-xs ${active ? "text-violet-500" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
               >
-                <svg
+                {item.icon === "games" ? <TinestyMark compact /> : <svg
                   viewBox="0 0 24 24"
                   className="size-6"
                   fill="none"
@@ -159,19 +161,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-hidden="true"
                 >
                   <NavigationIcon icon={item.icon} />
-                </svg>
+                </svg>}
                 {item.icon === "settings" && <ApiStatus variant="dot" />}
+                <span>{item.label}</span>
               </Link>
             );
           })}
         </div>
       </nav>
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {currentRouteLabel}
-      </p>
-      <div id="main-content" tabIndex={-1}>
-        {children}
-      </div>
     </>
   );
 }

@@ -20,6 +20,26 @@ function wordSlidePresentation(saveId: string): Readonly<{ gameName: string; hre
   return { gameName: "Word Slide", href: "/game" };
 }
 
+const PUBLIC_PROGRESS_LABELS: Readonly<Record<GameId, readonly RegExp[]>> = {
+  "word-slide": [
+    /^(Easy|Medium|Hard) · (Timed|Casual)$/,
+    /^Stage ([1-9]|10) of 10$/,
+    /^\d+ unique words?$/,
+  ],
+  "investment-dynasty": [/^Turn [1-9]\d*$/],
+  "high-roller": [/^Turn [1-9]\d* · (fast|normal|extended)$/],
+  "transport-tinesty": [
+    /^Round [1-9]\d* · Turn [1-9]\d*$/,
+    /^Village [1-4] of [2-4]$/,
+  ],
+  "run-down": [/^Turn [1-9]\d*$/],
+  frustration: [/^Round [1-9]\d* · Turn [1-9]\d*$/],
+};
+
+export function publicLocalProgressLabel(gameId: GameId, value: string | undefined): string | undefined {
+  return value && PUBLIC_PROGRESS_LABELS[gameId].some((pattern) => pattern.test(value)) ? value : undefined;
+}
+
 export function buildLocalMatchList(saves: readonly LocalGameSaveSummary[]): LocalMatchListEntry[] {
   return saves.flatMap((save) => {
     if (save.status !== "active") return [];
@@ -28,13 +48,16 @@ export function buildLocalMatchList(saves: readonly LocalGameSaveSummary[]): Loc
     const presentation = game.id === "word-slide"
       ? wordSlidePresentation(save.id)
       : { gameName: game.name, href: game.route.href };
+    const href = game.id === "high-roller"
+      ? `${presentation.href}?resume=${encodeURIComponent(save.id)}`
+      : presentation.href;
     return [{
       saveId: save.id,
       gameId: game.id,
       gameName: presentation.gameName,
-      href: presentation.href,
+      href,
       updatedAt: save.updatedAt,
-      progressLabel: save.progressLabel,
+      progressLabel: publicLocalProgressLabel(game.id, save.progressLabel),
     }];
   }).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
