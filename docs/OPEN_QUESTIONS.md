@@ -22,3 +22,8 @@ The design handoff is not an implementation completion claim. Resolve material a
 - Monetization: Frustration ad cadence, provider enrollment, app-store privacy/age controls, required public support/privacy/deletion pages separate from gameplay hosting, native billing verification and record retention, current pricing/commission/provider terms. No real-money wagers, prizes, purchasable career currency or cash value. 
 - Names/trademarks and original art/audio licenses; exact app identifiers and existing repo structure; release performance thresholds; exact achievement names and thresholds provisional; production AWS architecture not authorized.
 - Original decision count is historical tally 595; source documents/registry summaries not a verbatim export of every planning turn. Maintain traceability and resolve gaps before dependent implementation.
+
+The consolidated recommendations for the remaining Busted, Frustration, Word
+Slide, and Transport rule gaps are in
+`docs/migration/GATE_3_REMAINING_GAME_RULE_RECOMMENDATIONS.md`. They remain
+proposals until explicitly accepted by the owner.

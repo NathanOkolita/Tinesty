@@ -1,5 +1,16 @@
 # Implementation status
 
+## 2026-12-17 — remaining game-rule recommendation audit
+
+- Audited Busted, Frustration, Word Slide, and Transport against the recovered
+  rulebooks, current engines, shared platform rules, and open-question list.
+- Produced a bounded recommendation set for the remaining material gameplay
+  and online-authority decisions. It is explicitly non-authoritative until the
+  owner accepts it.
+- Identified legacy Word Slide version-trust and casual/timed validator gaps
+  for post-approval correction; no runtime behavior changed in this audit.
+- See `docs/migration/GATE_3_REMAINING_GAME_RULE_RECOMMENDATIONS.md`.
+
 ## 2026-12-17 — Investment Tinesty draft-20 rules alignment
 
 - Recorded the owner's accepted coordinate draw, split/merger, optional

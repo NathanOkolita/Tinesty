@@ -1,5 +1,23 @@
 # Session handoff
 
+## 2026-12-17 — remaining game-rule audit
+
+- Audited Busted, Frustration, Word Slide, and Transport against their engines,
+  recovered rulebooks, later platform decisions, and open-question register.
+- Reduced the remaining material choices to Busted launch scoring/hot-tile
+  carry/review timing, Frustration team Elo and resignation, Word Slide pinned
+  pace/dictionary/replay validation, and Transport online discovery,
+  contribution settlement, Elo/integrity, privacy, and pinned-version storage.
+- Recorded bounded recommendations in
+  `docs/migration/GATE_3_REMAINING_GAME_RULE_RECOMMENDATIONS.md`; they are not
+  authoritative until the owner accepts them.
+- Found two concrete legacy Word Slide authority gaps for the post-approval
+  implementation: client-provided version metadata is not restricted to a
+  supported tuple, and casual/timed posts share validator scoring paths that
+  can apply timed bonuses incorrectly.
+- No engine, API, database, save, dependency, device, deployment, AWS resource,
+  publication, or cost changed.
+
 ## 2026-12-17 — Investment Tinesty rules accepted and aligned
 
 - The owner accepted all six recommended Investment rule groups. The new
