@@ -1,5 +1,23 @@
 # Session handoff
 
+## 2026-12-17 — Investment Tinesty rules accepted and aligned
+
+- The owner accepted all six recommended Investment rule groups. The new
+  controlling overlay is `docs/games/INVESTMENT_TINESTY.md`; the recovered
+  draft-19 document remains unchanged provenance.
+- Local rules advance to draft 20. Result state and UI distinguish winner,
+  draw, and no eligible winner, while retaining `isDraw` only as a true-draw
+  compatibility field.
+- Fixed immediate exchange redraw so the surrendered coordinate is excluded
+  from its replacement. Existing draw pools, globally unique hands, splits,
+  multi-way mergers, slots, and optional ending were reverified.
+- Online portfolio and fictional-career settlement remain for the Investment
+  server adapter. Do not implement them as client-authoritative state.
+- Verification: focused Investment 37/37, full TypeScript 427/427, lint, build,
+  and diff check pass. No deployment or device action occurred.
+- Next recommended rules work: resolve Busted, then Frustration, Word Slide,
+  and Transport online gaps before adding their server adapters.
+
 ## 2026-12-16 — expandable profiles and evolving play history
 
 - Added a full profile dialog from Home and each saved player in Settings.

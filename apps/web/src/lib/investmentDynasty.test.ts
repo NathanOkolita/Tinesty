@@ -314,9 +314,79 @@ test("allows final settlement before a tile is played and calculates results", (
   const atTurnStart = { ...ready, pendingPurchase: null };
   const finished = endInvestmentDynastyGame(atTurnStart, playerId);
   assert.equal(finished.gameResult?.winnerIds[0], playerId);
+  assert.equal(finished.gameResult?.outcome, "winner");
   assert.equal(finished.gameResult?.isDraw, false);
   assert.equal(finished.gameResult?.players.find((player) => player.playerId === playerId)?.finalBank, 22_800);
   assert.equal(finished.gameResult?.players.find((player) => player.playerId === otherPlayerId)?.finalBank, 14_800);
+});
+
+test("records no winner instead of a draw when every final bank is negative", () => {
+  const started = startInvestmentDynastyGame(createInvestmentDynastySetup(
+    { mode: "offline", playerCount: 2 },
+    () => 0,
+  ));
+  const dynasties = Array.from({ length: 6 }, (_, index) => {
+    const tiles = ALL_INVESTMENT_DYNASTY_COORDINATES.slice(index * 16, index * 16 + 16);
+    return {
+      id: `dynasty-${index}`,
+      name: `City-${index}`,
+      color: INVESTMENT_DYNASTY_COLORS[index]!,
+      baseSharePrice: 200 as const,
+      tiles,
+      availableShares: 25,
+      active: true,
+    };
+  });
+  const playerId = started.turnOrder[0]!;
+  const ready = {
+    ...started,
+    board: Object.fromEntries(dynasties.flatMap((dynasty) =>
+      dynasty.tiles.map((coordinate) => [coordinate, dynasty.id]),
+    )),
+    dynasties,
+    players: started.players.map((player) => ({
+      ...player,
+      bank: -5_000,
+      shares: {},
+    })),
+  };
+
+  const finished = endInvestmentDynastyGame(ready, playerId);
+  assert.deepEqual(finished.gameResult?.winnerIds, []);
+  assert.equal(finished.gameResult?.outcome, "no-winner");
+  assert.equal(finished.gameResult?.isDraw, false);
+  assert.ok(finished.gameResult?.players.every((player) => !player.eligibleToWin));
+  assert.deepEqual(
+    validateInvestmentDynastyGameState(JSON.parse(JSON.stringify(finished))),
+    finished,
+  );
+});
+
+test("records a true draw only when eligible players tie for the highest bank", () => {
+  const started = startInvestmentDynastyGame(createInvestmentDynastySetup(
+    { mode: "offline", playerCount: 2 },
+    () => 0,
+  ));
+  const dynastyTiles = ALL_INVESTMENT_DYNASTY_COORDINATES.slice(0, 40);
+  const playerId = started.turnOrder[0]!;
+  const ready = {
+    ...started,
+    board: Object.fromEntries(dynastyTiles.map((coordinate) => [coordinate, "dynasty-0"])),
+    dynasties: [{
+      id: "dynasty-0",
+      name: "Austin-DRAW",
+      color: "violet" as const,
+      baseSharePrice: 200 as const,
+      tiles: dynastyTiles,
+      availableShares: 25,
+      active: true,
+    }],
+  };
+
+  const finished = endInvestmentDynastyGame(ready, playerId);
+  assert.equal(finished.gameResult?.winnerIds.length, 2);
+  assert.equal(finished.gameResult?.outcome, "draw");
+  assert.equal(finished.gameResult?.isDraw, true);
 });
 
 test("plays the selected hand tile, draws a replacement, and advances the turn", () => {
@@ -729,6 +799,7 @@ test("exchanges one unplayable tile for a playable tile without ending the turn"
   assert.equal(exchanged.currentTurnIndex, ready.currentTurnIndex);
   assert.equal(exchanged.turnNumber, ready.turnNumber);
   assert.equal(exchanged.exchangedThisTurn, true);
+  assert.notEqual(exchanged.players[playerIndex]!.hand[0], "B3");
   assert.equal(isInvestmentDynastyTilePlayable(exchanged, playerId, 0), true);
   assert.throws(
     () => exchangeUnplayableInvestmentDynastyTile(exchanged, playerId, 1, () => 0.5),

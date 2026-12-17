@@ -54,7 +54,7 @@ implementation and obtain an explicit decision.
 | FRU-001–065 | `docs/games/FRUSTRATION.md` | Approved game design with deterministic stalemate settlement; team-Elo details remain open | Stage image and original planning transcript are not present in Git. |
 | Transport 1–244 | Recovered source under `docs/source/transport-tinesty/`; later shared overrides in `docs/games/TRANSPORT_TINESTY.md` | Historical mechanics baseline plus later controlling overrides | OPEN-01/09/10 and Phase 1 OPEN-15 are resolved; online OPEN-12/13/14 and release balancing remain. |
 | Word Slide current behavior | Recovered architecture, roadmap, export, dictionary/replay implementation and tests | Working-source baseline, not yet verified after migration | No dedicated complete Word Slide rulebook or per-decision registry was recovered. |
-| Investment Dynasty current behavior | Recovered `INVESTMENT_DYNASTY.md` and implementation/tests in the source project | Source rulebook controls unrevised mechanics | Later platform economy, persistence, resignation, portfolio and naming decisions require reconciliation. |
+| Investment Tinesty | `docs/games/INVESTMENT_TINESTY.md`, then the recovered source rulebook for unrevised mechanics | Approved draft-20 rules; local engine alignment implemented | Online portfolio, capital reservation, career settlement, and authoritative server adapter remain implementation work rather than unresolved rules. |
 | Busted current behavior | Recovered `BUSTED.md` and implementation/tests in the source project | Source rulebook controls unrevised mechanics | Special scoring, hot-tile carry-over and AI review timing remain unresolved. |
 
 The numerical ranges above total more than the historical tally when treated as
@@ -62,6 +62,14 @@ simple counts. That confirms the tally cannot be used as a completeness test;
 some ranges summarize revisions, superseded entries, or overlapping records.
 
 ## Controlling cross-source resolutions
+
+- By the owner's 2026-12-17 Investment Tinesty approvals, the controlling
+  draw pools, global hand uniqueness, split/merger order, permanent dynasty
+  slots, actual-legality end condition, three-state final outcome, 15-dynasty
+  online portfolio, fictional-capital reservation, nonwinner forfeiture, draw
+  restoration, unscaled economy, and 50% debt floor are recorded in
+  `docs/games/INVESTMENT_TINESTY.md`. This supersedes conflicting recovered
+  Investment wording. No-winner is distinct from a draw.
 
 - By the owner's 2026-12-16 permanent navigation decision, every Tinesty
   screen uses one bottom navigation bar and no application-level top bar. The

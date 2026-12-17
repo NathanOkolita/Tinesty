@@ -14,7 +14,7 @@ import {
 import { generatePlayerIdentities, PLAYER_AVATAR_IDS, validateHumanPlayerIdentity, type HumanPlayerIdentity, type PlayerAvatarBackgroundId, type PlayerAvatarId } from "./playerIdentities.ts";
 
 export const INVESTMENT_DYNASTY_RULES = {
-  version: "investment-dynasty-draft-19",
+  version: "investment-dynasty-draft-20",
   columns: ["A", "B", "C", "D", "E", "F", "G", "H"],
   rowCount: 12,
   startingHandSize: 5,
@@ -129,6 +129,7 @@ export type InvestmentDynastyGameResult = {
     eligibleToWin: boolean;
   }>;
   winnerIds: string[];
+  outcome: "winner" | "draw" | "no-winner";
   isDraw: boolean;
 };
 
@@ -301,6 +302,7 @@ function validGameResult(value: unknown, playerIds: Set<string>, dynastyIds: Set
     || !Array.isArray(value.settlements)
     || !Array.isArray(value.players)
     || !isStringArray(value.winnerIds) || !value.winnerIds.every((id) => playerIds.has(id))
+    || !["winner", "draw", "no-winner"].includes(String(value.outcome))
     || typeof value.isDraw !== "boolean") return false;
   const settlementsValid = value.settlements.every((settlement) => isRecord(settlement)
     && typeof settlement.dynastyId === "string" && dynastyIds.has(settlement.dynastyId)
@@ -312,7 +314,13 @@ function validGameResult(value: unknown, playerIds: Set<string>, dynastyIds: Set
     && isWholeNumber(player.sharePayout)
     && typeof player.finalBank === "number" && Number.isInteger(player.finalBank)
     && typeof player.eligibleToWin === "boolean");
-  return settlementsValid && playersValid && value.isDraw === (value.winnerIds.length !== 1);
+  const expectedOutcome = value.winnerIds.length === 1
+    ? "winner"
+    : value.winnerIds.length > 1 ? "draw" : "no-winner";
+  return settlementsValid
+    && playersValid
+    && value.outcome === expectedOutcome
+    && value.isDraw === (expectedOutcome === "draw");
 }
 
 const coordinatePattern = /^([A-H])(1[0-2]|[1-9])$/;
@@ -1019,6 +1027,7 @@ export function exchangeUnplayableInvestmentDynastyTile(
   let replacementState: InvestmentDynastyGameState | null = null;
   const usedCoordinates = usedCoordinatesForDraw(state, { playerIndex, handIndex });
   const blockedCoordinates = handCoordinatesForDraw(state, { playerIndex, handIndex });
+  blockedCoordinates.add(player.hand[handIndex]!);
   for (let attempt = 0; attempt < ALL_INVESTMENT_DYNASTY_COORDINATES.length * 2; attempt++) {
     const candidate = candidateState(drawInvestmentDynastyCoordinate(
       usedCoordinates,
@@ -1947,6 +1956,9 @@ export function endInvestmentDynastyGame(
   const winnerIds = winningBank == null
     ? []
     : eligiblePlayers.filter((player) => player.finalBank === winningBank).map((player) => player.playerId);
+  const outcome: InvestmentDynastyGameResult["outcome"] = winnerIds.length === 1
+    ? "winner"
+    : winnerIds.length > 1 ? "draw" : "no-winner";
 
   return {
     ...state,
@@ -1960,7 +1972,8 @@ export function endInvestmentDynastyGame(
       settlements,
       players: playerResults,
       winnerIds,
-      isDraw: winnerIds.length !== 1,
+      outcome,
+      isDraw: outcome === "draw",
     },
   };
 }

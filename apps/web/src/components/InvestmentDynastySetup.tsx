@@ -1571,9 +1571,11 @@ export function InvestmentDynastySetupScreen() {
               <LocalGameResultPanel
                 eyebrow="Final results"
                 headline={
-                  setup.gameResult.isDraw
-                    ? "The game is a draw"
-                    : `${setup.players.find((player) => player.id === setup.gameResult!.winnerIds[0])?.name ?? "The winner"} wins!`
+                  setup.gameResult.outcome === "no-winner"
+                    ? "No player wins this game"
+                    : setup.gameResult.outcome === "draw"
+                      ? "The game is a draw"
+                      : `${setup.players.find((player) => player.id === setup.gameResult!.winnerIds[0])?.name ?? "The winner"} wins!`
                 }
                 tone="emerald"
                 actions={

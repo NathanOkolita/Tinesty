@@ -1,5 +1,23 @@
 # Implementation status
 
+## 2026-12-17 — Investment Tinesty draft-20 rules alignment
+
+- Recorded the owner's accepted coordinate draw, split/merger, optional
+  endgame, no-winner, online portfolio, and fictional-capital decisions in the
+  controlling `docs/games/INVESTMENT_TINESTY.md` specification.
+- Draft 20 now distinguishes a decisive winner, a tied draw, and no eligible
+  winner. The last case is no longer mislabeled as a draw in the engine or
+  result screen.
+- Exchanged coordinates cannot be immediately redrawn as their replacement.
+  Existing globally unique hands, 25/75 draw pools, split/merger behavior,
+  permanent dynasty slots, and legal-state endgame remain intact.
+- Online portfolio/reservation/career settlement is approved but remains
+  bounded to the future authoritative Investment server adapter.
+- Focused tests pass 37/37, the full game suite passes 427/427, and lint plus
+  the 20-route production build pass. No dependency, schema, API, device, AWS,
+  deployment, publication, or cost changed.
+- See `docs/migration/GATE_3_INVESTMENT_RULES_DRAFT_20.md`.
+
 ## 2026-12-16 — expandable player profiles and play biographies
 
 - Home and Settings expose an expandable saved-player profile.
