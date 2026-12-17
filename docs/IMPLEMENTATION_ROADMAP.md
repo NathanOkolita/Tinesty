@@ -1,6 +1,20 @@
 # Foundation-first roadmap (APP-206, 207, 208, 209; INF-029)
 Status: planning only; no implementation or deployment authorized by this handoff.
 
+## Active recommended order
+
+The owner requested that this list be repeated at each planning checkpoint so
+the current sequence remains visible without relying on chat history.
+
+1. Resolve the remaining Investment Tinesty, Busted, Frustration, Word Slide,
+   and Transport online rule gaps.
+2. Add authoritative server adapters for the remaining games.
+3. Finish native Apple/Google authentication and validate Run Down across two
+   devices.
+4. Complete friends, invitations, lobbies, and push notifications.
+5. Implement ranking, achievements, resignation, and settlement.
+6. Add monetization and finish release compliance.
+
 ## Gate 0 — source recovery and read-only audit
 Inspect local project, remotes, branch, dirty status, Git history, existing docs/engines/client/backend/tests, build tools and schemas. Compare all six game specs and original December 8/9 sources. Inventory reusable functionality and conflicts. Present migration proposal, recovery path, costs, and test baseline; stop for approval. Do not presume word-shuffle GitHub contains the local project.
 
