@@ -1,22 +1,263 @@
 # Implementation status
-Date: 2026-12-11
-Gate 0 read-only audit, Gate 0A source-document recovery, Gate 0B provenance import, and Gate 0C executable-baseline verification are complete. Gate 1 toolchain/dependency remediation, shared-shell/game-registry, persistence compatibility, local-profile/guest, accessibility/settings, shared AI-roster/panel, preference/profile recovery export/import, native SQLite foundation, preference/profile import, authoritative native local-profile repository, authoritative native preference repository, rollback recovery, local retention/selective reset, and app-store encryption review slices are complete and locally verified. Android first-launch, unchanged-relaunch, injected-corruption, and forced-recovery persistence acceptance is verified on a physical Pixel 10 Pro XL. iOS build/install, unchanged-relaunch, authoritative reads, and connection lifecycle are verified on a physical iPad Pro. Exactly 240 source files are present and hash-verified. The current client evidence is 226 passing TypeScript tests, lint, a 19-route production web build, the complete passing Go suite, Android debug build, unsigned iOS simulator build, and signed iPad build/install/launch acceptance.
+
+## 2026-12-16 — expandable player profiles and play biographies
+
+- Home and Settings expose an expandable saved-player profile.
+- The expanded profile renders the selected full-body Victorian artwork, the
+  source Dickens character/book biography, and a separate evolving Tinesty
+  play biography.
+- All six local games feed the existing idempotent career-result path. The
+  derived profile record counts completed games, game variety, positive
+  results, and distinct AI opponents without storing PII or claiming a
+  real-world psychological assessment.
+- Personality records use the existing native `statistics` repository and
+  browser-development mock. They are deleted with a profile and by the
+  existing lifetime-statistics reset; no schema migration is required.
+- Focused personality and repository tests, full lint, the 20-route production
+  build, guarded native sync, Android and signed iOS builds, embedded source
+  marker checks, data-preserving installs, and launches pass on Pixel and iPad.
+
+## 2026-12-16 — automatic Dickens identity and portrait continuity
+
+- First launch creates a saved Dickens profile without an identity prompt.
+- Automatic assignment selects a portrait from the same male or female group
+  as the assigned Dickens character.
+- Local setup assigns the active profile first and fills remaining human seats
+  from saved/generated identities without setup customization.
+- Settings supports random replacement and an optional 10-question match. The
+  match asks male or female first and filters the result to that selection.
+- Settings also exposes manual character, compatible portrait, and background
+  selection for every saved local profile.
+- Stored portraits accompany names on Home, Settings, Matches, Friends, local
+  careers, and online Run Down player cards.
+- Existing games keep snapshotted identities; no save/schema version changed.
+- Production web build, guarded native synchronization, Android/iOS device
+  builds, data-preserving installs, and launches pass on the connected Pixel
+  and iPad.
+
+## 2026-12-16 — direct hand reordering and contextual Frustration wilds
+
+- Run Down and Frustration no longer require a separate Arrange-hand mode;
+  direct pointer/touch drag-and-drop arrangement stays available during normal
+  private-hand interaction. Visible one-position arrow controls are removed.
+- Frustration automatically resolves each wild's represented rank and color
+  from the selected meld or extension target. Ambiguous new runs choose the
+  lowest legal consecutive run deterministically, and committed assignments
+  remain permanent.
+- All 47 focused Frustration, Run Down, and tile-order tests pass, as do
+  TypeScript compilation, lint, and the 20-route production build. The full
+  suite passes 414/415; its only failure is the unrelated existing Transport
+  raised-route-tile source-contract expectation.
+- Guarded native sync, Android and signed iOS builds, data-preserving
+  replacement installs, and launches pass on the connected Pixel and iPad.
+
+## 2026-12-16 — Dickens human identity migration
+
+- Human profiles now select a Dickens character name, one of 30 transparent
+  Victorian portraits, and one of 10 solid backgrounds independently.
+- The 228 player names exclude the unchanged 12-person AI roster. Names are
+  unique per device; portraits may repeat within a match.
+- New Busted, Investment Tinesty, Run Down, Frustration, and Transport games
+  snapshot name/portrait/background into their saved player records.
+- SQLite schema version 2 retires incompatible pre-Dickens profiles, saves,
+  and statistics and stores explicit profile portrait/background rows.
+- Development online identity summaries and privacy-minimal account contracts
+  now carry the same Dickens portrait/background model; stable player and
+  friend-code identifiers remain authoritative when display names repeat.
+- Focused identity/persistence tests, all 415 TypeScript tests, TypeScript
+  compilation, lint, the production build, and focused Go auth/platform
+  contract tests pass. Physical-device visual acceptance remains.
+
+## 2026-12-16 — setup defaults and complete Run Down library art
+
+- Fresh local setup puts the current saved profile in human seat one.
+- Fresh computer rosters shuffle the approved unique Dickens opponents rather
+  than always choosing Herbert Pocket first; Intermediate remains the default.
+- The Run Down library asset now shows the complete outer tile and cyan `2`
+  tile with centered contain rendering.
+- The complete 415-test suite plus final 20 focused tests, lint, production
+  build, native sync/builds, installs, and launches pass on Pixel and iPad.
+- See `docs/migration/GATE_3_SETUP_DEFAULTS_AND_RUN_DOWN_ARTWORK.md`.
+
+## 2026-12-16 — Busted one-tap resume and draft-2 recovery
+
+- The Matches **Resume** action now carries the exact Busted save ID and opens
+  that game directly instead of stopping on Busted setup.
+- A deliberately narrow migration restores `high-roller-draft-2` saves only
+  when no carry-over score is active. It preserves all scores, rolls, keeps,
+  tiles, turn order, and history; adds deterministic approved AI identity plus
+  the later carry-roll field; and then passes the complete draft-5 validator.
+- Ambiguous draft-2 carry states still fail closed rather than guessing whether
+  the required new roll occurred.
+- The focused 23-test Busted/Matches suite, complete TypeScript suite, lint,
+  production build, guarded native sync, both native builds, installations, and
+  launches pass on the connected Pixel and iPad.
+- See `docs/migration/GATE_3_BUSTED_ONE_TAP_RESUME_RECOVERY.md`.
+
+## 2026-12-16 — deep physical tiles, contextual game help, and save removal
+
+- Every discrete physical game piece now uses a responsive 7–12 px lower edge,
+  top highlight, and cast shadow approximating the approved 20% tile depth.
+  Pressing compresses the edge and selection retains it. Transport keeps its
+  connected topology flat while showing discrete route inventory as a tile.
+- Home now begins with the six-game grid. Generated-player/match context follows
+  it; the Choose-a-game heading and shared Rules link are removed; and each card
+  has its own circled question-mark link to that game's bundled guide.
+- Matches can irreversibly remove one active local save after confirmation. The
+  delete is scoped to both save ID and owning profile and preserves the save on
+  any storage error.
+- All 411 TypeScript tests, lint, the 20-route build, focused portrait
+  phone/tablet navigation acceptance, guarded native sync, both native builds,
+  source-marker checks, installs, and launches pass on the Pixel and iPad.
+- See `docs/migration/GATE_3_DEEP_TILES_LIBRARY_HELP_AND_LOCAL_SAVE_REMOVAL.md`.
+
+## 2026-12-16 — permanent bottom-only navigation
+
+- Every route now uses one shared bottom application bar; the former library
+  header and secondary-screen top navigation have been removed.
+- The fixed destinations are Home, Matches, Friends, Awards, and Settings.
+  Home is the game library and uses the purple Tinesty **T** tile directly on
+  the navigation surface, without a white icon background.
+- Every non-library route receives a contextual bottom-bar Back action while
+  Android system Back preserves the same history/library fallback policy.
+- The Settings API-status dot, safe-area spacing, accessible route labels, and
+  the approved six-card library remain intact.
+- Thirteen focused navigation/design tests, lint, the 20-route production
+  build, and all 32 portrait phone/tablet local-game lifecycle scenarios pass.
+  The authoritative source guard, Capacitor sync, Android/iOS builds, embedded
+  source markers, installations, and launches pass on the connected Pixel and
+  iPad.
+- The approved Run Down library artwork is inset and optically centered so its
+  edge-heavy composition is no longer clipped on phone or tablet. Focused
+  source-contract tests, lint, the 20-route build, guarded native sync, both
+  native builds, marker checks, and fresh installs/launches pass on both devices.
+- See `docs/design/NAVIGATION.md` and
+  `docs/migration/GATE_3_BOTTOM_NAVIGATION_UNIFICATION.md`.
+
+## 2026-12-15 — sole source/build authority
+
+- `/Users/nokolita/development/tinesty` is verified as the sole host source,
+  with `https://github.com/NathanOkolita/tinesty.git` as its remote.
+- The active devcontainer now mounts that repository at the unambiguous
+  `/workspaces/tinesty`; the three historical Word Slide containers are
+  stopped.
+- The historical repository is preserved but fails closed through npm, Next,
+  Capacitor, direct Gradle, and direct Xcode build entry points.
+- Host/container authority guards pass, and current Android/iOS artifacts carry
+  the authoritative bundled marker.
+- See `docs/architecture/SOURCE_AUTHORITY.md`.
+
+## 2026-12-15 — shared tile and app-design recovery
+
+- Restored the shared raised physical-tile treatment to Word Slide normal,
+  Lightning, Waterfall, and Investment Tinesty pieces without raising empty
+  board spaces or Transport's topology map.
+- Audited the approved library, navigation, portrait, API-status, theme, and
+  audio/settings decisions; they remain aligned in the authoritative client.
+- Added a controlling design record and source-contract regression tests so
+  these decisions are no longer dependent on chat memory.
+- All 406 TypeScript tests, lint, the 20-route production build, authoritative
+  Capacitor sync, Android build, and signed iOS build pass. Both devices were
+  unavailable for installation of this particular build.
+- See `docs/design/SHARED_TILE_AND_APP_SHELL.md` and
+  `docs/migration/GATE_3_TILE_AND_APP_DESIGN_RECOVERY.md`.
+
+## 2026-12-15 — library artwork and mobile build-origin recovery
+
+- The owner-approved Busted, Transport Tinesty, and Run Down library artwork
+  replaces only those three prior PNGs; the authoritative compact library and
+  navigation shell are unchanged.
+- Exact artwork digests and an authoritative-repository/mobile-bundle marker
+  prevent another native sync from the historical Word Slide workspace.
+- All 403 TypeScript tests, lint, the 20-route build, Capacitor sync, both
+  native builds, and final native-bundle origin/artwork checks pass. The
+  recovered build is installed and launched on Android and installed on iPad;
+  the iPad remote-launch service timed out after installation.
+- See `docs/migration/GATE_3_LIBRARY_ARTWORK_AND_BUILD_ORIGIN_RECOVERY.md`.
+
+## 2026-12-15 — shared physical tiles and reorderable private hands
+
+- Run Down, Frustration, and Busted use one raised-tile visual language; only
+  actual selections receive a selection outline.
+- Run Down and Frustration now have explicit presentation-only private-hand
+  arrangement controls. Engine state and history remain unchanged.
+- Tinesty is the sole source/build repository; the old recovery workspace is
+  not an implementation dependency.
+- All 401 TypeScript tests, lint, the 20-route production build, and portrait
+  headless acceptance pass. Capacitor sync and both native builds pass; the
+  update is installed/running on Android, while iPad install awaits reconnect.
+- See `docs/migration/GATE_3_SHARED_TILE_SURFACES_AND_HAND_ARRANGEMENT.md`.
+
+## 2026-12-15 — native session, social requests, and playable Run Down matches
+
+- A shared React session provider now restores and rotates native refresh
+  credentials through Keychain/Keystore while retaining access credentials in
+  memory only. Development browser identity remains ephemeral and production
+  disabled.
+- Matches and Friends now use the authenticated platform session for friend
+  request send/list/accept/decline, Run Down invitations, authoritative turns,
+  conflict refresh, terminal results, positive-only careers, and rematches.
+- Hidden Run Down play now commits an opaque board position, so hidden tile
+  identifiers cannot disclose future values.
+- The shared online shell applies to all six games. Only Run Down is enabled
+  for online turns until each other game receives its own versioned Go rules
+  adapter and private-state projection; local gameplay is unchanged.
+- See `docs/migration/GATE_3_NATIVE_SESSION_AND_RUN_DOWN_MATCH_EXPERIENCE.md`.
+- All 399 TypeScript tests, lint, the 20-route build, complete Go tests/vet,
+  disposable PostgreSQL integration, Capacitor sync, and both native builds
+  pass. Android installed/launched foreground; iPad installed but automated
+  launch was blocked by its locked state. Two-device online exchange remains.
+
+## 2026-12-15 — authenticated Run Down online slice
+
+- Provider-neutral opaque session runtime, rotating refresh credentials, authenticated platform handlers, server-owned Run Down validation, private-state redaction, revision/idempotency enforcement, and real development API loading for Matches/Friends are implemented.
+- The Go engine covers private setup and complete human play/pickup mechanics; Apple/Google native assertion acquisition and verification remain separate provider-enrollment work.
+- PostgreSQL integration evidence covers auth rotation/reuse revocation, authorization, idempotency, stale revisions, and private setup views.
+- A 600-game isolated Busted campaign produced 150 samples per opponent without failure and confirms Ralph/Herbert remain low outliers; no balance value changed.
+- All 396 TypeScript tests, lint, the 19-route build, Go tests/vet, PostgreSQL integration test, Capacitor sync, and both native builds pass. Android installed/launched/verified foreground; iPad installed, with automated launch blocked by its locked state.
+- No AWS resource, deployment, publication, or cost changed. See `docs/migration/GATE_3_AUTHENTICATED_RUN_DOWN_ONLINE_SLICE.md`.
+
+## 2026-12-14 — per-seat careers, achievements, and online platform boundary
+
+- Human seats in all five local multiplayer games can bind to distinct saved local profiles; results are recorded idempotently for each bound profile without guessing unbound pass-around seats.
+- Positive-only careers now include one game-specific victory achievement per multiplayer game, in addition to completion and defeated-opponent milestones.
+- All five multiplayer result screens use one shared same-setup rematch/change-setup action component.
+- Matching Go/TypeScript contracts now define asynchronous matches, revisioned/idempotent turns, careers, friends, and invitations. A non-destructive PostgreSQL migration adds the provider-neutral persistence boundary.
+- Authentication runtime, HTTP handlers, authorization, provider integration, live API calls, and AWS deployment remain intentionally unimplemented and unexecuted.
+- All 392 TypeScript tests, 32 portrait phone/tablet lifecycle tests, the complete Go suite/vet, lint, the 19-route production build, a disposable PostgreSQL migration application, Capacitor sync, both native builds, Android install/launch, and iPad install pass. Automated iPad launch was blocked only by the locked device.
+- See `docs/migration/GATE_3_PROFILE_CAREERS_ACHIEVEMENTS_AND_ONLINE_CONTRACT.md`.
+
+## 2026-12-14 — shared local careers and rematch consistency
+
+- Five local multiplayer games now record positive-only, idempotent per-profile careers in the existing statistics store.
+- The Statistics page presents completed games, attributable wins, personal bests, completion milestones, and AI opponents played/defeated while retaining Word Slide's existing detailed statistics.
+- Result screens now offer same-setup rematches and a separate change-setup path.
+- Busted AI personality extremes are bounded using the prior calibration evidence; scoring rules are unchanged.
+- The repeated five-seed campaign moved Busted's Herbert/Betsey results from 0/11 to 3/5 wins; Ralph remains a zero-win outlier and stays flagged rather than being silently normalized.
+- See `docs/migration/GATE_3_LOCAL_CAREERS_REMATCH_AND_AI_REFINEMENT.md`.
+Date: 2026-12-14
+Gate 0 read-only audit, Gate 0A source-document recovery, Gate 0B provenance import, and Gate 0C executable-baseline verification are complete. Gate 1 toolchain/dependency remediation, shared-shell/game-registry, persistence compatibility, local-profile/guest, accessibility/settings, shared AI-roster/panel, preference/profile recovery/export/import, native SQLite foundation, preference/profile import, authoritative native local-profile repository, authoritative native preference repository, rollback recovery, local retention/selective reset, and app-store encryption review slices are complete and locally verified. Android first-launch, unchanged-relaunch, injected-corruption, and forced-recovery persistence acceptance is verified on a physical Pixel 10 Pro XL. iOS build/install, unchanged-relaunch, authoritative reads, and connection lifecycle are verified on a physical iPad Pro. Exactly 240 source files are present and hash-verified. The current local client evidence is 381 passing TypeScript tests, lint, a 19-route production build, the complete passing Go suite, a 216-game Transport matrix with acquisition telemetry, the executable 12-map review, the 12-map strict balance smoke audit, and the unified local-game verifier. Transport gameplay uses a compact turn dock, a single board-view selector, contextual route-action tabs, collapsed secondary controls, and bottom decision sheets while preserving the existing board and `transport-local-31` rules. The balance audit found and verified a stale countdown-boundary completion defect; completion now uses the same adjusted final-round value that strict replay derives. Current UI source is synchronized into both native projects, installed and running on the Pixel, and installed on the iPad; the balance/endgame source correction has not yet been resynchronized. See `docs/migration/GATE_3_TRANSPORT_BALANCE_AUDIT_AND_ENDGAME_FIX.md` and `docs/migration/GATE_3_TRANSPORT_GAMEPLAY_UI_SIMPLIFICATION.md`.
 - Tinesty repository: planning history plus the committed Gate 0A authority-recovery checkpoint on branch `codex/migrate-word-slide-baseline`.
 - Word Slide source: local recovery working tree has no commits or remote refs; the original directory remains untouched. Its approved 240-file snapshot is now imported with exact hashes and destination evidence in `docs/migration`.
 - Recovered documentation: current Word Slide architecture/rulebooks/exports, original 14-file Transport archive, and later reviewed Transport overlay are preserved under `docs/source` with a checksum manifest.
 - Decision authority: `DECISION_REGISTRY.md` now records precedence, available decision families, controlling cross-source resolutions, and traceability limits. The historical 595 tally remains unverified.
 - Word Slide: substantial playable implementation found; current behavior remains unverified by this migration gate.
 - Investment Dynasty and Busted: substantial playable local implementations and tests found; current behavior remains unverified by this migration gate.
-- Transport Tinesty: the obsolete player-facing Go/WebAssembly counter proof has been replaced by an approved TypeScript setup/config domain and portrait setup preview. Config, integer-cent rounding, map-schema validation, deterministic unique-village selection, and reverse first-round order are implemented. Final map content and route gameplay remain blocked by OPEN-15 and OPEN-01 respectively; the historical proof remains source provenance, not target architecture.
+- Transport Tinesty: rules version `transport-local-31` provides the playable local portrait preview with the approved hostile lifecycle and ordinary, Hostile Takeover, and Corporate Takeover acquisition paths. Fixed-price reservation, post-income defense, reactive protection, route/facility locking, atomic ownership transfer, protection removal, storage overflow, three-round immunity, final-turn targeting, strict replay, human controls, deterministic takeover-card use, conservative public-state ordinary-acquisition strategy, optional preset-progressive tutorials, and the approved version-pinned Phase 1 map set are implemented. Existing construction, crossings, repositioning, milestones, economy, facilities, protection, trading, scoring, inspection, save/resume, fixed-resource, configured-cap, and natural-endgame behavior remains intact. See `docs/migration/GATE_3_TRANSPORT_ACQUISITIONS.md` and `docs/migration/GATE_3_TRANSPORT_PLAYTEST_POLISH.md`.
+- Transport gameplay presentation: the board remains the primary surface. A compact turn dock exposes current state and primary actions; overlays use one selector; selected-route controls use applicable action tabs; secondary systems and standings are collapsed; blocking decisions use bottom sheets. Six portrait phone/tablet lifecycle scenarios, all 377 TypeScript tests, lint, and the 19-route build pass. The synchronized update built and installed on Android/iPad; Android launched and remained live, while iPadOS still requires explicit developer-profile trust before launch. See `docs/migration/GATE_3_TRANSPORT_GAMEPLAY_UI_SIMPLIFICATION.md`.
+- Transport balance audit: a strict analyzer now supports map-wide smoke, representative, and exhaustive modes across every approved comparison dimension. The first smoke audit found a stale countdown-boundary completion check on a moderate four-player game; the boundary-adjusted final round now controls completion and strict replay consistently. Twelve all-map smoke games, all 381 TypeScript tests, lint, and the 19-route build pass. No balance value changed. See `docs/migration/GATE_3_TRANSPORT_BALANCE_AUDIT_AND_ENDGAME_FIX.md`.
+- Transport interaction completion: local human turn submission now requires an explicit review of current actions, unused construction/development allowances, and projected next-turn net income. Completed games keep the final board visible and provide per-player connected-town, transportation mix, facility, card-use, income, maintenance, development-spend, material-activity, and fictional-wealth detail. The portrait board offers public ownership, type, town-connection, route-profitability, distribution-center-coverage, resource, development, and protection overlays, filtered by preset. Computer turns retain their validated automatic commit path. See `docs/migration/GATE_3_TRANSPORT_TURN_REVIEW_AND_RESULTS.md`.
+- Transport board/help parity: the portrait 20×20 board has fit, 100–300% zoom, pan, village focus, selected-route focus, and preset-aware public overlays. The bundled searchable guide and contextual rules describe the complete current v29 boundary, including Rapid/Major Construction and direct repositioning, and distinguish only unresolved hostile effects as unavailable. Focused phone/tablet production-export acceptance passes. See `docs/migration/GATE_3_TRANSPORT_BOARD_VIEWPORT_AND_GUIDE_PARITY.md` and `docs/migration/GATE_3_TRANSPORT_TURN_REVIEW_AND_RESULTS.md`.
 - Run Down: deterministic local engine, portrait UI, computer/pass-around play, strict save validation, and SQLite/browser resume are implemented and locally verified.
-- Frustration: deterministic local engine, portrait pass-around/computer/team UI, all nine stage recipes, wild/meld/turn/round/scoring rules, stage-aware deterministic computer turns with shared presentation-speed control, strict save validation, SQLite/browser resume, and a seeded campaign stress runner are implemented and locally verified. Automatic stalemate settlement remains deferred.
-- Unified local verification: one deterministic command now exercises Run Down, Busted, Investment Tinesty, and bounded Frustration computer play across their supported player-count and mode matrices. The expanded 240-game smoke batch passes with zero engine failures; Transport remains excluded until OPEN-15 maps and OPEN-01 route topology are approved.
-- Local Matches hub: active shared-repository saves for the selected local profile now appear together on Matches and route back to the existing resume flow. The metadata-only list is profile-isolated and recovery-safe; online behavior is unchanged.
+- Shared avatars and cross-game AI: original generated 22-animal and 12-opponent atlases replace emoji/text placeholders through common accessible renderers. Setup, private human handoff, AI turns, score/result lists, and major player-detail surfaces now retain consistent identity across the multiplayer games. A five-seed rotated campaign completed 60 games per engine and 15 samples per opponent across all five multiplayer engines without validation failure; no balance value changed, and the Busted outlier is retained for review. All 384 TypeScript tests, lint, the 19-route production build, native synchronization, both native builds, and data-preserving Pixel/iPad installs and launches pass. Human visual/screen-reader acceptance remains. See `docs/migration/GATE_3_SHARED_AVATARS_AND_AI_CALIBRATION.md`.
+- Frustration: deterministic local engine, portrait pass-around/computer/team UI, all nine stage recipes, wild/meld/turn/round/scoring rules, stage-aware deterministic computer turns with shared presentation-speed control, strict save validation, SQLite/browser resume, seeded campaign stress runner, and approved deterministic stalemate settlement are implemented and locally verified.
+- Unified local verification: one deterministic command exercises Run Down, Busted, Investment Tinesty, bounded Frustration computer play, two strictly replayed human road turns on every Transport candidate map per seed, and completed Transport computer games in every geography family. The current three-seed smoke gate reports 72 other-game runs, 36 Transport map probes, and 12 completed Transport games with zero engine failures. See `docs/migration/GATE_3_UNIFIED_LOCAL_GAME_VERIFICATION.md` and `docs/migration/GATE_3_TRANSPORT_LOCAL_COMPUTER_PLAY.md`.
+- Local Matches hub: active shared-repository saves for the selected local profile now appear together on Matches and route back to the existing resume flow. Every current local engine publishes a stable public progress label, and the list renders only game-specific allowlisted formats; unrecognized metadata is omitted without reading private state. The metadata-only list is profile-isolated and recovery-safe; online behavior is unchanged.
 - AWS: recovered scaffold conflicts with INF-001–029 and must not be applied; no resource, account or cost changes occurred.
 - Local build tooling (APP-207 bounded scope): npm 11.12.1 is pinned in the devcontainer; stable persistent npm/Next/Go caches and lockfile-aware setup are verified. Warm production build time improved from 207 to 86 seconds and warm Go tests from 255 to 21 seconds on this workstation.
 - Dependency security: Capacitor is aligned at 7.6.11 and Next.js/ESLint config at 16.5.1. Explicit compatible transitive updates reduce npm audit from 17 findings to 3 (0 critical, 1 high, 2 moderate). Remaining `glob`/nested `minimatch` and `tar` findings are Capacitor CLI development-tool transitives requiring incompatible parent/major changes; no automatic audit fix or forced override was used.
 - Shared client shell (APP-072–085 bounded scope): the existing home/back/leaderboard/settings navigation is extracted from Word Slide state into a reusable shell with behavior preserved. The client registry now represents the approved six launch games, keeps existing compatibility IDs/routes, and withholds routes for unimplemented games. Four registry compatibility tests are included; see `docs/migration/GATE_1_APP_SHELL_AND_GAME_REGISTRY.md`.
-- Persistence compatibility (APP-072–085 bounded scope): all 23 durable browser-storage keys, including the new local-retention preference, are centralized, classified, and readable through a non-destructive raw snapshot contract. The owner waived migration of current-version game data; preferences and local-player settings remain import candidates. See `docs/migration/GATE_1_PERSISTENCE_COMPATIBILITY.md`.
+- Persistence compatibility (APP-072–085 bounded scope): all 25 durable browser-storage keys, including Transport tutorial enablement/completion, are centralized, classified, and readable through a non-destructive raw snapshot contract. The owner waived migration of current-version game data; preferences and local-player settings remain import candidates. See `docs/migration/GATE_1_PERSISTENCE_COMPATIBILITY.md`.
 - Local profiles (APP-072–085 bounded scope): versioned named local players, active-player selection, and transient Guest mode are available in Settings. Corrupt profile data is preserved for recovery and falls back to Guest without overwrite. Existing saves/statistics remain untouched; see `docs/migration/GATE_1_LOCAL_PROFILES.md`.
 - Frustration hand-selection fix (2026-12-11): successful actions clear prior selections and placement/discard commands accept only selected IDs still present in the current hand. This removes false current-hand errors after adding tiles to existing sets or runs. All 217 TypeScript tests, lint, and the 19-route production build pass.
 - Frustration final-discard rule (owner clarification, 2026-12-11): discarding the final hand tile now adds it to the discard pile and immediately settles the round for human and computer players. This replaces the earlier retain-final-tile behavior, increments the local rules version to `frustration-local-2`, and is covered by round-state, winner, hand-empty, discard-pile, and 108-tile-conservation assertions. All 217 TypeScript tests, lint, the 19-route production build, native sync, signed iPad build, install, and launch pass.
@@ -24,7 +265,9 @@ Gate 0 read-only audit, Gate 0A source-document recovery, Gate 0B provenance imp
 - Per-seat AI configuration (APP-013/202–203): Run Down and Frustration setup now selects a unique approved Dickens opponent and independent Beginner/Intermediate/Expert difficulty for every computer seat, with unique randomization. Identity/difficulty persist on each computer player and strict validators reject cross-kind fields, mismatched names, invalid levels, and duplicate opponents. Run Down consumes per-seat difficulty; Frustration adds bounded distinct legal policies without hidden information. Both preview save versions advance and older saves fail closed. All 222 TypeScript tests, lint, the 19-route build, and the 240-game verification pass. See `docs/migration/GATE_3_PER_SEAT_AI_CONFIGURATION.md`.
 - AI calibration and presentation (APP-013/202–203): a reusable rotated-seat evaluator compares equal Beginner/Intermediate/Expert samples for Run Down and Frustration, reports bounded campaigns honestly, and drove legal-information-only policy tuning. The 25-seed calibration produces the intended directional progression in both engines. Computer summaries and thinking screens now share a difficulty/personality badge. Long simulation also exposed and fixed an invalid all-wild Frustration run candidate. All 224 TypeScript tests, lint, the 19-route build, the 240-game verification, Capacitor sync, Android build/install/launch, and signed iPad build/install pass. Automated iPad launch was blocked only by its locked state. See `docs/migration/GATE_3_PER_SEAT_AI_CONFIGURATION.md`.
 - Shared AI turn presentation (APP-013/202–203): Run Down and Frustration use one opponent/difficulty/personality turn card. **Play now** skips the configured delay through the same deterministic command as automatic advancement, while hidden hands remain private. A shared turn-keyed gate guarantees that timer/tap races and rapid repeated taps advance exactly once. All 226 TypeScript tests, lint, the 19-route build, Capacitor sync, Android build/install/launch, and signed iPad build/install pass; final visual iPad acceptance remains after a device-tunnel launch timeout. See `docs/migration/GATE_3_SHARED_AI_TURN_PRESENTATION.md`.
-- Generated local identities (owner clarification, 2026-12-11): new local profiles and human seats in Investment Tinesty, Busted, Run Down, and Frustration use generated positive adjective + animal names with no typed-name field. The animal is a selectable curated avatar; names can be regenerated while retaining the avatar. Human avatars are distinct within a match. Settings supports confirmed player removal, which atomically removes the native profile, its local saves, and its statistics while retaining at least one saved player. Legacy profile labels are deterministically presented in the approved format. All 216 TypeScript tests, lint, and the 19-route production build pass.
+- Superseded generated local identities (2026-12-11): the former adjective +
+  animal identity model is retained here only as historical evidence. The
+  controlling 2026-12-16 Dickens identity decision above replaces it.
 - Accessibility/settings (APP-072–085 bounded scope): shared haptics, high-contrast, reduced-motion, and AI-presentation-speed preferences are available. Word-completion vibration respects the haptics preference. Current-version game data is marked for retirement at persistence cutover rather than import; no value was deleted. See `docs/migration/GATE_1_ACCESSIBILITY_SETTINGS.md`.
 - AI roster/shared panels (APP-013, APP-072–085, APP-202–203 bounded scope): the approved Dickens roster has stable IDs, names, personalities, and deterministic seat assignment. New Investment Tinesty and Busted offline games use roster names without changing rules or save shapes. A shared collapsible panel now backs primary details/rules/history sections. Portraits, difficulty, and personality-driven decisions remain future work; see `docs/migration/GATE_1_AI_ROSTER_AND_SHARED_PANELS.md`.
 - Recovery export (APP-072–085 bounded scope): Settings can export a versioned JSON recovery file containing only exact raw preferences and local-player settings. Current-version games, scores, accomplishments, identifiers, ad state, and credentials are excluded. Import is intentionally deferred to the authoritative SQLite store; see `docs/migration/GATE_1_RECOVERY_EXPORT.md`.
@@ -75,6 +318,18 @@ Gate 0 read-only audit, Gate 0A source-document recovery, Gate 0B provenance imp
 - Gate 3 shared local result surface: Run Down and Frustration use one accessible, portrait-safe round/game result shell while retaining game-specific standings and actions. The 182-test engine suite remains verified, focused component lint passes, and the 19-route build passes. See `docs/migration/GATE_3_SHARED_LOCAL_RESULTS.md`.
 - Gate 3 Transport resource layer: persisted pre-selection resources use an isolated stream and approved 30/30/15/25 thresholds, water is always food, and port metadata must match orthogonal water adjacency. TypeScript/Go share threshold fixtures. All 183 TypeScript tests, focused lint, the 19-route build, and focused Go tests pass. See `docs/migration/GATE_3_TRANSPORT_RESOURCE_LAYER.md`.
 - Gate 3 Investment engine simulation: all computer decisions now execute in the deterministic engine, and a seeded runner reaches final settlement without UI timers. A 300-game 2/3/4-player campaign completed with zero failures. All 185 TypeScript tests, focused lint, and the 19-route build pass. See `docs/migration/GATE_3_INVESTMENT_ENGINE_SIMULATION.md`.
+- Gate 3 Transport first route loop: `transport-local-3` adds legal highlighted road placement from each starting village, orthogonal extension and automatic town completion, ordinary-cell branch prevention, explicit choice when a cell touches multiple unfinished routes, three free plus three paid placement accounting, tile/cash/event replay conservation, local turn controls, shared generated player identities, collapsible gameplay information, and profile-scoped save/resume. Candidate maps remain unapproved content; intentional atomic merge, bridge, mode, economy, AI, scoring, and endgame layers remain deferred. All 252 TypeScript tests, full lint, the 19-route production build, and complete Go suite pass. See `docs/migration/GATE_3_TRANSPORT_FIRST_ROUTE_LOOP.md`.
+- Gate 3 Transport route merge and draft undo: `transport-local-4` adds explicit intentional joining of two eligible unfinished roads, oldest-route identity survival, absorbed lineage, operational completion between distinct towns, strict merged-event replay, and latest-placement draft undo with exact tile/fee/route restoration. The portrait board now renders connected road geometry. All 254 TypeScript tests, full lint, the 19-route production build, and complete Go suite pass. No device, deployment, AWS, or dependency action occurred. See `docs/migration/GATE_3_TRANSPORT_ROUTE_MERGE_AND_DRAFT_UNDO.md`.
+- Gate 3 Transport shared guide: the searchable offline Rules library now includes Transport's actual local playtest—setup, reversed first-round order, road construction, merge choice, tile trading, undo boundary, save behavior, and explicit deferred features—without presenting candidate maps or unfinished layers as launch-ready. Guide inventory and search coverage pass.
+- Gate 3 Transport atomic river bridges: `transport-local-5` builds declared one- and two-cell river spans as explicit all-or-nothing actions with route-tile, construction-placement, fictional-cash, and preset material requirements; strict replay verifies topology and conservation, and layered draft undo restores bridge or later approach work exactly. Cyan portrait highlights, candidate markers, blocked-requirement feedback, and confirmation explain the transaction. Transport now uses the shared multi-human handoff, save-aware leave confirmation, and player-facing event history. Setup/save/resume and library Back navigation pass focused Playwright acceptance in portrait phone and tablet. See `docs/migration/GATE_3_TRANSPORT_ATOMIC_RIVER_BRIDGES.md`.
+- Gate 3 Transport candidate reachability: a physical land/declared-bridge/port-shipping audit exposed the Coast & Islands candidates' missing mainland harbor. Candidate version `candidate-2026-12-12.2` adds a harbor opening beside Saltwick; every town on all 12 candidates is now physically reachable. Candidate status and final owner review remain unchanged.
+- Gate 3 Transport bounded material bank: `transport-local-6` adds exact $250/unit purchases, a combined 24-unit per-turn buy limit, current-storage enforcement, derived storage of 24 plus 12 per operational owned route, unlimited voluntary $125/unit sales, strict event replay, compact controls, and readable history for Merchant/Dynasty. TypeScript and Go share one golden cost fixture. It funds resource-mode bridges without implementing blocked production, rewards, overflow, or recurring economy. All 261 TypeScript tests and the complete Go suite pass. See `docs/migration/GATE_3_TRANSPORT_MATERIAL_BANK.md`.
+- Gate 3 Transport competitor crossing and fixed resources: `transport-local-7` implements an atomic perpendicular competitor crossing from two eligible open route ends, exact costs by preset, independent over/under networks, oldest-route lineage, strict replay, portrait interaction, and full draft undo. Land resources use exact deterministic 30/30/15/25 quotas with TypeScript/Go fixture parity. All 276 TypeScript tests and the complete Go suite pass. See `docs/migration/GATE_3_TRANSPORT_COMPETITOR_CROSSINGS_AND_FIXED_RESOURCES.md`.
+- Gate 3 Transport milestones and ordinary economy: `transport-local-8` adds a permanent destination-only town milestone ledger, finite-bank tile rewards, exact draft undo, road revenue, per-cell maintenance, Merchant/Dynasty endpoint terrain production, food conversion, and deterministic overflow sale. Strict replay recomputes every automatic turn event. All 278 TypeScript tests and the complete Go suite pass. See `docs/migration/GATE_3_TRANSPORT_MILESTONES_AND_ORDINARY_ECONOMY.md`.
+- Gate 3 Transport progressive rail conversion: `transport-local-9` persists per-cell rail modes for operational routes, converts bridge spans atomically, enforces six exact per-turn development moves and preset costs, retains road economics until the complete path is rail, applies the approved full-rail multipliers/maintenance, and supports exact latest-action undo and strict replay. All 283 TypeScript tests, complete Go tests/vet, lint, the 19-route build, and the focused portrait phone/tablet Merchant flow pass. See `docs/migration/GATE_3_TRANSPORT_PROGRESSIVE_RAIL_CONVERSION.md`.
+- Gate 3 Transport portrait acceptance: candidate start/leave/Matches/resume and the complete two-human Merchant village-selection/material-purchase flow pass against the production export on both portrait phone and tablet. The test scopes town selection to the map, preventing the shared Back control from being mistaken for a town. The complete cross-game production-export suite passes all 38 phone/tablet scenarios. No device or deployment action occurred.
+- Gate 3 Transport route ledger: collapsed Game details now reports every visible route in player-facing language with its owner, named endpoints, operational/unfinished status, road-tile count, and joined lineage. The Merchant portrait flow verifies material purchase, a real road placement, and the resulting route summary on both phone and tablet. No economy value or hidden state was added.
+- Gate 3 web test performance: the web workspace now declares its existing ES-module contract explicitly. The adjacent 261-test benchmark remained green without per-file module warnings and fell from 9.755 to 3.713 seconds on the same warm devcontainer; the current 263-test suite also passes. This changes no dependency or runtime contract. See `docs/migration/GATE_3_WEB_ESM_TEST_PERFORMANCE.md`.
 - All decisions: approved/superseded as documented; implementation status unverified until audit.
 Maintain per-decision states Approved / In progress / Implemented / Verified / Blocked / Deferred / Superseded, with file/test references and date. Do not infer implementation from planning.
 
@@ -86,3 +341,5 @@ Next Gate 1 physical recovery-file/reset and iOS commit/corruption acceptance is
 - Gate 3 Investment Tinesty per-seat AI: every offline computer seat selects and persists a unique approved opponent plus an independent Beginner/Intermediate/Expert share-purchase policy. Shared badges show identity, difficulty, and personality without revealing private tiles. Strict validation and the rulebook advance to `investment-dynasty-draft-19`; older preview saves remain preserved and fail closed. All 234 TypeScript tests, lint, the 19-route build, and 300 seeded simulations pass. See `docs/migration/GATE_3_INVESTMENT_PER_SEAT_AI.md`.
 - Gate 3 four-game AI evaluation: the rotated-seat evaluator now covers Run Down, Frustration, Busted, and Investment Tinesty with wins, place, and appropriate game-score metrics. The repeatable 25-seed run provides 75 games per engine. It exposed and corrected inverted Busted risk behavior; Busted advances to `high-roller-draft-5`, with clear Beginner separation and competitive Intermediate/Expert results. All 234 TypeScript tests, lint, and the 19-route build pass. See `docs/migration/GATE_3_FOUR_GAME_AI_EVALUATION.md`.
 - Gate 3 shared AI presentation completion: all four playable local games honor 1×/2×/4×/instant computer speed and provide race-safe **Play now** controls. Busted and Investment Tinesty retain visible game state while stable micro-action keys prevent timer/tap double advancement through rolls, purchases, and mergers. All 235 TypeScript tests, lint, and the 19-route build pass. See `docs/migration/GATE_3_SHARED_AI_PRESENTATION_COMPLETION.md`.
+- Gate 3 Transport performance/balance/native checkpoint: repeated route validation inside the trusted infrastructure projection was removed without weakening the public validation boundary. The exact dense simulation fell from 204,433 ms to 77,242 ms with identical results; the complete 12-map smoke fell from the historical 566,417 ms to 329,157 ms. A fixed-map 55-game representative audit passed and separates expert play without changing balance values. All 381 TypeScript tests, lint, the 19-route build, native sync, Android build/install/launch, and signed iOS build pass; iPad installation remains blocked by an Apple device-service tunnel timeout. The shared evaluator now covers all five multiplayer engines; cross-game opponent personality depth and original portrait/avatar artwork remain. See `docs/migration/GATE_3_TRANSPORT_PERFORMANCE_BALANCE_AND_NATIVE_UPDATE.md`.
+- Gate 3 cross-game AI personality checkpoint: all twelve stable opponents now share unique bounded risk, pace, planning, conservation, opportunism, and deterministic-preference profiles. Run Down, Frustration, Busted, Investment Tinesty, and Transport Tinesty express those profiles through game-specific legal policies independently from difficulty. A new fixed-cohort, rotated-seat personality evaluator covers all five engines and requires equal samples plus varied outcomes. All 384 TypeScript tests, lint, and the 19-route production build pass. Original portrait/avatar artwork and larger release-calibration samples remain. See `docs/architecture/AI_OPPONENTS.md` and `docs/migration/GATE_3_CROSS_GAME_AI_PERSONALITIES.md`.
