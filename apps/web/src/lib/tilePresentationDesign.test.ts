@@ -20,7 +20,10 @@ test("every physical in-game tile surface uses the shared raised treatment", asy
   }
 
   const transport = await readFile(new URL("../components/TransportFoundation.tsx", import.meta.url), "utf8");
-  assert.match(transport, /tinesty-raised-tile[^"]*route tiles|tinesty-raised-tile[\s\S]{0,240}route tiles/);
+  assert.match(
+    transport,
+    /tinesty-raised-tile[\s\S]{0,500}<span>route tiles<\/span>/,
+  );
 });
 
 test("the shared tile treatment distinguishes selection from ordinary depth", async () => {
