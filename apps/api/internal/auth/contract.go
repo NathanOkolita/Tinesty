@@ -17,6 +17,8 @@ type IdentityProvider string
 const (
 	ProviderApple  IdentityProvider = "apple"
 	ProviderGoogle IdentityProvider = "google"
+	// ProviderDevelopment is accepted only when AUTH_ENABLE_DEV_LOGIN is true.
+	ProviderDevelopment IdentityProvider = "development"
 )
 
 type ProviderAssertionRequest struct {
@@ -34,10 +36,11 @@ type RevokeSessionRequest struct {
 }
 
 type Account struct {
-	PlayerID    string `json:"playerId"`
-	DisplayName string `json:"displayName"`
-	AvatarID    string `json:"avatarId"`
-	FriendCode  string `json:"friendCode"`
+	PlayerID         string `json:"playerId"`
+	DisplayName      string `json:"displayName"`
+	AvatarID         string `json:"avatarId"`
+	AvatarBackground string `json:"avatarBackground"`
+	FriendCode       string `json:"friendCode"`
 }
 
 type SessionTokens struct {

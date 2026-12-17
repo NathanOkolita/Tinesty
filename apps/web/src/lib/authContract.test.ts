@@ -12,8 +12,9 @@ const validResponse = {
   sessionId: "session-opaque-1",
   account: {
     playerId: "player-opaque-1",
-    displayName: "Violet Otter Cedar",
-    avatarId: "otter",
+    displayName: "Oliver Twist",
+    avatarId: "victorian_male_01",
+    avatarBackground: "violet",
     friendCode: "7K4M-2P9Q",
   },
   tokens: {

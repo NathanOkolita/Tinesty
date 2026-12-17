@@ -10,7 +10,7 @@ export const AUTH_API_V1 = {
 export const ACCESS_TOKEN_LIFETIME_SECONDS = 24 * 60 * 60;
 export const REFRESH_INACTIVITY_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 
-export type IdentityProvider = "apple" | "google";
+export type IdentityProvider = "apple" | "google" | "development";
 
 export type ProviderAssertionRequest = Readonly<{
   provider: IdentityProvider;
@@ -82,18 +82,19 @@ function isNonemptyString(value: unknown, maximum = 8_192): value is string {
 
 function isIsoTimestamp(value: unknown): value is string {
   if (typeof value !== "string") return false;
-  const parsed = new Date(value);
-  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString() === value;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value)) return false;
+  return !Number.isNaN(new Date(value).valueOf());
 }
 
 function parseAccount(value: unknown): OnlineAccount {
-  if (!isRecord(value) || !hasExactKeys(value, ["playerId", "displayName", "avatarId", "friendCode"])) {
+  if (!isRecord(value) || !hasExactKeys(value, ["playerId", "displayName", "avatarId", "avatarBackground", "friendCode"])) {
     throw new Error("The authentication response contained an invalid account");
   }
   if (
     !isNonemptyString(value.playerId, 128)
     || !isNonemptyString(value.displayName, 128)
     || !isNonemptyString(value.avatarId, 64)
+    || !isNonemptyString(value.avatarBackground, 32)
     || !isNonemptyString(value.friendCode, 9)
     || !/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(value.friendCode)
   ) {
@@ -103,6 +104,7 @@ function parseAccount(value: unknown): OnlineAccount {
     playerId: value.playerId,
     displayName: value.displayName,
     avatarId: value.avatarId,
+    avatarBackground: value.avatarBackground,
     friendCode: value.friendCode,
   };
 }

@@ -35,10 +35,11 @@ func TestProviderAssertionContractContainsNoProfilePII(t *testing.T) {
 
 func TestSessionAccountContainsOnlyApprovedPublicFields(t *testing.T) {
 	payload, err := json.Marshal(Account{
-		PlayerID:    "player-1",
-		DisplayName: "Violet Otter Cedar",
-		AvatarID:    "otter",
-		FriendCode:  "7K4M-2P9Q",
+		PlayerID:         "player-1",
+		DisplayName:      "Oliver Twist",
+		AvatarID:         "victorian_male_01",
+		AvatarBackground: "violet",
+		FriendCode:       "7K4M-2P9Q",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -47,12 +48,12 @@ func TestSessionAccountContainsOnlyApprovedPublicFields(t *testing.T) {
 	if err := json.Unmarshal(payload, &fields); err != nil {
 		t.Fatal(err)
 	}
-	for _, expected := range []string{"playerId", "displayName", "avatarId", "friendCode"} {
+	for _, expected := range []string{"playerId", "displayName", "avatarId", "avatarBackground", "friendCode"} {
 		if _, ok := fields[expected]; !ok {
 			t.Fatalf("missing field %q", expected)
 		}
 	}
-	if len(fields) != 4 {
-		t.Fatalf("account serialized %d fields, want 4: %s", len(fields), payload)
+	if len(fields) != 5 {
+		t.Fatalf("account serialized %d fields, want 5: %s", len(fields), payload)
 	}
 }

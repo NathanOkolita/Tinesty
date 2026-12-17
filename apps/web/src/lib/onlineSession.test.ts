@@ -9,8 +9,9 @@ import {
 
 const account = {
   playerId: "player-1",
-  displayName: "Violet Otter Cedar",
-  avatarId: "otter",
+  displayName: "Oliver Twist",
+  avatarId: "victorian_male_01",
+  avatarBackground: "violet",
   friendCode: "7K4M-2P9Q",
 };
 const accessExpiresAt = "2026-12-12T12:00:00.000Z";

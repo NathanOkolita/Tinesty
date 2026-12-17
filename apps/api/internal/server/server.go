@@ -18,6 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/nathanokolita/word-shuffle/apps/api/internal/auth"
 	"github.com/nathanokolita/word-shuffle/apps/api/internal/game"
 )
 
@@ -67,6 +68,19 @@ func New(db *pgxpool.Pool, config Config) http.Handler {
 	mux.HandleFunc("GET /social/leaderboard", server.socialLeaderboard)
 	mux.HandleFunc("GET /social/shared-boards", server.sharedBoards)
 	mux.HandleFunc("POST /social/boards/{boardId}/share", server.shareBoard)
+	mux.HandleFunc("POST "+auth.ExchangeProviderAssertionPath, server.exchangeProviderAssertion)
+	mux.HandleFunc("POST "+auth.RefreshSessionPath, server.refreshSession)
+	mux.HandleFunc("POST "+auth.RevokeSessionPath, server.revokeSession)
+	mux.HandleFunc("GET /v1/matches", server.listPlatformMatches)
+	mux.HandleFunc("POST /v1/matches", server.createPlatformMatch)
+	mux.HandleFunc("GET /v1/matches/{matchId}", server.getPlatformMatch)
+	mux.HandleFunc("POST /v1/matches/{matchId}/invitation", server.decidePlatformInvitation)
+	mux.HandleFunc("POST /v1/matches/{matchId}/turns", server.submitPlatformTurn)
+	mux.HandleFunc("GET /v1/careers", server.listPlatformCareers)
+	mux.HandleFunc("GET /v1/friends", server.listPlatformFriends)
+	mux.HandleFunc("GET /v1/friend-invitations", server.listPlatformFriendInvitations)
+	mux.HandleFunc("POST /v1/friend-invitations", server.createPlatformFriendInvitation)
+	mux.HandleFunc("POST /v1/friend-invitations/{invitationId}", server.decidePlatformFriendInvitation)
 	return server.recoverPanic(server.cors(mux))
 }
 
@@ -88,10 +102,13 @@ var adjectives = [...]string{"Bright", "Clever", "Daring", "Gentle", "Happy", "Q
 var nouns = [...]string{"Badger", "Falcon", "Fox", "Otter", "Owl", "Panda", "Robin", "Tiger"}
 
 func (server *Server) developmentPlayer(ctx context.Context, request *http.Request) (player, error) {
+	return server.developmentPlayerForKey(ctx, request.Header.Get("x-development-player-key"))
+}
+
+func (server *Server) developmentPlayerForKey(ctx context.Context, key string) (player, error) {
 	if !server.config.DevelopmentAuth {
 		return player{}, &apiError{Status: http.StatusServiceUnavailable, Message: "Development identity is disabled"}
 	}
-	key := request.Header.Get("x-development-player-key")
 	if !developmentKeyPattern.MatchString(key) {
 		return player{}, &apiError{Status: http.StatusBadRequest, Message: "A valid development player key is required"}
 	}
@@ -117,7 +134,7 @@ func (server *Server) developmentPlayer(ctx context.Context, request *http.Reque
 	found = player{
 		ID:         newID(),
 		Alias:      fmt.Sprintf("%s %s %s", adjectives[int(first[0])%len(adjectives)], nouns[int(second[0])%len(nouns)], strings.ToUpper(digest[4:10])),
-		FriendCode: newID(),
+		FriendCode: newFriendCode(),
 	}
 	tx, err := server.db.Begin(ctx)
 	if err != nil {
@@ -1081,7 +1098,7 @@ func (server *Server) cors(next http.Handler) http.Handler {
 			response.Header().Set("Access-Control-Allow-Origin", origin)
 			response.Header().Set("Access-Control-Allow-Credentials", "true")
 			response.Header().Set("Vary", "Origin")
-			response.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Development-Player-Key, X-Word-Slide-Visitor")
+			response.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Development-Player-Key, X-Word-Slide-Visitor")
 			response.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 		}
 		if request.Method == http.MethodOptions {
@@ -1152,4 +1169,24 @@ func newID() string {
 	data[6] = (data[6] & 0x0f) | 0x40
 	data[8] = (data[8] & 0x3f) | 0x80
 	return fmt.Sprintf("%x-%x-%x-%x-%x", data[0:4], data[4:6], data[6:8], data[8:10], data[10:16])
+}
+
+func newFriendCode() string {
+	const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	data := make([]byte, 8)
+	if _, err := rand.Read(data); err != nil {
+		panic(err)
+	}
+	code := make([]byte, 9)
+	for index := 0; index < 8; index++ {
+		if index == 4 {
+			code[index] = '-'
+		}
+		offset := index
+		if index >= 4 {
+			offset++
+		}
+		code[offset] = alphabet[int(data[index])%len(alphabet)]
+	}
+	return string(code)
 }
