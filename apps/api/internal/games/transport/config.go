@@ -9,7 +9,124 @@ import (
 	"strconv"
 )
 
-const TransportRulesVersion = "transport-local-1"
+const TransportRulesVersion = "transport-local-31"
+
+const (
+	FreeConstructionPlacements    = 3
+	MaximumConstructionPlacements = 6
+	AdditionalPlacementCents      = int64(50_000)
+	RouteTilePurchaseCents        = int64(50_000)
+	RouteTileSaleCents            = int64(25_000)
+	MaterialPurchaseCents         = int64(25_000)
+	MaterialSaleCents             = int64(12_500)
+	MaterialBuyLimit              = 24
+	StartingMaterialStorage       = 24
+	MaterialStoragePerRoute       = 12
+	BridgeCashCentsPerWaterCell   = int64(50_000)
+	BridgePlacementsPerWaterCell  = 2
+	BridgeStonePerWaterCell       = 2
+	BridgeIronPerWaterCell        = 2
+	CompetitorCrossingRouteTiles  = 2
+	CompetitorCrossingPlacements  = 2
+	CompetitorCrossingCashCents   = int64(50_000)
+	CompetitorCrossingStone       = 2
+	CompetitorCrossingIron        = 2
+	RailConversionCashPerCell     = int64(50_000)
+	RailConversionStonePerCell    = 2
+	RailConversionIronPerCell     = 2
+	RailMaintenanceCentsPerCell   = int64(7_500)
+	ProtectionCashCentsPerCell    = int64(50_000)
+	InfrastructureUpgradeCash    = int64(50_000)
+	RoadUpgradeStonePerCell      = 4
+	RailUpgradeStonePerCell      = 2
+	RailUpgradeIronPerCell       = 2
+	ShippingUpgradeWoodPerCell   = 2
+	ShippingUpgradeIronPerCell   = 2
+	ShippingPlacementCashCents    = int64(50_000)
+	ShippingPlacementWood         = 2
+	ShippingPlacementIron         = 2
+	ShippingMaintenanceCents      = int64(5_000)
+	DistributionCenterCashCents   = int64(200_000)
+	DistributionCenterMaterial    = 4
+	DistributionCenterStorage     = 24
+	TerminalUpgradeCashCents      = int64(400_000)
+	TerminalUpgradeMaterial       = 8
+	TerminalUpgradeMoves          = 3
+	TerminalStorage               = 48
+	HubUpgradeCashCents           = int64(600_000)
+	HubUpgradeMaterial            = 12
+	HubUpgradeMoves               = 6
+	HubStorage                    = 72
+)
+
+type CostConfig struct {
+	RouteTilePurchaseCents       int64 `json:"routeTilePurchaseCents"`
+	RouteTileSaleCents           int64 `json:"routeTileSaleCents"`
+	MaterialPurchaseCents        int64 `json:"materialPurchaseCents"`
+	MaterialSaleCents            int64 `json:"materialSaleCents"`
+	MaterialBuyLimit             int   `json:"materialBuyLimit"`
+	StartingMaterialStorage      int   `json:"startingMaterialStorage"`
+	MaterialStoragePerRoute      int   `json:"materialStoragePerOperationalRoute"`
+	BridgeCashCentsPerWaterCell  int64 `json:"bridgeCashCentsPerWaterCell"`
+	BridgePlacementsPerWaterCell int   `json:"bridgePlacementsPerWaterCell"`
+	BridgeStonePerWaterCell      int   `json:"bridgeStonePerWaterCell"`
+	BridgeIronPerWaterCell       int   `json:"bridgeIronPerWaterCell"`
+	CompetitorCrossingRouteTiles int   `json:"competitorCrossingRouteTiles"`
+	CompetitorCrossingPlacements int   `json:"competitorCrossingPlacements"`
+	CompetitorCrossingCashCents  int64 `json:"competitorCrossingCashCents"`
+	CompetitorCrossingStone      int   `json:"competitorCrossingStone"`
+	CompetitorCrossingIron       int   `json:"competitorCrossingIron"`
+	RailConversionCashPerCell    int64 `json:"railConversionCashCentsPerCell"`
+	RailConversionStonePerCell   int   `json:"railConversionStonePerCell"`
+	RailConversionIronPerCell    int   `json:"railConversionIronPerCell"`
+	RailMaintenanceCentsPerCell  int64 `json:"railMaintenanceCentsPerCell"`
+	ProtectionCashCentsPerCell   int64 `json:"protectionCashCentsPerCell"`
+	InfrastructureUpgradeCash   int64 `json:"infrastructureUpgradeCashCentsPerCell"`
+	RoadUpgradeStonePerCell      int   `json:"roadUpgradeStonePerCell"`
+	RailUpgradeStonePerCell      int   `json:"railUpgradeStonePerCell"`
+	RailUpgradeIronPerCell       int   `json:"railUpgradeIronPerCell"`
+	ShippingUpgradeWoodPerCell   int   `json:"shippingUpgradeWoodPerCell"`
+	ShippingUpgradeIronPerCell   int   `json:"shippingUpgradeIronPerCell"`
+	ShippingPlacementCashCents   int64 `json:"shippingPlacementCashCents"`
+	ShippingPlacementWood        int   `json:"shippingPlacementWood"`
+	ShippingPlacementIron        int   `json:"shippingPlacementIron"`
+	ShippingMaintenanceCents     int64 `json:"shippingMaintenanceCentsPerCell"`
+	DistributionCenterCashCents  int64 `json:"distributionCenterCashCents"`
+	DistributionCenterMaterial   int   `json:"distributionCenterMaterialCost"`
+	DistributionCenterStorage    int   `json:"distributionCenterStorage"`
+	TerminalUpgradeCashCents     int64 `json:"terminalUpgradeCashCents"`
+	TerminalUpgradeMaterial      int   `json:"terminalUpgradeMaterialCost"`
+	TerminalUpgradeMoves         int   `json:"terminalUpgradeDevelopmentMoves"`
+	TerminalStorage              int   `json:"terminalStorage"`
+	HubUpgradeCashCents          int64 `json:"hubUpgradeCashCents"`
+	HubUpgradeMaterial           int   `json:"hubUpgradeMaterialCost"`
+	HubUpgradeMoves              int   `json:"hubUpgradeDevelopmentMoves"`
+	HubStorage                   int   `json:"hubStorage"`
+}
+
+var Costs = CostConfig{
+	RouteTilePurchaseCents: RouteTilePurchaseCents, RouteTileSaleCents: RouteTileSaleCents,
+	MaterialPurchaseCents: MaterialPurchaseCents, MaterialSaleCents: MaterialSaleCents,
+	MaterialBuyLimit: MaterialBuyLimit, StartingMaterialStorage: StartingMaterialStorage,
+	MaterialStoragePerRoute: MaterialStoragePerRoute, BridgeCashCentsPerWaterCell: BridgeCashCentsPerWaterCell,
+	BridgePlacementsPerWaterCell: BridgePlacementsPerWaterCell, BridgeStonePerWaterCell: BridgeStonePerWaterCell,
+	BridgeIronPerWaterCell: BridgeIronPerWaterCell, CompetitorCrossingRouteTiles: CompetitorCrossingRouteTiles,
+	CompetitorCrossingPlacements: CompetitorCrossingPlacements, CompetitorCrossingCashCents: CompetitorCrossingCashCents,
+	CompetitorCrossingStone: CompetitorCrossingStone, CompetitorCrossingIron: CompetitorCrossingIron,
+	RailConversionCashPerCell: RailConversionCashPerCell, RailConversionStonePerCell: RailConversionStonePerCell,
+	RailConversionIronPerCell: RailConversionIronPerCell, RailMaintenanceCentsPerCell: RailMaintenanceCentsPerCell,
+	ProtectionCashCentsPerCell: ProtectionCashCentsPerCell,
+	InfrastructureUpgradeCash: InfrastructureUpgradeCash, RoadUpgradeStonePerCell: RoadUpgradeStonePerCell,
+	RailUpgradeStonePerCell: RailUpgradeStonePerCell, RailUpgradeIronPerCell: RailUpgradeIronPerCell,
+	ShippingUpgradeWoodPerCell: ShippingUpgradeWoodPerCell, ShippingUpgradeIronPerCell: ShippingUpgradeIronPerCell,
+	ShippingPlacementCashCents: ShippingPlacementCashCents, ShippingPlacementWood: ShippingPlacementWood,
+	ShippingPlacementIron: ShippingPlacementIron, ShippingMaintenanceCents: ShippingMaintenanceCents,
+	DistributionCenterCashCents: DistributionCenterCashCents, DistributionCenterMaterial: DistributionCenterMaterial,
+	DistributionCenterStorage: DistributionCenterStorage, TerminalUpgradeCashCents: TerminalUpgradeCashCents,
+	TerminalUpgradeMaterial: TerminalUpgradeMaterial, TerminalUpgradeMoves: TerminalUpgradeMoves,
+	TerminalStorage: TerminalStorage, HubUpgradeCashCents: HubUpgradeCashCents,
+	HubUpgradeMaterial: HubUpgradeMaterial, HubUpgradeMoves: HubUpgradeMoves, HubStorage: HubStorage,
+}
 
 type Preset string
 type Victory string

@@ -22,6 +22,13 @@ type resourceRollGolden struct {
 	} `json:"cases"`
 }
 
+type resourceQuotaGolden struct {
+	Cases []struct {
+		LandCells int              `json:"landCells"`
+		Quotas    map[Resource]int `json:"quotas"`
+	} `json:"cases"`
+}
+
 func TestRandomStreamsGoldenAndIsolation(t *testing.T) {
 	data, err := os.ReadFile("testdata/random_streams.json")
 	if err != nil {
@@ -75,5 +82,28 @@ func TestResourceRollGolden(t *testing.T) {
 	}
 	if _, err := ResourceForRoll(100); err == nil {
 		t.Fatal("expected out-of-range resource roll to fail")
+	}
+}
+
+func TestResourceQuotasGolden(t *testing.T) {
+	data, err := os.ReadFile("testdata/resource_quotas.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var golden resourceQuotaGolden
+	if err := json.Unmarshal(data, &golden); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range golden.Cases {
+		got, err := ResourceQuotas(test.LandCells)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, test.Quotas) {
+			t.Fatalf("resource quota %d = %+v want %+v", test.LandCells, got, test.Quotas)
+		}
+	}
+	if _, err := ResourceQuotas(-1); err == nil {
+		t.Fatal("expected negative land count to fail")
 	}
 }

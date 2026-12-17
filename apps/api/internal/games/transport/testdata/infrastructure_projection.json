@@ -1,0 +1,45 @@
+{
+  "routes": [
+    {
+      "id": "horizontal",
+      "ownerId": "player-1",
+      "mode": "road",
+      "createdSequence": 1,
+      "parentRouteId": null,
+      "absorbedRouteIds": [],
+      "origin": { "kind": "town", "id": "west-town", "x": 0, "y": 2 },
+      "destination": { "kind": "town", "id": "east-town", "x": 4, "y": 2 },
+      "originConnectionCell": { "x": 1, "y": 2 },
+      "cells": [{ "x": 1, "y": 2 }, { "x": 2, "y": 2 }, { "x": 3, "y": 2 }],
+      "status": "operational",
+      "assetValuePercent": 100
+    },
+    {
+      "id": "vertical",
+      "ownerId": "player-2",
+      "mode": "rail",
+      "createdSequence": 2,
+      "parentRouteId": null,
+      "absorbedRouteIds": [],
+      "origin": { "kind": "town", "id": "north-town", "x": 2, "y": 0 },
+      "destination": { "kind": "town", "id": "south-town", "x": 2, "y": 4 },
+      "originConnectionCell": { "x": 2, "y": 1 },
+      "cells": [{ "x": 2, "y": 1 }, { "x": 2, "y": 2 }, { "x": 2, "y": 3 }],
+      "status": "operational",
+      "assetValuePercent": 100
+    }
+  ],
+  "crossings": [
+    { "id": "crossing-1", "cell": { "x": 2, "y": 2 }, "underRouteId": "horizontal", "overRouteId": "vertical" }
+  ],
+  "expected": {
+    "1,2": [{ "routeId": "horizontal", "ownerId": "player-1", "mode": "road", "directions": ["east", "west"], "crossingRole": "none" }],
+    "2,1": [{ "routeId": "vertical", "ownerId": "player-2", "mode": "rail", "directions": ["north", "south"], "crossingRole": "none" }],
+    "2,2": [
+      { "routeId": "horizontal", "ownerId": "player-1", "mode": "road", "directions": ["east", "west"], "crossingRole": "under" },
+      { "routeId": "vertical", "ownerId": "player-2", "mode": "rail", "directions": ["north", "south"], "crossingRole": "over" }
+    ],
+    "2,3": [{ "routeId": "vertical", "ownerId": "player-2", "mode": "rail", "directions": ["north", "south"], "crossingRole": "none" }],
+    "3,2": [{ "routeId": "horizontal", "ownerId": "player-1", "mode": "road", "directions": ["east", "west"], "crossingRole": "none" }]
+  }
+}

@@ -11,10 +11,13 @@ import {
   generateTransportResources,
   buyTransportRouteTiles,
   endTransportTurn,
+  initiateTransportEndgameCountdown,
   multiplyTransportCents,
   selectTransportStartingVillage,
   sellTransportRouteTiles,
   transportResourceForRoll,
+  transportResourceQuotas,
+  transportCountdownFinalRoundAtBoundary,
   TRANSPORT_DENSITY_CONFIG,
   TRANSPORT_PRESET_FEATURES,
   TRANSPORT_RULES,
@@ -30,11 +33,13 @@ function sparseFixture(): TransportMap {
     id: "fixture-sparse",
     version: "fixture-1",
     name: "Test fixture",
+    family: "inland-plains",
     density: "sparse",
     width: 20,
     height: 20,
     terrain: Array.from({ length: 400 }, () => "land" as const),
     towns: positions.map(([x, y], index) => ({ id: `town-${index + 1}`, name: `Town ${index + 1}`, x: x!, y: y!, portEligible: false })),
+    bridgeSpans: [],
   };
 }
 
@@ -53,10 +58,73 @@ test("TypeScript derives the same setup values as the shared Go golden fixture",
     config: Parameters<typeof validateTransportMatchConfig>[0];
     density: typeof TRANSPORT_DENSITY_CONFIG.moderate;
     features: typeof TRANSPORT_PRESET_FEATURES.merchant;
+    costs: {
+      routeTilePurchaseCents: number; routeTileSaleCents: number;
+      materialPurchaseCents: number; materialSaleCents: number; materialBuyLimit: number; startingMaterialStorage: number;
+      materialStoragePerOperationalRoute: number;
+      bridgeCashCentsPerWaterCell: number; bridgePlacementsPerWaterCell: number; bridgeStonePerWaterCell: number; bridgeIronPerWaterCell: number;
+      competitorCrossingRouteTiles: number; competitorCrossingPlacements: number; competitorCrossingCashCents: number;
+      competitorCrossingStone: number; competitorCrossingIron: number;
+      railConversionCashCentsPerCell: number; railConversionStonePerCell: number; railConversionIronPerCell: number;
+      railMaintenanceCentsPerCell: number;
+      protectionCashCentsPerCell: number;
+      infrastructureUpgradeCashCentsPerCell: number; roadUpgradeStonePerCell: number;
+      railUpgradeStonePerCell: number; railUpgradeIronPerCell: number;
+      shippingUpgradeWoodPerCell: number; shippingUpgradeIronPerCell: number;
+      shippingPlacementCashCents: number; shippingPlacementWood: number; shippingPlacementIron: number;
+      shippingMaintenanceCentsPerCell: number;
+      distributionCenterCashCents: number; distributionCenterMaterialCost: number; distributionCenterStorage: number;
+      terminalUpgradeCashCents: number; terminalUpgradeMaterialCost: number; terminalUpgradeDevelopmentMoves: number; terminalStorage: number;
+      hubUpgradeCashCents: number; hubUpgradeMaterialCost: number; hubUpgradeDevelopmentMoves: number; hubStorage: number;
+    };
   };
   const config = validateTransportMatchConfig(golden.config);
   assert.deepEqual(TRANSPORT_DENSITY_CONFIG[config.density], golden.density);
   assert.deepEqual(TRANSPORT_PRESET_FEATURES[config.preset], golden.features);
+  assert.deepEqual(golden.costs, {
+    routeTilePurchaseCents: TRANSPORT_RULES.routeTilePurchaseCents,
+    routeTileSaleCents: TRANSPORT_RULES.routeTileSaleCents,
+    materialPurchaseCents: TRANSPORT_RULES.materialPurchaseCents,
+    materialSaleCents: TRANSPORT_RULES.materialSaleCents,
+    materialBuyLimit: TRANSPORT_RULES.materialBuyLimit,
+    startingMaterialStorage: TRANSPORT_RULES.startingMaterialStorage,
+    materialStoragePerOperationalRoute: TRANSPORT_RULES.materialStoragePerOperationalRoute,
+    bridgeCashCentsPerWaterCell: TRANSPORT_RULES.bridgeCashCentsPerWaterCell,
+    bridgePlacementsPerWaterCell: TRANSPORT_RULES.bridgePlacementAllowancesPerWaterCell,
+    bridgeStonePerWaterCell: TRANSPORT_RULES.bridgeStonePerWaterCell,
+    bridgeIronPerWaterCell: TRANSPORT_RULES.bridgeIronPerWaterCell,
+    competitorCrossingRouteTiles: TRANSPORT_RULES.competitorCrossingRouteTiles,
+    competitorCrossingPlacements: TRANSPORT_RULES.competitorCrossingPlacements,
+    competitorCrossingCashCents: TRANSPORT_RULES.competitorCrossingCashCents,
+    competitorCrossingStone: TRANSPORT_RULES.competitorCrossingStone,
+    competitorCrossingIron: TRANSPORT_RULES.competitorCrossingIron,
+    railConversionCashCentsPerCell: TRANSPORT_RULES.railConversionCashCentsPerCell,
+    railConversionStonePerCell: TRANSPORT_RULES.railConversionStonePerCell,
+    railConversionIronPerCell: TRANSPORT_RULES.railConversionIronPerCell,
+    railMaintenanceCentsPerCell: TRANSPORT_RULES.railMaintenanceCentsPerCell,
+    protectionCashCentsPerCell: TRANSPORT_RULES.protectionCashCentsPerCell,
+    infrastructureUpgradeCashCentsPerCell: TRANSPORT_RULES.infrastructureUpgradeCashCentsPerCell,
+    roadUpgradeStonePerCell: TRANSPORT_RULES.roadUpgradeStonePerCell,
+    railUpgradeStonePerCell: TRANSPORT_RULES.railUpgradeStonePerCell,
+    railUpgradeIronPerCell: TRANSPORT_RULES.railUpgradeIronPerCell,
+    shippingUpgradeWoodPerCell: TRANSPORT_RULES.shippingUpgradeWoodPerCell,
+    shippingUpgradeIronPerCell: TRANSPORT_RULES.shippingUpgradeIronPerCell,
+    shippingPlacementCashCents: TRANSPORT_RULES.shippingPlacementCashCents,
+    shippingPlacementWood: TRANSPORT_RULES.shippingPlacementWood,
+    shippingPlacementIron: TRANSPORT_RULES.shippingPlacementIron,
+    shippingMaintenanceCentsPerCell: TRANSPORT_RULES.shippingMaintenanceCentsPerCell,
+    distributionCenterCashCents: TRANSPORT_RULES.distributionCenterCashCents,
+    distributionCenterMaterialCost: TRANSPORT_RULES.distributionCenterMaterialCost,
+    distributionCenterStorage: TRANSPORT_RULES.distributionCenterStorage,
+    terminalUpgradeCashCents: TRANSPORT_RULES.terminalUpgradeCashCents,
+    terminalUpgradeMaterialCost: TRANSPORT_RULES.terminalUpgradeMaterialCost,
+    terminalUpgradeDevelopmentMoves: TRANSPORT_RULES.terminalUpgradeDevelopmentMoves,
+    terminalStorage: TRANSPORT_RULES.terminalStorage,
+    hubUpgradeCashCents: TRANSPORT_RULES.hubUpgradeCashCents,
+    hubUpgradeMaterialCost: TRANSPORT_RULES.hubUpgradeMaterialCost,
+    hubUpgradeDevelopmentMoves: TRANSPORT_RULES.hubUpgradeDevelopmentMoves,
+    hubStorage: TRANSPORT_RULES.hubStorage,
+  });
 });
 
 test("match configuration uses density cap defaults and rejects unsupported setup", () => {
@@ -74,6 +142,32 @@ test("currency multiplication rounds exact half cents away from zero", () => {
   assert.equal(multiplyTransportCents(-5, 3, 2), -8);
   assert.equal(multiplyTransportCents(10_000, 3, 2), 15_000);
   assert.throws(() => multiplyTransportCents(100, 1, 0), /safe integers/);
+});
+
+test("countdown seconds apply only at boundaries and retain one complete remaining round", () => {
+  assert.equal(transportCountdownFinalRoundAtBoundary(20, 0, 10), 20);
+  assert.equal(transportCountdownFinalRoundAtBoundary(20, 1, 10), 18);
+  assert.equal(transportCountdownFinalRoundAtBoundary(20, 3, 16), 17);
+  assert.throws(() => transportCountdownFinalRoundAtBoundary(20, -1, 10), /invalid/);
+});
+
+test("endgame cannot start before the bank is empty and replay rejects a forged trigger", () => {
+  let state = createTransportSetup(
+    createTransportMatchConfig({ playerCount: 2, preset: "pioneer", victory: "network", density: "sparse" }),
+    sparseFixture(),
+    [{ id: "fox", name: "Brave Fox", kind: "human" }, { id: "owl", name: "Calm Owl", kind: "human" }],
+    19,
+  );
+  state = selectTransportStartingVillage(state, state.selectionOrder[0]!, "town-1");
+  state = selectTransportStartingVillage(state, state.selectionOrder[1]!, "town-2");
+  const player = currentTransportPlayer(state)!;
+  assert.throws(() => initiateTransportEndgameCountdown(state, player.id), /bank is empty/);
+  const forged = {
+    ...structuredClone(state),
+    endgame: { reason: "countdown" as const, initiatorId: player.id, triggeredRound: 1, initialFinalRound: 11, finalRound: 11, secondedPlayerIds: [] },
+    events: [...state.events, { type: "endgame-triggered" as const, playerId: player.id, turnNumber: 1, reason: "countdown" as const, triggeredRound: 1, initialFinalRound: 11 }],
+  };
+  assert.throws(() => validateTransportSetupState(forged), /invalid endgame trigger/);
 });
 
 test("domain-separated random streams are reproducible and isolated", () => {
@@ -112,6 +206,14 @@ test("resource thresholds match the approved 30/30/15/25 targets", () => {
   assert.throws(() => transportResourceForRoll(100), /0 through 99/);
 });
 
+test("resource layers use deterministic fixed quotas shared with Go", () => {
+  const golden = JSON.parse(readFileSync(new URL("../../../../api/internal/games/transport/testdata/resource_quotas.json", import.meta.url), "utf8")) as {
+    cases: { landCells: number; quotas: Record<"wood" | "stone" | "iron" | "food", number> }[];
+  };
+  for (const fixture of golden.cases) assert.deepEqual(transportResourceQuotas(fixture.landCells), fixture.quotas);
+  assert.throws(() => transportResourceQuotas(-1), /nonnegative/);
+});
+
 test("map validation enforces launch dimensions, density, and separated unique towns", () => {
   const map = sparseFixture();
   assert.equal(validateTransportMap(map), map);
@@ -123,10 +225,15 @@ test("map validation enforces launch dimensions, density, and separated unique t
   assert.throws(() => validateTransportMap({ ...map, terrain }), /port eligibility/);
   const portMap = { ...map, terrain, towns: map.towns.map((town, index) => index === 0 ? { ...town, portEligible: true } : town) };
   assert.equal(validateTransportMap(portMap), portMap);
+  assert.throws(() => validateTransportMap({ ...portMap, bridgeSpans: [{ id: "bad", cells: [{ x: 2, y: 2 }] }] }), /bridge span/);
   const initialStreams = createTransportRandomStreams(99);
   const generated = generateTransportResources(portMap, initialStreams);
   assert.equal(generated.resources[1], "food");
   assert.equal(generated.resources.length, 400);
+  const landResources = generated.resources.filter((_, index) => portMap.terrain[index] === "land");
+  assert.deepEqual(Object.fromEntries((["wood", "stone", "iron", "food"] as const).map((resource) => [
+    resource, landResources.filter((candidate) => candidate === resource).length,
+  ])), transportResourceQuotas(399));
   assert.equal(generated.streams.setup, initialStreams.setup);
   assert.notEqual(generated.streams.resources, initialStreams.resources);
 });
@@ -136,7 +243,10 @@ test("starting villages are unique and gameplay order reverses selection order",
   const players = [
     { id: "fox", name: "Fox", kind: "human" as const },
     { id: "owl", name: "Owl", kind: "human" as const },
-    { id: "computer-1", name: "Herbert Pocket", kind: "computer" as const },
+    {
+      id: "computer-1", name: "Herbert Pocket", kind: "computer" as const,
+      aiOpponentId: "herbert-pocket" as const, aiDifficulty: "intermediate" as const,
+    },
   ];
   let state = createTransportSetup(config, sparseFixture(), players, 12345);
   assert.equal(state.tileBankCount, 90);
@@ -150,7 +260,8 @@ test("starting villages are unique and gameplay order reverses selection order",
   assert.deepEqual(state.turnOrder, selectionOrder.reverse());
   assert.equal(state.roundNumber, 1);
   assert.equal(state.turnNumber, 1);
-  assert.equal(state.events.length, 3);
+  assert.equal(state.events.length, 4);
+  assert.equal(state.events.at(-1)?.type, "turn-income-collected");
   assert.deepEqual(validateTransportSetupState(JSON.parse(JSON.stringify(state))), state);
 });
 

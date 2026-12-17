@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "landCells": 0, "quotas": { "wood": 0, "stone": 0, "iron": 0, "food": 0 } },
+    { "landCells": 1, "quotas": { "wood": 1, "stone": 0, "iron": 0, "food": 0 } },
+    { "landCells": 2, "quotas": { "wood": 1, "stone": 1, "iron": 0, "food": 0 } },
+    { "landCells": 3, "quotas": { "wood": 1, "stone": 1, "iron": 0, "food": 1 } },
+    { "landCells": 7, "quotas": { "wood": 2, "stone": 2, "iron": 1, "food": 2 } },
+    { "landCells": 399, "quotas": { "wood": 120, "stone": 119, "iron": 60, "food": 100 } },
+    { "landCells": 400, "quotas": { "wood": 120, "stone": 120, "iron": 60, "food": 100 } }
+  ]
+}

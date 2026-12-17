@@ -11,6 +11,7 @@ type configGolden struct {
 	Config   MatchConfig   `json:"config"`
 	Density  DensityConfig `json:"density"`
 	Features FeatureConfig `json:"features"`
+	Costs    CostConfig    `json:"costs"`
 }
 
 func TestConfigGolden(t *testing.T) {
@@ -30,6 +31,9 @@ func TestConfigGolden(t *testing.T) {
 	}
 	if got := PresetFeatures[golden.Config.Preset]; !reflect.DeepEqual(got, golden.Features) {
 		t.Fatalf("feature mismatch: got %+v want %+v", got, golden.Features)
+	}
+	if !reflect.DeepEqual(Costs, golden.Costs) {
+		t.Fatalf("cost mismatch: got %+v want %+v", Costs, golden.Costs)
 	}
 	encoded, err := json.Marshal(golden.Config)
 	if err != nil {
