@@ -1,0 +1,15 @@
+---
+description: Preserve Tinesty's owner-approved bottom-only navigation shell
+alwaysApply: true
+---
+
+# Tinesty navigation
+
+- Read `docs/design/NAVIGATION.md` before changing application navigation.
+- Use one persistent bottom bar on every route; do not add an app-level top bar.
+- Keep Home, Matches, Friends, Awards, Settings in that order.
+- Home is the game library and uses the purple Tinesty T tile without a white
+  background, never a house icon.
+- Non-library screens include contextual Back in the bottom bar.
+- Preserve safe-area spacing, accessibility labels, Android system Back, the
+  Settings API-status dot, and the checked-in navigation regression tests.

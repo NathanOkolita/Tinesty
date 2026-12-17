@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The macOS bind mount keeps the host owner's UID. Trust only this explicit
+# authoritative workspace path inside the isolated development container.
+git config --global --add safe.directory /workspaces/tinesty
+
 readonly lockfile="package-lock.json"
 readonly marker="${HOME}/.npm/tinesty-package-lock.sha256"
 readonly legacy_marker="node_modules/.tinesty-package-lock.sha256"

@@ -10,6 +10,7 @@
     "dev:web": "npm run dev -w @tinesty/web",
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
+    "mobile:sync": "node scripts/assert-mobile-build-origin.mjs && npm run mobile:sync --workspace @tinesty/web",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down"
   },

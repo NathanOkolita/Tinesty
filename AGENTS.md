@@ -1,6 +1,12 @@
 # Codex instructions — Tinesty
 
-Read docs/MASTER_SPECIFICATION.md, docs/DECISION_REGISTRY.md, docs/IMPLEMENTATION_ROADMAP.md, docs/OPEN_QUESTIONS.md and the relevant game and architecture files before implementation. Later explicit user approvals supersede older decisions; never infer missing rules from commercial games or illustrative UI. Preserve existing working behavior unless explicitly revised. The historical planning tally is 595, not a verified count of recovered records.
+`/Users/nokolita/development/tinesty` is the sole authoritative source and
+build repository. Its devcontainer workspace is `/workspaces/tinesty`. The
+historical `/Users/nokolita/development/word-shuffle` directory is retained
+only for provenance and must never be used to build, sync, install, or deploy.
+Run `node scripts/assert-mobile-build-origin.mjs` before native synchronization.
+
+Read docs/MASTER_SPECIFICATION.md, docs/DECISION_REGISTRY.md, docs/IMPLEMENTATION_ROADMAP.md, docs/OPEN_QUESTIONS.md, docs/design/NAVIGATION.md and the relevant game and architecture files before implementation. Later explicit user approvals supersede older decisions; never infer missing rules from commercial games or illustrative UI. Preserve existing working behavior unless explicitly revised. The historical planning tally is 595, not a verified count of recovered records.
 
 First task: read-only audit of existing local project, Git history, remotes, dependencies, tests, rulebooks and original Transport Tinesty 244-decision specification. Recover original documents from existing project. Propose a non-destructive migration into this repo, preserving history where practical. Stop for approval before migration. Do not overwrite, delete, force-push or discard uncommitted work. Never commit secrets.
 

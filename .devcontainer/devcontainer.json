@@ -2,7 +2,7 @@
   "name": "Tinesty",
   "dockerComposeFile": "docker-compose.yml",
   "service": "workspace",
-  "workspaceFolder": "/workspaces/word-shuffle",
+  "workspaceFolder": "/workspaces/tinesty",
   "remoteUser": "node",
   "shutdownAction": "stopCompose",
   "forwardPorts": [3000, 3001],

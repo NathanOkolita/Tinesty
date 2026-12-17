@@ -20,6 +20,8 @@ export default defineConfig({
     command: "npm run build && python3 -m http.server 3100 --directory out >/dev/null 2>&1",
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    // A clean static export can exceed two minutes on the pinned devcontainer
+    // toolchain; the browser tests themselves retain their strict 30s limit.
+    timeout: 300_000,
   },
 });

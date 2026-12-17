@@ -38,7 +38,7 @@ services:
       dockerfile: Dockerfile
     init: true
     user: node
-    working_dir: /workspaces/word-shuffle
+    working_dir: /workspaces/tinesty
     command: sleep infinity
     environment:
       DATABASE_URL: postgresql://wordshuffle:wordshuffle@postgres:5432/wordshuffle?schema=public
@@ -48,10 +48,10 @@ services:
       NEXTAUTH_URL: http://localhost:3000
       AUTH_ENABLE_DEV_LOGIN: "true"
     volumes:
-      - ..:/workspaces/word-shuffle:cached
-      - node_modules:/workspaces/word-shuffle/node_modules
-      - web_node_modules:/workspaces/word-shuffle/apps/web/node_modules
-      - next_build:/workspaces/word-shuffle/apps/web/.next
+      - ..:/workspaces/tinesty:cached
+      - node_modules:/workspaces/tinesty/node_modules
+      - web_node_modules:/workspaces/tinesty/apps/web/node_modules
+      - next_build:/workspaces/tinesty/apps/web/.next
       - npm_cache:/home/node/.npm
       - playwright_cache:/home/node/.cache/ms-playwright
       - codex_data:/home/node/.codex
@@ -90,12 +90,12 @@ services:
     image: golang:1.24.7-alpine3.22
     profiles: ["tools"]
     user: "1000:1000"
-    working_dir: /workspaces/word-shuffle/apps/api
+    working_dir: /workspaces/tinesty/apps/api
     environment:
       GOCACHE: /tmp/go-build
       GOPATH: /tmp/go
     volumes:
-      - ..:/workspaces/word-shuffle:cached
+      - ..:/workspaces/tinesty:cached
       - go_build_cache:/tmp/go-build
       - go_path:/tmp/go
     depends_on:

@@ -17,13 +17,13 @@ trap cleanup EXIT
 
 mkdir -p "${target_parent}"
 docker compose -f "${compose_file}" cp \
-  workspace:/workspaces/word-shuffle/node_modules/@capacitor \
+  workspace:/workspaces/tinesty/node_modules/@capacitor \
   "${stage}/"
 docker compose -f "${compose_file}" cp \
-  workspace:/workspaces/word-shuffle/node_modules/@capacitor-community \
+  workspace:/workspaces/tinesty/node_modules/@capacitor-community \
   "${stage}/"
 docker compose -f "${compose_file}" cp \
-  workspace:/workspaces/word-shuffle/node_modules/@aparajita \
+  workspace:/workspaces/tinesty/node_modules/@aparajita \
   "${stage}/"
 
 if [[ ! -f "${stage}/@capacitor/android/package.json" \
